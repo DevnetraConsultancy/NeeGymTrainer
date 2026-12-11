@@ -4,7 +4,7 @@ import { Icon, Seg, Toggle, Stepper, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
 import { BmiGauge, Onboarding, DaysPicker, daysOk } from './Auth.jsx';
-import { ACCENTS } from '../theme.js';
+import { ACCENTS, accentFor } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
 import { ProfilePhoto } from '../photo.jsx';
 import { unlockAudio, chime, speak } from '../audio.js';
@@ -110,7 +110,7 @@ export function Settings() {
         <h3>{t('theme')} · {t('appColor')}</h3>
         <Seg options={[['dark', t('amoled')], ['light', t('white')]]} value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} />
         <div className="swatches" role="radiogroup" aria-label={t('appColor')}>
-          {ACCENTS.map((a) => <button key={a.id} role="radio" aria-checked={prefs.accent === a.id} aria-label={a.id} className={'sw' + ((prefs.accent || 'orange') === a.id ? ' on' : '')} style={{ background: a.grad }} onClick={() => setPrefs({ accent: a.id })} />)}
+          {ACCENTS.map((a) => <button key={a.id} role="radio" aria-checked={accentFor(prefs, profile) === a.id} aria-label={a.id} className={'sw' + (accentFor(prefs, profile) === a.id ? ' on' : '')} style={{ background: a.grad }} onClick={() => setPrefs({ accent: a.id, accentPicked: true })} />)}
         </div>
       </section>
       <section className="card">
