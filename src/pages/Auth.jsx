@@ -26,6 +26,7 @@ export function Login() {
         <p className="muted">{t('loginSub')}</p>
         <button className="btn btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin" /> : <GoogleG />}{t('google')}</button>
         {err && <div className="err">{err}</div>}
+        <a className="tiny muted center" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('privacy')}</a>
       </div>
     </div>
   );

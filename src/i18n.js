@@ -3,6 +3,7 @@ export const STR = {
   loginTitle: { en: 'Train right from day one', bn: 'প্রথম দিন থেকেই ঠিকভাবে ব্যায়াম' },
   loginSub: { en: 'Step-by-step form, 3D movement guides and a plan that adjusts after every workout.', bn: 'ধাপে ধাপে ভঙ্গি, 3D নড়াচড়ার গাইড, আর প্রতিটা workout-এর পর নিজে থেকে বদলানো প্ল্যান।' },
   google: { en: 'Continue with Google', bn: 'Google দিয়ে চালিয়ে যান' },
+  privacy: { en: 'Privacy policy', bn: 'গোপনীয়তা নীতি' },
   useEmail: { en: 'Use email instead', bn: 'ইমেইল দিয়ে চালিয়ে যান' },
   email: { en: 'Email', bn: 'ইমেইল' }, password: { en: 'Password', bn: 'পাসওয়ার্ড' }, yourName: { en: 'Your name', bn: 'আপনার নাম' },
   signIn: { en: 'Sign in', bn: 'সাইন ইন' }, signUp: { en: 'Create account', bn: 'অ্যাকাউন্ট খুলুন' },
