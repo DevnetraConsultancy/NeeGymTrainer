@@ -29,6 +29,7 @@ const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4x
 const permanent = (err) => !!err?.code && /^[0-9A-Z]{5}$/.test(err.code) && !err.code.startsWith('PGRST');
 // Finisher sets are saved with set_no from 100 so they don't count as the warm-up's history.
 export const FINISHER_SET = 100;
+export const isCustom = (pid) => pid === 'CUSTOM' || String(pid || '').startsWith('CU_');
 
 // Counts in-app page changes so Back can stay inside the app
 let navCount = 0;
@@ -108,12 +109,17 @@ export function AppProvider({ children }) {
   // Who the plan is for (level from setup/Settings, age, BMI): sets, reps and rest of every exercise follow it (coach.js)
   const ctx = useMemo(() => profileCtx(profile, prefs, bmi), [profile, prefs, bmi]);
   const exById0 = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, adjustEx(e, ctx)])), [cat, ctx]);
-  // The user's own workout (Custom tile) is saved as the routine 'CUSTOM' and shown as one more plan
+  // The user's own workouts ("My Own"): many named lists. Names live in prefs.customLists [{id, name}];
+  // each list's exercises + order is the routine with the same id ('CUSTOM' for the first, older one, then 'CU_xxxx').
+  const customLists = useMemo(() => {
+    const l = Array.isArray(prefs.customLists) ? prefs.customLists.filter((x) => x && isCustom(x.id)) : [];
+    if (!prefs.customLists && routines.CUSTOM?.length) return [{ id: 'CUSTOM', name: prefs.customName || '' }];
+    return l;
+  }, [prefs.customLists, prefs.customName, routines.CUSTOM]);
   const catX = useMemo(() => {
-    const ids = (routines.CUSTOM || []).filter((id) => exById0[id]);
-    if (!ids.length) return cat;
-    return { ...cat, plans: [...cat.plans.filter((p) => p.id !== 'CUSTOM'), { id: 'CUSTOM', short: 'Cu', kind: 'custom', name: { en: prefs.customName || 'My workout', bn: prefs.customName || 'আমার ওয়ার্কআউট' }, items: ids }] };
-  }, [cat, routines, exById0, prefs.customName]);
+    const mine = customLists.map((l) => ({ id: l.id, short: 'Cu', kind: 'custom', name: { en: l.name || 'My workout', bn: l.name || 'আমার ওয়ার্কআউট' }, items: (routines[l.id] || []).filter((id) => exById0[id]) })).filter((p) => p.items.length);
+    return { ...cat, plans: [...cat.plans.filter((p) => !isCustom(p.id)), ...mine] };
+  }, [cat, routines, exById0, customLists]);
   const exById = exById0;
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
@@ -141,7 +147,7 @@ export function AppProvider({ children }) {
   }, [catX, routines, exById]);
   // easy[pid] = { swappedInId: originalId } for the plans that get easier moves this week
   const easyMap = useCallback((pid, ids) => {
-    const map = {}; if (!easyWeeks || pid === 'CUSTOM') return map;
+    const map = {}; if (!easyWeeks || isCustom(pid)) return map;
     const SW = ctx.youth ? { ...EASY_SWAP, ...YOUTH_SWAP } : EASY_SWAP;
     ids.forEach((id) => { const alt = (SW[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
     return map;
@@ -284,7 +290,7 @@ export function AppProvider({ children }) {
 
   const saveRoutine = useCallback(async (pid, order0) => {
     // Easy-swap weeks: save the real exercise ids, so the order still fits when the swap ends
-    const map = pid === 'CUSTOM' ? {} : easyFor(pid); const order = order0.map((id) => map[id] || id);
+    const map = isCustom(pid) ? {} : easyFor(pid); const order = order0.map((id) => map[id] || id);
     setRoutines((r) => ({ ...r, [pid]: order }));
     await db.from('routines').upsert({ user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() }, { onConflict: 'user_id,plan_key' });
   }, [user, easyFor]);
@@ -292,6 +298,19 @@ export function AppProvider({ children }) {
     setRoutines((r) => { const n = { ...r }; delete n[pid]; return n; });
     await db.from('routines').delete().eq('plan_key', pid).eq('user_id', user.id);
   }, [user]);
+
+  // My Own: save a list (name + exercises in order) in one step; a new list gets a new id
+  const saveList = useCallback(async (id0, name, ids) => {
+    const id = id0 || 'CU_' + uuid().slice(0, 8);
+    const lists = customLists.some((l) => l.id === id) ? customLists.map((l) => (l.id === id ? { id, name } : l)) : [...customLists, { id, name }];
+    await setPrefs({ customLists: lists });
+    await saveRoutine(id, ids);
+    return id;
+  }, [customLists, setPrefs, saveRoutine]);
+  const deleteList = useCallback(async (id) => {
+    await setPrefs({ customLists: customLists.filter((l) => l.id !== id), ...(id === 'CUSTOM' ? { customName: '' } : {}) });
+    await resetRoutine(id);
+  }, [customLists, setPrefs, resetRoutine]);
 
   // The session id is made on the phone, so a workout works offline and the id is known at once (no double sessions on a double tap)
   const startSession = useCallback((pid) => {
@@ -343,7 +362,7 @@ export function AppProvider({ children }) {
     await signOut();
   }, [flush, qKey, signOut]);
 
-  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
+  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
     logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

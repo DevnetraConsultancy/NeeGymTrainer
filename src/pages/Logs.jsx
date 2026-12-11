@@ -49,7 +49,7 @@ export function Logs() {
           return (
             <div key={s.id} className="card sess">
               <button className="sess-head" onClick={() => setOpen(open === s.id ? null : s.id)}>
-                <div className="sess-badge">{s.plan_key}</div>
+                <div className="sess-badge">{/^CU/.test(s.plan_key) ? "Cu" : s.plan_key}</div>
                 <div className="li-main"><b>{dateFmt(s.started_at)}</b><span className="muted tiny">{num(mins, lang)} {t('min')} · {num(sl.length, lang)} {t('totalSets')}</span></div>
                 <Icon n="back" s={18} style={{ transform: open === s.id ? 'rotate(90deg)' : 'rotate(-90deg)' }} />
               </button>

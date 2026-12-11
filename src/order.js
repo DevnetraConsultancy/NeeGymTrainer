@@ -38,3 +38,16 @@ export function explain(c, exById, t, lang, MUSCLES) {
   return t('c_' + c.kind).replaceAll('{a}', nm(c.a)).replaceAll('{b}', nm(c.b)).replaceAll('{m}', m);
 }
 export function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pattern); } catch {} }
+
+// Standard order (NSCA / ACSM 2026): cardio warm-up first, then warm-up drills, big multi-joint lifts
+// (legs, back, chest, shoulders) before single-joint ones (large muscles before small), core last.
+const GRANK = { legs: 0, back: 1, chest: 2, shoulders: 3, arms: 4 };
+const rankOf = (e) => (!e ? 99 : isCardio(e) ? (e.group === 'warmup' ? 1 : 0) : isCore(e) ? 40 : (e.compound ? 10 : 20) + (GRANK[e.group] ?? 5));
+export function stdOrder(ids, exById) {
+  return ids.map((id, i) => [id, i]).sort((a, b) => rankOf(exById[a[0]]) - rankOf(exById[b[0]]) || a[1] - b[1]).map(([id]) => id);
+}
+// Where a newly added exercise goes: its standard place in the current list (after others of the same rank)
+export function insertStd(ids, id, exById) {
+  const r = rankOf(exById[id]); const at = ids.findIndex((x) => rankOf(exById[x]) > r);
+  return at < 0 ? [...ids, id] : [...ids.slice(0, at), id, ...ids.slice(at)];
+}

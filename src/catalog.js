@@ -406,3 +406,46 @@ export const MUSCLES = {
   lats: L('Lats', 'পিঠের পাশ'), traps: L('Upper back', 'পিঠের উপর'), lower_back: L('Lower back', 'কোমর'),
 };
 export const GROUPS = { legs: L('Legs', 'পা'), back: L('Back', 'পিঠ'), chest: L('Chest', 'বুক'), shoulders: L('Shoulders', 'কাঁধ'), arms: L('Arms', 'হাত'), core: L('Core', 'কোর'), cardio: L('Cardio', 'কার্ডিও'), warmup: L('Warm-up', 'ওয়ার্ম-আপ') };
+
+// How to handle free weights safely (NSCA Essentials of Strength Training, ch. 15: free-weight technique and spotting).
+// Shown on every dumbbell exercise page (and in a workout via the info button). bench / row add their own steps.
+export const FREE_WEIGHT = {
+  all: L([
+    'Start light: a pair you can lift 12 times with good form.',
+    'Pick up: stand close, bend your knees, back straight, lift with your legs.',
+    'Hold with the whole hand, thumb around the handle; keep wrists straight.',
+    'Put down the same way: knees bent, back straight, place them on the rack or floor. Never drop them.',
+  ], [
+    'হালকা দিয়ে শুরু: এমন জোড়া, যা ঠিকভাবে ১২ বার তুলতে পারেন।',
+    'তোলা: কাছে দাঁড়ান, হাঁটু ভাঁজ করুন, পিঠ সোজা, পায়ের জোরে তুলুন।',
+    'পুরো হাতে ধরুন, বুড়ো আঙুল হাতলের চারপাশে; কব্জি সোজা।',
+    'রাখাও একইভাবে: হাঁটু ভাঁজ, পিঠ সোজা, র‍্যাক বা মেঝেতে নামিয়ে রাখুন। কখনো ফেলবেন না।',
+  ]),
+  bench: L([
+    'Sit on the end of the bench, dumbbells standing on your thighs near the knees.',
+    'Lie back and push them up with your knees, so they reach your chest in one move.',
+    'Keep 5 points still: head, upper back and hips on the bench, both feet flat on the floor.',
+    'To finish: bring the dumbbells to your chest, set them on your thighs and sit up with them. Never drop them to the sides.',
+    'Heavy sets: a helper holds near your wrists, not your elbows.',
+  ], [
+    'বেঞ্চের শেষ মাথায় বসুন, ডাম্বেল হাঁটুর কাছে উরুর উপর খাড়া করে রাখুন।',
+    'হেলান দিয়ে শোয়ার সময় হাঁটু দিয়ে ঠেলে এক টানে ডাম্বেল বুকের কাছে আনুন।',
+    '৫টি জায়গা স্থির রাখুন: মাথা, পিঠের উপরের অংশ ও কোমর বেঞ্চে, দুই পা মেঝেতে সমান।',
+    'শেষ করতে: ডাম্বেল বুকে আনুন, উরুর উপর রাখুন, সঙ্গে নিয়ে উঠে বসুন। দুই পাশে ফেলবেন না।',
+    'ভারী সেটে: সাহায্যকারী আপনার কব্জির কাছে ধরবেন, কনুই নয়।',
+  ]),
+  row: L([
+    'Put one knee and the same-side hand on the bench, back flat.',
+    'Pick the dumbbell up from the floor beside the bench; put it back there after the last rep.',
+  ], [
+    'এক হাঁটু ও একই পাশের হাত বেঞ্চে রাখুন, পিঠ সমান।',
+    'বেঞ্চের পাশের মেঝে থেকে ডাম্বেল তুলুন; শেষ রেপের পর সেখানেই রাখুন।',
+  ]),
+};
+export const fwSteps = (e, lang) => {
+  if (e?.machine !== 'dumbbells') return null;
+  const a = FREE_WEIGHT.all[lang] || FREE_WEIGHT.all.en;
+  const kind = e.id === 'db_bench_press' || e.id === 'incline_db_press' ? 'bench' : e.id === 'db_row' ? 'row' : null;
+  const x = kind ? FREE_WEIGHT[kind][lang] || FREE_WEIGHT[kind].en : [];
+  return [a[0], a[1], a[2], ...x, a[3]];
+};

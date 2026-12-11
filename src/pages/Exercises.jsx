@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useApp, canGoBack } from '../store.jsx';
 import { Icon, Thumb, Viewer3D, BodyMap, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
-import { GROUPS, MUSCLES } from '../catalog.js';
+import { GROUPS, MUSCLES, fwSteps } from '../catalog.js';
 import { recommend, restOf } from '../progress.js';
 import { MachineArt, hasArt } from '../machines.jsx';
 
@@ -46,6 +46,7 @@ export function ExerciseDetail({ id, onBack }) {
   // Same estimate as the Home page: about 45 s of work per set plus rest, plus 1 min to set up
   const mins = cardio ? e.rx.reps[0] : Math.max(1, Math.round((r.sets * (45 + rest) + 60) / 60));
   const N = (x) => num(x, lang);
+  const fw = fwSteps(e, lang);
   const List = ({ items, ordered }) => ordered
     ? <ol className="steps">{items.map((s, i) => <li key={i}><span>{N(i + 1)}</span><p>{s}</p></li>)}</ol>
     : <ul className="bul">{items.map((s, i) => <li key={i}>{s}</li>)}</ul>;
@@ -78,6 +79,11 @@ export function ExerciseDetail({ id, onBack }) {
         <h3>{t('howTo')}</h3>
         <dl>{facts.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl>
       </section>
+      {fw && <section className="card fw-card">
+        <h3><Icon n="dumbbell" s={18} />{t('fwT')}</h3>
+        <List items={fw} ordered />
+        <p className="tiny muted">{t('fwSrc')}</p>
+      </section>}
       <section className="card">
         <Seg options={[['setup', t('setup')], ['steps', t('steps')], ['mistakes', t('mistakesShort')]]} value={tab} onChange={setTab} />
         <div className="tab-body">
