@@ -200,8 +200,8 @@ export function AppProvider({ children }) {
   }, [user, send]);
 
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); go('home'); }, [go]);
-  // Delete account: send any offline sets first (they are kept anonymously), then the DB function
-  // erases the login + personal data (db/2026-12-11-delete-account.sql). Throws if it fails.
+  // Delete account: send any offline sets first, then the DB function removes the login only;
+  // profile and workout data stay in the DB (owner's choice, db/2026-12-11-delete-account.sql). Throws if it fails.
   const deleteAccount = useCallback(async () => {
     await flush();
     if (qKey && LS.get(qKey, []).length) throw new Error('offline');
