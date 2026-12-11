@@ -40,6 +40,7 @@ export function AppProvider({ children }) {
   const [logs, setLogs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState(false);
+  const [ownPhoto, setOwnPhoto] = useState(null); // the user's uploaded photo (data URL) from the avatars table
   const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', accent: 'orange', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
 
@@ -75,9 +76,11 @@ export function AppProvider({ children }) {
       db.from('routines').select('*'),
       db.from('sessions').select('*').order('started_at', { ascending: false }).limit(120),
       db.from('set_logs').select('*').order('created_at', { ascending: false }).limit(3000),
+      db.from('avatars').select('img').eq('user_id', user.id).maybeSingle(),
       ]);
     } catch { setLoadError(true); return; }
-    const [p, m, e, pl, r, s, l] = res;
+    const [p, m, e, pl, r, s, l, av] = res;
+    setOwnPhoto(av?.data?.img || null);
     // A failed profile request must not look like a new user (that would show the setup screen and overwrite the profile)
     if (p.error) { setLoadError(true); return; }
     if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
@@ -199,7 +202,21 @@ export function AppProvider({ children }) {
     await send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: now }, key: 'user_id', val: user.id });
   }, [user, send]);
 
-  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); go('home'); }, [go]);
+  // Profile photo: prefs.photo = 'own' (uploaded) | 'none' (initial letter) | unset = Google photo
+  const photo = prefs.photo === 'none' ? null : prefs.photo === 'own' ? ownPhoto : user?.image || null;
+  const googlePhoto = user?.image || null;
+  const savePhoto = useCallback(async (img) => {
+    const { error } = await db.from('avatars').upsert({ user_id: user.id, img, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) throw error;
+    setOwnPhoto(img); await setPrefs({ photo: 'own' });
+  }, [user, setPrefs]);
+  // to = 'google' (back to the Google photo) or 'none' (no photo). The uploaded photo is deleted either way.
+  const removePhoto = useCallback(async (to) => {
+    if (ownPhoto) { const { error } = await db.from('avatars').delete().eq('user_id', user.id); if (error) throw error; }
+    setOwnPhoto(null); await setPrefs({ photo: to });
+  }, [user, ownPhoto, setPrefs]);
+
+  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go]);
   // Delete account: send any offline sets first, then the DB function removes the login only;
   // profile and workout data stay in the DB (owner's choice, db/2026-12-11-delete-account.sql). Throws if it fails.
   const deleteAccount = useCallback(async () => {
@@ -212,6 +229,6 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style };
+    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

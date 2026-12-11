@@ -503,3 +503,27 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .empty-ic.sm { width: 38px; height: 38px; border-radius: 12px; flex: none; }
 .chev { color: var(--accent); transform: rotate(180deg); display: grid; }
 .ob-actions { padding-top: 24px; }
+
+/* Profile photo */
+.avatar { overflow: hidden; flex-shrink: 0; }
+.avatar.has-img { background: var(--card2, var(--card)); border: 0; padding: 0; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.drawer-prof .avatar.has-img, .avatar.sm.has-img { box-shadow: 0 0 0 2px var(--accent-line); }
+.avatar-edit { position: relative; padding: 0; border: 0; background: none; border-radius: 50%; }
+.avatar-edit .avatar.lg { width: 60px; height: 60px; font-size: 22px; font-weight: 800; }
+.avatar-cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; box-shadow: 0 0 0 2.5px var(--card); }
+.photo-sheet { display: flex; flex-direction: column; align-items: center; }
+.photo-big .avatar { width: 96px; height: 96px; font-size: 36px; font-weight: 800; background: var(--grad); color: #fff; border: 0; }
+.photo-big .avatar.has-img { box-shadow: 0 0 0 3px var(--accent-line); }
+.photo-sheet h3 { margin: 12px 0 2px; }
+.photo-acts { width: 100%; display: grid; gap: 4px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.photo-acts .mi { width: 100%; background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; }
+.photo-acts .mi:active { background: var(--accent-soft); }
+.crop-wrap { display: flex; flex-direction: column; align-items: center; }
+.crop-wrap h3 { align-self: flex-start; }
+.crop { position: relative; overflow: hidden; border-radius: 22px; background: #000; touch-action: none; cursor: grab; user-select: none; margin-top: 6px; }
+.crop img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .55); outline: 2px solid rgba(255, 255, 255, .85); outline-offset: -2px; pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; width: 260px; margin: 14px 0 4px; color: var(--muted); }
+.crop-zoom input { flex: 1; accent-color: var(--accent); }
+.crop-wrap .row-gap { width: 100%; }

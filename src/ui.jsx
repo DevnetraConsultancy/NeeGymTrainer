@@ -19,9 +19,20 @@ const paths = {
   menu: <path d="M4 7h16M4 12h16M4 17h10" />, shield: <path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z" />, heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />, down: <path d="M12 5v14M6 13l6 6 6-6" />, core: <><rect x="7" y="4" width="10" height="16" rx="4" /><path d="M7 10h10M7 14h10M12 4v16" /></>,
   arm: <path d="M5 18c2-1 3-3 3-6l2-5c.5-1.5 2.5-1.5 3 0l.5 2c2 0 4 1.5 4.5 4l.5 3c-3 1.5-9 2.5-13.5 2Z" />, leg: <path d="M10 3v7l-2 9h3l2-7 1 7h3l-1-9V3" />, chest: <path d="M4 9c2-3 6-3 8-1 2-2 6-2 8 1v4c-2 3-6 3-8 1-2 2-6 2-8-1z" />,
+  camera: <><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.5" r="3.4" /></>, trash: <><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></>,
+  google: <><path d="M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.5" /><path d="M12 20a8 8 0 1 1 5.3-14" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>, bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />, trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" /></>,
 };
 export const Icon = ({ n, s = 22, ...r }) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} {...r}>{paths[n]}</svg>;
+
+// Round profile photo: the uploaded photo, else the Google photo, else the first letter of the name.
+export function Avatar({ className = '', onClick, label }) {
+  const { profile, photo } = useApp(); const [bad, setBad] = useState(null);
+  const letter = (profile?.name || '?').trim().charAt(0).toUpperCase();
+  const inner = photo && bad !== photo ? <img src={photo} alt="" referrerPolicy="no-referrer" draggable="false" onError={() => setBad(photo)} /> : letter;
+  const cls = 'avatar' + (photo && bad !== photo ? ' has-img' : '') + (className ? ' ' + className : '');
+  return onClick ? <button className={cls} onClick={onClick} aria-label={label}>{inner}</button> : <span className={cls}>{inner}</span>;
+}
 
 export const COPYRIGHT = `© ${new Date().getFullYear()} Devnetra Consultancy`;
 export function Logo({ s = 34 }) {
@@ -128,7 +139,7 @@ export function TopBar({ title }) {
       <header className="topbar">
         <button className="iconbtn" aria-label={t('menu')} onClick={() => setOpen(true)}><Icon n="menu" /></button>
         {title ? <span className="tb-title">{t(title)}</span> : <button className="wordmark" onClick={() => go('home')}><Logo s={28} /><span>Nee<i>At</i><b>Gym</b></span></button>}
-        <button className="avatar sm" onClick={() => go('profile')} aria-label={t('nav_profile')}>{(profile?.name || '?').trim().charAt(0).toUpperCase()}</button>
+        <Avatar className="sm" onClick={() => go('profile')} label={t('nav_profile')} />
       </header>
       <Drawer open={open} onClose={() => setOpen(false)} />
     </>
@@ -145,7 +156,7 @@ function Drawer({ open, onClose }) {
       <div className="drawer-dim" onClick={onClose} />
       <nav className="drawer">
         <button className="drawer-prof" onClick={() => to('profile')}>
-          <span className="avatar">{(profile?.name || '?').trim().charAt(0).toUpperCase()}</span>
+          <Avatar />
           <span><b>{profile?.name}</b><small className="muted">{bmi ? `BMI ${num(bmi, lang)}` : ''}{profile?.goal ? ` · ${t('g_' + profile.goal)}` : ''}</small></span>
         </button>
         {items.map(([r, ic, l]) => (
