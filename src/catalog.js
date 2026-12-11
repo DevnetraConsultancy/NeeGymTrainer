@@ -260,6 +260,17 @@ export const PLANS = [
   { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'pec_fly', 'shoulder_press', 'leg_extension', 'rope_pushdown', 'plank'] },
   { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'goblet_squat', 'seated_row', 'db_bench_press', 'lateral_raise', 'calf_raise', 'cable_curl', 'plank'] },
   { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'assisted_pullup', 'db_row', 'pec_fly', 'rear_delt_fly', 'leg_extension', 'calf_raise'] },
+  // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
+  // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
+  // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
+  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'pec_fly', 'lateral_raise', 'rope_pushdown'] },
+  { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull (back, biceps)', 'পুল (পিঠ, বাইসেপস)'), items: ['bike', 'lat_pulldown', 'seated_row', 'db_row', 'rear_delt_fly', 'cable_curl', 'plank'] },
+  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'goblet_squat', 'leg_extension', 'calf_raise', 'plank'] },
+  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'seated_row', 'cable_curl', 'rope_pushdown'] },
+  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'calf_raise', 'plank'] },
+  { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B', 'পুশ B'), items: ['bike', 'shoulder_press', 'db_bench_press', 'pec_fly', 'lateral_raise', 'rope_pushdown', 'plank'] },
+  { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B', 'পুল B'), items: ['treadmill_walk', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'rear_delt_fly', 'cable_curl'] },
+  { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B', 'পা B'), items: ['bike', 'hack_squat', 'db_rdl', 'leg_press', 'leg_extension', 'calf_raise', 'plank'] },
 ];
 
 export const MUSCLES = {

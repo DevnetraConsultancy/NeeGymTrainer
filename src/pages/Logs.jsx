@@ -83,8 +83,9 @@ export function Settings() {
       </section>
       <section className="card">
         <h3>{t('daysQ')}</h3>
+        <div className="srow"><span className="srow-l">{t('planStyle')}</span><Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={prefs.planStyle === 'focus' ? 'focus' : 'full'} onChange={(v) => setPrefs({ planStyle: v })} /></div>
         <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={profile?.days_per_week === d ? 'on' : ''} onClick={() => profile?.days_per_week !== d && saveProfile({ days_per_week: d, plan_start: mondayOf(new Date()) })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-        <p className="tiny muted" style={{ marginTop: 8 }}>{t('daysNote' + ((profile?.days_per_week || 3) >= 5 ? 'Hi' : ''))}</p>
+        <p className="tiny muted" style={{ marginTop: 8 }}>{prefs.planStyle === 'focus' ? t('focusNote') : t('daysNote' + ((profile?.days_per_week || 3) >= 5 ? 'Hi' : ''))}</p>
         <div className="srow" style={{ marginTop: 6 }}><span className="srow-l">{t('height')}</span><Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
       </section>
       <section className="card">

@@ -11,7 +11,7 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf } = useApp();
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf, month, cat } = useApp();
   const [items, setItems] = useState(() => workoutItems(pid));
   const [busyOpen, setBusyOpen] = useState(false);
   const [i, setI] = useState(0);
@@ -98,7 +98,7 @@ export default function Workout({ pid }) {
           <div><b>{num(done.length, lang)}</b><span>{t('totalSets')}</span></div>
           <div><b>{num(Math.round(vol), lang)}</b><span>{t('volume')} ({t('kg')})</span></div>
         </div>
-        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {['A', 'B', 'C'][(['A', 'B', 'C'].indexOf(pid) + 1) % 3]}</p>
+        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {pick(cat.plans.find((p) => p.id === month.next?.plan)?.name, lang) || month.next?.plan}</p>
         <button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button>
       </div>
     );

@@ -64,7 +64,7 @@ export default function Home() {
 
       <section className="card">
         <div className="row-between"><h3>{t('thisWeek')} · {t('week')} {num(month.week, lang)}/{num(4, lang)}</h3><span className="muted tiny">{num(week.filter((d) => d.done).length, lang)}/{num(month.days, lang)}</span></div>
-        <div className="week">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={'wd' + (d.done ? ' done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i>{d.done ? <Icon n="check" s={14} /> : d.plan || ''}</i></button>)}</div>
+        <div className="week">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={'wd' + (d.done ? ' done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i>{d.done ? <Icon n="check" s={14} /> : (cat.plans.find((p) => p.id === d.plan)?.short || d.plan || '')}</i></button>)}</div>
       </section>
 
       <section className="card">
