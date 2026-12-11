@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useApp } from '../store.jsx';
+import { useApp, isCustom } from '../store.jsx';
 import { restOf } from '../progress.js';
 import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
-import { conflicts, newConflicts, safeSwaps, explain, buzz } from '../order.js';
+import { conflicts, newConflicts, safeSwaps, explain, buzz, stdOrder } from '../order.js';
 
 function Row({ id, idx, flash, over, pid, easyOf }) {
   const { exById, lang, t, go, setsOf, prefs, profile } = useApp(); const e = exById[id];
@@ -60,7 +60,8 @@ export function PlanList({ pid, sub }) {
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
   const lastBad = useRef(null);
-  useEffect(() => { setOrder(planOrder(pid)); setMsg(null); }, [pid, planOrder]);
+  useEffect(() => { setOrder(planOrder(pid)); }, [pid, planOrder]);
+  useEffect(() => { setMsg(null); }, [pid]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const bad = useMemo(() => conflicts(order, exById), [order, exById]);
   const badIds = new Set(bad.map((c) => c.a));
@@ -89,13 +90,18 @@ export function PlanList({ pid, sub }) {
     saveRoutine(pid, n);
   };
   const doAlt = (id) => { const n = [...order]; n.splice(n.indexOf(id), 1); n.splice(msg.pos, 0, id); setOrder(n); saveRoutine(pid, n); setMsg({ kind: 'ok', text: t('okMove') }); buzz(30); setFlash({ [id]: 'green' }); setTimeout(() => setFlash({}), 950); };
-  const reset = () => { resetRoutine(pid); setMsg(null); };
+  const own = isCustom(pid);
+  // My Own: back to the standard order (order.js stdOrder). Other plans: back to the plan's own order.
+  const reset = () => {
+    if (!own) { resetRoutine(pid); setMsg(null); return; }
+    const n = stdOrder(order, exById); setOrder(n); saveRoutine(pid, n); buzz(30); setMsg({ kind: 'ok', text: t('stdDone') });
+  };
 
   return (
     <>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
-        {routines[pid] && pid !== 'CUSTOM' && <button className="link" onClick={reset}>{t('reset')}</button>}
+        {own ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
       </div>
       {msg && (
         <div className={'banner ' + msg.kind}>
@@ -113,7 +119,7 @@ export function PlanList({ pid, sub }) {
           })}</div>
         </SortableContext>
       </DndContext>
-      {pid === 'CUSTOM' && <Balance ids={order} />}
+      {own && <Balance ids={order} />}
       {plan?.kind !== 'single' || plan?.area !== 'cardio' ? <p className="rir-note"><Icon n="info" s={15} />{t('rirCue')}</p> : null}
       {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
@@ -136,12 +142,12 @@ function Balance({ ids }) {
 export function PlanDay({ pid }) {
   const { t, lang, cat, month, go } = useApp();
   const plan = cat.plans.find((p) => p.id === pid);
-  if (!plan) return <div className="page"><div className="empty-card"><span className="empty-ic"><Icon n="plan" s={28} /></span><h3>{t('customTile')}</h3><p className="muted small">{t('emptyCustom')}</p><button className="btn btn-primary" onClick={() => go(pid === 'CUSTOM' ? 'custom' : 'home')}>{t(pid === 'CUSTOM' ? 'addEx' : 'nav_home')}</button></div></div>;
+  if (!plan) return <div className="page"><div className="empty-card"><span className="empty-ic"><Icon n="plan" s={28} /></span><h3>{t('customTile')}</h3><p className="muted small">{t('emptyCustom')}</p><button className="btn btn-primary" onClick={() => go(isCustom(pid) ? 'custom' : 'home')}>{t(isCustom(pid) ? 'addEx' : 'nav_home')}</button></div></div>;
   return (
     <div className="page">
       <header className="day-head">
         <h1>{planTitle(plan, t, lang)}</h1>
-        {pid === 'CUSTOM' && <button className="chip" onClick={() => go('custom')}><Icon n="pen" s={14} />{t('changeEx')}</button>}
+        {isCustom(pid) && <button className="chip" onClick={() => go('custom/' + pid)}><Icon n="pen" s={14} />{t('edit')}</button>}
       </header>
       <PlanList pid={pid} sub={<i>{t('week')} {num(month.week || 1, lang)}</i>} />
     </div>
