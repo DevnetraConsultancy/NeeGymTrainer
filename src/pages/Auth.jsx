@@ -19,15 +19,16 @@ export function Login() {
   const google = async () => { setBusy(true); setErr(''); try { await db.auth.signIn.social({ provider: 'google', callbackURL: location.origin + '/' }); } catch (e) { setErr(e?.message || t('error')); setBusy(false); } };
   return (
     <div className="login">
-      <GymWall lang={lang} />
+      <GymWall />
       <div className="login-top">
         <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
         <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </div>
-      <div className="login-hero"><Viewer3D anim="login_curl" height={Math.round(Math.min(380, Math.max(270, window.innerHeight * 0.46)))} interactive={false} /></div>
-      <div className="login-body">
+      <div className="login-head">
         <h1>{t('loginTitle')}</h1>
-        <p className="muted">{t('loginSub')}</p>
+        <p>{t('loginSub')}</p>
+      </div>
+      <div className="login-body">
         <button className="btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin sm" /> : <GoogleG />}<span>{t('google')}</span></button>
         {err && <div className="err">{err}</div>}
       </div>

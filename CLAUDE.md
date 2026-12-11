@@ -73,7 +73,7 @@ The owner checks on **mobile only** (360–430px). Every page must follow the sa
 | Text | Short. Bangla text has no stray English words; units in Bangla (সেমি, কেজি) |
 | Header | ☰ menu left, title/logo center, nothing on the right (profile only from the menu) |
 | Free weights | Every dumbbell exercise page shows "Using dumbbells safely" (`FREE_WEIGHT` / `fwSteps` in `catalog.js`, NSCA free-weight technique): pick up/put down, grip, bench get-in/out, wrist spot, row floor pick-up |
-| Login wall | Only the login page ("Train right from Day 1") has the gym-wall background: `GymWall.jsx` (orange wall, Hanuman banner, wall text, flickering lamps, vignette). Pass `video="/anim/login-bg.mp4"` to swap in a filmed loop |
+| Login video | Only the login page ("Train right from Day 1") has a full-page looping gym video (`GymWall.jsx`, files `public/anim/login-{720,1080}.{webm,mp4}` + `login-poster.webp`; Gemini mark removed with ffmpeg delogo). Title on top, Google button + footer on the dark bottom. Reduced motion = poster only |
 | Machine pictures | `Thumb` drawings have no frame/box around them |
 | 3D stage | `.viewer` = deep gradient from `--accent` to near black in both themes; 3D / Machine / Muscles switch sits under the picture; pinch zoom + 2-finger pan, double-tap reset |
 | Reorder | Always the ⋮ handle (`grip` icon) with the `order.js` check; no up/down arrows |
