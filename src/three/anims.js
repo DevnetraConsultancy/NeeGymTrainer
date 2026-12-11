@@ -95,8 +95,8 @@ export const ANIMS = {
   },
   leg_extension: {
     cam: 'side', cues: ['Knee'], active: ['thigh'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 92, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 6, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 92, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 6, lAnk: 10, lSh: [8, 18], lEl: 8 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
@@ -107,7 +107,7 @@ export const ANIMS = {
       const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
       scene.add(g);
       const arm = new THREE.Group();
-      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.y = -0.25; arm.add(lever);
+      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.set(0, -0.25, 0.24); arm.add(lever);
       const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
       scene.add(arm);
       return (fig) => {
@@ -115,15 +115,15 @@ export const ANIMS = {
         const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
         arm.position.set(kn.x, kn.y, 0);
         const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
-        lever.scale.y = 1; roller.position.y = -(d.length() + 0.02);
+        lever.scale.y = 1; roller.position.set(0.085, -(d.length() - 0.06), 0); lever.scale.y = (d.length() - 0.06) / 0.5; lever.position.set(0.085 * 0.5, -(d.length() - 0.06) / 2, 0.24); lever.rotation.z = Math.atan2(0.085, d.length() - 0.06);
       };
     },
   },
   leg_curl: {
     // Seated leg curl (ACE): from nearly straight, knee soft (~10°), curl to ~95°; thigh pad holds the knees down.
     cam: 'side', cues: ['Knee'], active: ['thigh'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 10, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 95, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 10, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 95, lAnk: 10, lSh: [8, 18], lEl: 8 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
@@ -134,18 +134,21 @@ export const ANIMS = {
       const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
       scene.add(g);
       const thighPad = k.box(0.22, 0.07, 0.44, k.C.pad); scene.add(thighPad);
+      // Thigh pad post on the outside of the legs, and seat handles where the hands rest
+      const post = k.box(0.04, 0.3, 0.04, k.C.frame); scene.add(post);
+      [-1, 1].forEach((s) => g.add(k.at(k.box(0.16, 0.035, 0.035, k.C.metal), 0.12, 0.47, 0.33 * s)));
       const arm = new THREE.Group();
-      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.y = -0.25; arm.add(lever);
+      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.set(0, -0.25, 0.24); arm.add(lever);
       const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
       scene.add(arm);
       return (fig) => {
         const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
         const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
         const hp = mid(fig.world(fig.joints.lHip), fig.world(fig.joints.rHip));
-        thighPad.position.set(hp.x + (kn.x - hp.x) * 0.78, Math.max(hp.y, kn.y) + 0.1, 0);
+        thighPad.position.set(hp.x + (kn.x - hp.x) * 0.8, hp.y + (kn.y - hp.y) * 0.8 + 0.078, 0); thighPad.rotation.z = Math.atan2(kn.y - hp.y, kn.x - hp.x); post.position.set(thighPad.position.x, thighPad.position.y - 0.12, 0.26);
         arm.position.set(kn.x, kn.y, 0);
         const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
-        lever.scale.y = 1; roller.position.y = -(d.length() + 0.02);
+        roller.position.set(-0.085, -(d.length() - 0.06), 0); lever.scale.y = (d.length() - 0.06) / 0.5; lever.position.set(-0.085 * 0.5, -(d.length() - 0.06) / 2, 0.24); lever.rotation.z = -Math.atan2(0.085, d.length() - 0.06);
       };
     },
   },
@@ -157,13 +160,15 @@ export const ANIMS = {
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.9, 0.05, 0.7, k.C.frame2), 0, 0.025, 0));
-      g.add(k.at(k.box(0.18, 0.06, 0.5, k.C.pad), 0.06, 0.08, 0));
+      g.add(k.at(k.box(0.2, 0.06, 0.5, k.C.pad), 0.1, 0.08, 0));
       [-1, 1].forEach((s) => g.add(k.beam([-0.32, 0.05, 0.3 * s], [-0.32, 1.9, 0.3 * s], 0.07)));
       const st = k.stack(0.7); st.position.set(-0.42, 0.12, 0); g.add(st);
       scene.add(g);
       const pads = new THREE.Group();
       [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); pads.add(p); });
       pads.add(k.at(k.box(0.06, 0.06, 0.6, k.C.frame), -0.12, 0.0, 0));
+      // Handles in front of the shoulder pads, where the hands hold
+      [-1, 1].forEach((s) => { pads.add(k.beam([0.08, 0, 0.2 * s], [0.27, -0.13, 0.27 * s], 0.035)); const h = k.cyl(0.022, 0.13, k.C.pad); h.position.set(0.28, -0.16, 0.27 * s); pads.add(h); });
       scene.add(pads);
       return (fig) => { const c = fig.world(fig.joints.neck); pads.position.set(c.x - 0.02, c.y + 0.0, 0); };
     },
@@ -171,7 +176,7 @@ export const ANIMS = {
   goblet_squat: {
     cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], anchor: 'feet',
     A: { yaw: S, pos: [0, 0.99, 0], lSh: [32, 12], lEl: 140 },
-    B: { yaw: S, pos: [0, 0.5, 0], pitch: 22, spine: 6, neck: -18, lHip: [92, 14], lKnee: 118, lAnk: 32, lSh: [10, 12], lEl: 140 },
+    B: { yaw: S, pos: [0, 0.5, 0], pitch: 22, spine: 6, neck: -18, lHip: [92, 14], lKnee: 118, lAnk: 47, lSh: [10, 12], lEl: 140 },
     build: (k, scene) => {
       const db = k.dumbbell(0.3); scene.add(db);
       return (fig) => { db.position.copy(mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand))).add(V(0.03, -0.04, 0)); };
@@ -179,23 +184,26 @@ export const ANIMS = {
   },
   hack_squat: {
     cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'feet',
-    A: { yaw: S, pos: [0, 1.0, 0], pitch: -18, lHip: [18, 8], lKnee: 4, lAnk: 0, lSh: [20, 30], lEl: 120 },
-    B: { yaw: S, pos: [0, 0.6, 0], pitch: -18, lHip: [72, 12], lKnee: 108, lAnk: 22, lSh: [20, 30], lEl: 120 }, // bottom: thighs about parallel
+    A: { yaw: S, pos: [0, 1.0, 0], pitch: -18, lHip: [18, 8], lKnee: 4, lAnk: -20, lSh: [20, 30], lEl: 120 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: -18, lHip: [72, 12], lKnee: 108, lAnk: 29, lSh: [20, 30], lEl: 120 }, // bottom: thighs about parallel
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.6, 0.06, 0.8, k.C.frame2), -0.1, 0.03, 0));
-      g.add(k.at(k.box(0.5, 0.06, 0.6, k.C.pad), 0.15, 0.12, 0, 0, 0, 0.2));
+      g.add(k.at(k.box(0.5, 0.06, 0.6, k.C.pad), 0.56, 0.187, 0, 0, 0, 0.2));
       [-1, 1].forEach((s) => g.add(k.beam([-0.75, 0.05, 0.3 * s], [-0.2, 1.9, 0.3 * s], 0.08)));
       scene.add(g);
       const pad = new THREE.Group(); const b = k.box(0.08, 0.75, 0.42, k.C.pad); pad.add(b); pad.rotation.z = -0.31; scene.add(pad);
-      return (fig) => { const c = fig.world(fig.joints.chest); pad.position.set(c.x - 0.15, c.y + 0.05, 0); };
+      // Shoulder pads on top of the shoulders and the handles in the hands move with the sled
+      const sp = new THREE.Group(); [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); sp.add(p); }); sp.rotation.z = -0.31; scene.add(sp);
+      const grips = [0, 1].map(() => { const h = k.cyl(0.022, 0.13, k.C.pad); scene.add(h); return h; });
+      return (fig) => { const c = fig.world(fig.joints.chest); pad.position.set(c.x - 0.15, c.y + 0.05, 0); const n = fig.world(fig.joints.neck); sp.position.set(n.x - 0.02, n.y - 0.01, 0); [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => grips[i].position.copy(fig.world(j)).add(V(0.01, -0.03, 0))); };
     },
   },
   db_rdl: {
     cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
-    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lSh: [4, 6], lEl: 2 },
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lAnk: 8, lSh: [4, 6], lEl: 2 },
     // Bottom: hips pushed back, knees soft (~18 deg), back flat, dumbbells just below the knees and close to the legs.
-    B: { yaw: S, pos: [-0.31, 0.87, 0], pitch: 65, neck: -30, lHip: [99, 6], lKnee: 18, lAnk: 6, lSh: [64, 6], lEl: 2 },
+    B: { yaw: S, pos: [-0.31, 0.87, 0], pitch: 65, neck: -30, lHip: [99, 6], lKnee: 18, lAnk: -16, lSh: [64, 6], lEl: 2 },
     build: (k, scene) => {
       const d1 = k.dumbbell(0.28), d2 = k.dumbbell(0.28); [d1, d2].forEach((d) => { d.rotation.x = Math.PI / 2; scene.add(d); });
       return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)).add(V(0, -0.06, 0)); d2.position.copy(fig.world(fig.joints.rHand)).add(V(0, -0.06, 0)); };
@@ -203,8 +211,8 @@ export const ANIMS = {
   },
   lat_pulldown: {
     cam: 'side', cues: ['El'], active: ['back', 'upperarm'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -6, lHip: [94, 6], lKnee: 92, lSh: [172, 26], lEl: 8 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -16, neck: 10, lHip: [104, 6], lKnee: 92, lSh: [18, 50, -10], lEl: 120 },
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -6, lHip: [84, 6], lKnee: 92, lSh: [172, 26], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -16, neck: 10, lHip: [74, 6], lKnee: 92, lSh: [18, 50, -10], lEl: 120 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.42, 0.07, 0.44, k.C.pad), 0.02, 0.43, 0));
@@ -212,8 +220,8 @@ export const ANIMS = {
       g.add(k.at(k.box(1.1, 0.06, 0.6, k.C.frame2), -0.05, 0.03, 0));
       g.add(k.beam([-0.42, 0.04, 0], [-0.42, 2.35, 0], 0.09));
       g.add(k.beam([-0.42, 2.32, 0], [0.12, 2.32, 0], 0.08));
-      const pad = k.cyl(0.05, 0.44, k.C.pad); pad.rotation.x = Math.PI / 2; pad.position.set(0.3, 0.72, 0); g.add(pad);
-      g.add(k.beam([0.3, 0.72, 0], [0.12, 0.42, 0], 0.04, k.C.frame));
+      const pad = k.cyl(0.05, 0.44, k.C.pad); pad.rotation.x = Math.PI / 2; pad.position.set(0.33, 0.63, 0); g.add(pad);
+      g.add(k.beam([0.33, 0.63, 0.24], [0.15, 0.42, 0.24], 0.04, k.C.frame));
       const st = k.stack(0.7); st.position.set(-0.56, 0.12, 0); g.add(st);
       scene.add(g);
       const bar = new THREE.Group();
@@ -252,6 +260,9 @@ export const ANIMS = {
       [-1, 1].forEach((s) => g.add(k.beam([-0.4, 0.04, 0.34 * s], [-0.4, 2.45, 0.34 * s], 0.08)));
       g.add(k.beam([-0.4, 2.42, -0.4], [-0.4, 2.42, 0.4], 0.07));
       [-1, 1].forEach((s) => g.add(k.beam([-0.4, 2.42, 0.34 * s], [0.12, 2.42, 0.34 * s], 0.06)));
+      // Grip handles where the hands hold (the hands stay fixed, the body moves)
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 1.95, 0.34 * s], [0.07, 1.95, 0.34 * s], 0.05)));
+      const grip = k.cyl(0.02, 1.0, k.C.pad); grip.rotation.x = Math.PI / 2; grip.position.set(0.07, 1.93, 0); g.add(grip);
       const st = k.stack(0.7); st.position.set(-0.55, 0.12, 0); g.add(st);
       scene.add(g);
       const pad = k.box(0.42, 0.07, 0.36, k.C.pad); scene.add(pad);
@@ -327,8 +338,8 @@ export const ANIMS = {
   },
   shoulder_press: {
     cam: 'front3', cues: ['El'], active: ['delts', 'upperarm'],
-    A: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [92, 12], lKnee: 90, lSh: [92, 0, -62], lEl: 96 },
-    B: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [92, 12], lKnee: 90, lSh: [168, 0, -18], lEl: 10 },
+    A: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [92, 0, -62], lEl: 96 },
+    B: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [168, 0, -18], lEl: 10 },
     build: (k, scene) => {
       const g = new THREE.Group(); g.rotation.y = 20 * Math.PI / 180;
       g.add(k.at(k.box(0.44, 0.07, 0.44, k.C.pad), 0, 0.43, 0.02));
@@ -352,8 +363,8 @@ export const ANIMS = {
   },
   rear_delt_fly: {
     cam: 'back', cues: ['El'], active: ['delts', 'back'],
-    A: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [90, 10], lKnee: 90, lSh: [88, 0, 10], lEl: 8 },
-    B: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [90, 10], lKnee: 90, lSh: [88, 0, -78], lEl: 8 },
+    A: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [96, 10], lKnee: 90, lAnk: 2, lSh: [88, 0, 10], lEl: 8 },
+    B: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [96, 10], lKnee: 90, lAnk: 2, lSh: [88, 0, -78], lEl: 8 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.44, 0.07, 0.42, k.C.pad), 0, 0.43, 0));
@@ -382,8 +393,8 @@ export const ANIMS = {
   },
   rope_pushdown: {
     cam: 'side', cues: ['El'], active: ['upperarm'], anchor: null,
-    A: { yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [-8, 10], lEl: 108 },
-    B: { yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [-14, 14], lEl: 4 },
+    A: { lAnk: 2, yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [-8, 10], lEl: 108 },
+    B: { lAnk: 2, yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [12, 12], lEl: 4 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.beam([0.6, 0.0, 0], [0.6, 2.2, 0], 0.1));
@@ -424,8 +435,8 @@ export const ANIMS = {
   cable_fly: {
     cam: 'front3', cues: ['El'], active: ['chest', 'delts'], anchor: null,
     // Elbows keep the same small bend (~15 deg); the hands meet in front of the chest.
-    A: { yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, -70], lEl: 16 },
-    B: { yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, 30], lEl: 16 },
+    A: { lAnk: 10, yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, -70], lEl: 16 },
+    B: { lAnk: 10, yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, 30], lEl: 16 },
     build: (k, scene) => {
       const g = new THREE.Group();
       [-1, 1].forEach((s) => { g.add(k.beam([-0.3, 0, 0.95 * s], [-0.3, 2.1, 0.95 * s], 0.09)); });
@@ -462,8 +473,8 @@ export const ANIMS = {
   overhead_triceps: {
     cam: 'side', cues: ['El'], active: ['upperarm'], anchor: null,
     // Facing away from a low pulley, staggered stance, upper arms by the ears; only the elbows move.
-    A: { yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [160, 10], lEl: 130 },
-    B: { yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [168, 10], lEl: 8 },
+    A: { lAnk: 8, yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [160, 10], lEl: 130 },
+    B: { lAnk: 8, yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [168, 10], lEl: 8 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.beam([-0.75, 0.0, 0], [-0.75, 2.1, 0], 0.1));
@@ -486,7 +497,7 @@ export const ANIMS = {
     // Lying on the side, support hand under the shoulder, body in one straight line.
     A: { yaw: 0, pos: [0, 0.42, 0], roll: 72, lHip: [0, 2], lKnee: 0, lSh: [0, 6], lEl: 0, rSh: [0, 90], rEl: 90 },
     B: { yaw: 0, pos: [0, 0.43, 0], roll: 72, lHip: [0, 3], lKnee: 0, lSh: [0, 8], lEl: 0, rSh: [0, 90], rEl: 90 },
-    build: (k, scene) => { scene.add(k.at(k.box(0.7, 0.015, 1.9, k.C.pad), 0, 0.008, 0)); },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0.15, 0.008, 0)); },
   },
   cable_crunch: {
     cam: 'side', cues: ['Hip'], active: ['abs'], anchor: null,
@@ -506,8 +517,8 @@ export const ANIMS = {
   pallof_press: {
     cam: 'front3', cues: ['El'], active: ['abs'], anchor: null,
     // Side-on to the cable; press the hands straight out from the chest and resist the turn.
-    A: { yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [30, 4, 40], lEl: 100 },
-    B: { yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [88, 4, 22], lEl: 6 },
+    A: { lAnk: 4, yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [30, 4, 40], lEl: 100 },
+    B: { lAnk: 4, yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [88, 4, 22], lEl: 6 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.beam([0, 0.0, -0.95], [0, 2.1, -0.95], 0.1));
@@ -521,8 +532,8 @@ export const ANIMS = {
   tbar_row: {
     // Chest-supported: chest rests on a pad at ~45 deg, arms hang straight down, then pull the elbows back.
     cam: 'side', cues: ['El'], active: ['back', 'upperarm'],
-    A: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 14, lSh: [45, 10], lEl: 2 },
-    B: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 14, lSh: [-28, 26], lEl: 100 },
+    A: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 30, lSh: [45, 10], lEl: 2 },
+    B: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 30, lSh: [-28, 26], lEl: 100 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.3, 0.06, 0.5, k.C.pad), -0.25, 0.1, 0));
