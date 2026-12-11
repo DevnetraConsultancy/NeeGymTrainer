@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
-import { Icon, Seg, Toggle, Stepper } from '../ui.jsx';
+import { Icon, Seg, Toggle, Stepper, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
 import { BmiGauge, Onboarding, DaysPicker, daysOk } from './Auth.jsx';
@@ -82,7 +82,9 @@ export function Profile() {
 }
 
 export function Settings() {
-  const { t, lang, prefs, setPrefs, profile, saveProfile } = useApp();
+  const { t, lang, prefs, setPrefs, profile, saveProfile, deleteAccount } = useApp();
+  const [delOpen, setDelOpen] = useState(false); const [delBusy, setDelBusy] = useState(false); const [delErr, setDelErr] = useState(false);
+  const doDelete = async () => { setDelBusy(true); setDelErr(false); try { await deleteAccount(); } catch { setDelErr(true); setDelBusy(false); } };
   // Show an error instead of failing silently
   const save = async (patch) => { try { await saveProfile(patch); } catch { alert(t('error')); } };
   // Rest time: change on screen at once, save once 0.7 s after the last tap
@@ -133,6 +135,20 @@ export function Settings() {
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
         <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>
+      <section className="card">
+        <h3>{t('delAcc')}</h3>
+        <p className="tiny muted">{t('delAccSub')}</p>
+        <button className="btn btn-danger sm" style={{ marginTop: 10 }} onClick={() => { setDelErr(false); setDelOpen(true); }}>{t('delAcc')}</button>
+      </section>
+      <Sheet open={delOpen} onClose={() => !delBusy && setDelOpen(false)}>
+        <h3>{t('delAccQ')}</h3>
+        <p className="muted">{t('delAccBody')}</p>
+        {delErr && <p className="danger-text" role="alert">{t('delAccFail')}</p>}
+        <div className="row-gap">
+          <button className="btn btn-ghost" disabled={delBusy} onClick={() => setDelOpen(false)}>{t('cancel')}</button>
+          <button className="btn btn-danger" disabled={delBusy} onClick={doDelete}>{delBusy ? '…' : t('delAccYes')}</button>
+        </div>
+      </Sheet>
     </div>
   );
 }
