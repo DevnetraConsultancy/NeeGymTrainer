@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { db } from './neon.js';
 import { MACHINES, EXERCISES, PLANS } from './catalog.js';
-import { tr } from './i18n.js';
+import { tr, titleCase } from './i18n.js';
+const tcName = (x) => (x && x.name ? { ...x, name: { ...x.name, en: titleCase(x.name.en) } } : x);
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor, hasAdjacent, ymd } from './schedule.js';
 import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP } from './coach.js';
@@ -96,7 +97,7 @@ export function AppProvider({ children }) {
     if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
     else setProfile(false);
     // Built-in exercises the DB does not have yet (new ones) are added too, so new plans work before the DB insert
-    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: mergeById(e.data.map((x) => x.data), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
+    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => tcName(x.data)), exercises: mergeById(e.data.map((x) => tcName(x.data)), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
     if (s.data) setSessions(s.data);
     if (l.data) setLogs(l.data);

@@ -60,7 +60,6 @@ export function ExerciseDetail({ id, onBack }) {
     <div className="page detail">
       <button className="back" onClick={back}><Icon n="back" s={18} />{pick(GROUPS[e.group], lang)}</button>
       <header className="ex-head">
-        <span className="tag">{pick(GROUPS[e.group], lang)} · {e.compound ? t('compound') : t('isolation')}</span>
         <h1>{pick(e.name, lang)}</h1>
         <div className="rxline">
           {!cardio && <span><b>{N(r.sets)}</b><small>{t('sets')}</small></span>}
@@ -73,7 +72,7 @@ export function ExerciseDetail({ id, onBack }) {
         {media === '3d' && <Viewer3D anim={e.anim} group={e.group} height={250} muscles={{ primary: e.primary || [], secondary: e.secondary || [] }} />}
         {media === 'machine' && <div className="media-pane">{hasArt(e.machine) ? <MachineArt id={e.machine} size={190} /> : m?.photo ? <img className="eq-photo" src={m.photo} alt={pick(m.name, lang)} /> : <Icon n={e.group === 'cardio' ? 'flame' : 'dumbbell'} s={48} />}<span className="muted tiny">{pick(m?.name, lang)}</span></div>}
         {media === 'muscles' && <div className="media-pane"><BodyMap primary={e.primary} secondary={e.secondary} h={196} /><div className="legend"><span><i className="lp" />{t('primary')}</span><span><i className="ls" />{t('secondary')}</span></div></div>}
-        <div className="media-tabs"><Seg options={[['3d', t('tab3d')], ['machine', t('tabMachine')], ['muscles', t('tabMuscles')]]} value={media} onChange={setMedia} /></div>
+        <div className="media-tabs"><Seg options={[['3d', t('tab3d')], ['machine', t('tabMachine')], ['muscles', t('tabMuscles')]]} value={media} onChange={setMedia} />{media === '3d' && <small className="media-hint">{t('drag')}</small>}</div>
       </section>
       <section className="card facts">
         <h3>{t('howTo')}</h3>

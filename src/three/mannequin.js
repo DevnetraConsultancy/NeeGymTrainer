@@ -45,7 +45,7 @@ export function createMannequin({ skin = '#d8d2c8', joint = '#c9c2b6', accent = 
     reg('delts', sh.add(ball(0.058, jointMat.clone())) && sh.children[sh.children.length - 1]);
     const ua = limb(0.05, 0.037, 0.29, baseMat()); sh.add(ua); reg('upperarm', ua);
     const el = J(sh, 0, -0.29, 0);
-    el.add(ball(0.039, jointMat));
+    el.add(ball(0.043, jointMat));
     // Biceps bulge: hidden unless an animation asks for it (spec.pump), then it swells with the rep.
     const bi = ell(0.036, 0.085, 0.034, baseMat()); bi.position.set(0, -0.15, 0.026); bi.visible = false; sh.add(bi); reg('biceps', bi); biceps.push(bi);
     const fa = limb(0.037, 0.028, 0.25, baseMat()); el.add(fa); reg('forearm', fa);
@@ -58,7 +58,7 @@ export function createMannequin({ skin = '#d8d2c8', joint = '#c9c2b6', accent = 
     const hip = J(pelvis, 0.088 * s, -0.045, 0);
     const th = limb(0.078, 0.052, 0.43, baseMat()); hip.add(th); reg('thigh', th);
     const knee = J(hip, 0, -0.43, 0);
-    knee.add(ball(0.052, jointMat));
+    knee.add(ball(0.056, jointMat));
     const shin = limb(0.05, 0.034, 0.41, baseMat()); knee.add(shin); reg('shin', shin);
     const calf = ell(0.045, 0.1, 0.05, baseMat()); calf.position.set(0, -0.14, -0.012); knee.add(calf); reg('calf', calf);
     const ank = J(knee, 0, -0.41, 0);

@@ -60,7 +60,8 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
   const kit = makeKit(theme);
-  const fig = createMannequin({ skin: theme === 'dark' ? '#d9d3ca' : '#cfc8bd', joint: theme === 'dark' ? '#bfb7aa' : '#b5ad9f' });
+  // Joints a clear darker tone than the skin, so elbow and knee bends read at a glance
+  const fig = createMannequin({ skin: theme === 'dark' ? '#d9d3ca' : '#cfc8bd', joint: theme === 'dark' ? '#7d756b' : '#6f675d' });
   scene.add(fig.root);
   const update = spec.build ? spec.build(kit, scene, fig) : null;
   const overlay = muscles || labels ? createOverlay({ scene, fig, container, spec, muscles, lang, labels }) : null;
@@ -105,7 +106,14 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   let controls = null;
   if (interactive) {
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(center); controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
+    controls.target.copy(center); controls.enableDamping = true;
+    // Two fingers: pinch to zoom in on a joint (elbow / knee bend) and move the view; double tap resets
+    const d0 = camera.position.distanceTo(center);
+    controls.enableZoom = true; controls.enablePan = true; controls.screenSpacePanning = true; controls.zoomSpeed = 0.9;
+    controls.minDistance = d0 * 0.3; controls.maxDistance = d0 * 1.3;
+    controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    controls.saveState();
+    renderer.domElement.addEventListener('dblclick', () => controls.reset());
     controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.55;
   }
 
