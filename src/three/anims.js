@@ -407,6 +407,18 @@ export const ANIMS = {
       return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); hs[0].position.copy(a); hs[1].position.copy(b); c1(V(-0.3, 1.45, 0.9), a); c2(V(-0.3, 1.45, -0.9), b); };
     },
   },
+  // Login page mascot: standing dumbbell curl, palms up. Elbows stay at the sides (~10 deg forward), elbow ~140 deg at the top,
+  // soft (not locked) at the bottom (ACE: biceps curl). The biceps bulge swells and glows at the top (pump).
+  login_curl: {
+    cam: 'front3', cues: [], active: ['biceps'], anchor: null, pump: true, minY: 0.82, camDir: [1, 0.16, 0.7],
+    A: { yaw: 0, pos: [0, 0.99, 0], lSh: [4, 10], lEl: 8, lHip: [0, 4] },
+    B: { yaw: 0, pos: [0, 0.99, 0], lSh: [12, 10], lEl: 138, lHip: [0, 4] },
+    build: (k, scene) => {
+      const d1 = k.dumbbell(0.26), d2 = k.dumbbell(0.26); scene.add(d1); scene.add(d2); // underhand grip: handle runs side to side
+      d1.rotation.z = Math.PI / 2; d2.rotation.z = Math.PI / 2;
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)); d2.position.copy(fig.world(fig.joints.rHand)); };
+    },
+  },
   hammer_curl: {
     cam: 'side', cues: ['El'], active: ['upperarm', 'forearm'], anchor: null,
     A: { yaw: S, pos: [0, 0.99, 0], lSh: [4, 8], lEl: 6 },
