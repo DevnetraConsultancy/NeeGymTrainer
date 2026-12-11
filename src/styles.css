@@ -73,7 +73,7 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .chip.sm { padding: 5px 11px; font-size: 12.5px; }
 .chip.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; } .chips.scroll::-webkit-scrollbar { display: none; }
+.chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; } .chips.scroll::-webkit-scrollbar { display: none; }
 .pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
 .pill.bmi_normal { background: rgba(47, 191, 113, .15); color: var(--ok); } .pill.bmi_under, .pill.bmi_over { background: rgba(245, 165, 36, .15); color: var(--warn); } .pill.bmi_obese { background: rgba(239, 68, 68, .15); color: var(--bad); }
 
