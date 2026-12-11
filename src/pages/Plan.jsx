@@ -40,7 +40,7 @@ function Calendar({ sel, onPick }) {
           {month.slots.filter((s) => s.week === w).map((s) => (
             <button key={s.key} disabled={!s.train} onClick={() => onPick(s)}
               className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (sel === s.key ? ' sel' : '')}>
-              <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? '✓' : short(s.plan)}</b>}
+              <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? <Icon n="check" s={12} /> : short(s.plan)}</b>}
             </button>
           ))}
         </React.Fragment>
@@ -96,7 +96,7 @@ export default function Plan() {
       {style === 'focus' && <p className="tiny muted" style={{ margin: '0 2px' }}>{t('focusNote')}</p>}
       <section className="card">
         <Calendar sel={sel?.key} onPick={(s) => setSelKey(s.key)} />
-        <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} />✓</span></div>
+        <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} /><Icon n="check" s={12} /></span></div>
         <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
       <div className="row-between" style={{ margin: '2px 2px 0' }}>

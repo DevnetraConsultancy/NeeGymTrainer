@@ -57,7 +57,7 @@ export function DaysPicker({ value, onChange }) {
   return (
     <div className="dpick">
       <button className={'dcard rec' + (v.mode === 'rec' ? ' on' : '')} onClick={() => onChange({ mode: 'rec', days: 3, customDays: v.customDays })}>
-        <span className="row-between"><b>★ {t('recDays')}</b><span className="tag">{t('bestStart')}</span></span>
+        <span className="row-between"><b className="rec-t"><Icon n="trophy" s={15} />{t('recDays')}</b><span className="tag">{t('bestStart')}</span></span>
         <small>{t('recDaysSub')}</small>
       </button>
       <span className="lbl">{t('orPick')}</span>
