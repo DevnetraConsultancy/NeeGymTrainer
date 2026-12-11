@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
-import { Logo, Viewer3D, Seg, Stepper, Icon } from '../ui.jsx';
+import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { num } from '../i18n.js';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
@@ -27,6 +27,7 @@ export function Login() {
         <button className="btn btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin" /> : <GoogleG />}{t('google')}</button>
         {err && <div className="err">{err}</div>}
         <a className="tiny muted center" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('privacy')}</a>
+        <small className="copyright-inline">{COPYRIGHT}</small>
       </div>
     </div>
   );
