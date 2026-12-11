@@ -83,7 +83,9 @@ export const STR = {
   busySub: { en: 'Green ones are safe to do now. Red ones would hurt the order.', bn: 'সবুজগুলো এখন নিরাপদে করা যায়। লালগুলো এখন করলে ক্রম নষ্ট হবে।' },
   doNow: { en: 'Do now', bn: 'এখন করুন' }, close: { en: 'Close', bn: 'বন্ধ করুন' }, noSafe: { en: 'No safe swap. Wait for the machine or skip it.', bn: 'নিরাপদ বদল নেই। মেশিনের জন্য একটু অপেক্ষা করুন বা বাদ দিন।' },
   setsWord: { en: 'sets', bn: 'সেট' },
-  loading: { en: 'Loading…', bn: 'লোড হচ্ছে…' }, error: { en: 'Something went wrong. Try again.', bn: 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।' },
+  loading: { en: 'Loading…', bn: 'লোড হচ্ছে…' }, loadFail: { en: 'Could not load your data. Check the internet and try again.', bn: 'আপনার তথ্য লোড করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।' }, retry: { en: 'Try again', bn: 'আবার চেষ্টা' },
+  notFound: { en: 'This workout was not found.', bn: 'এই workout পাওয়া যায়নি।' }, no3d: { en: '3D view is not available on this device.', bn: 'এই ফোনে 3D দেখা যাচ্ছে না।' }, wkShort: { en: 'W', bn: 'স' },
+ error: { en: 'Something went wrong. Try again.', bn: 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।' },
   days: { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], bn: ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'] },
 };
 

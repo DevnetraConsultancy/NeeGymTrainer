@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Icon, Seg, Toggle, Stepper } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
 import { BmiGauge, Onboarding } from './Auth.jsx';
 import { ftIn, mondayOf } from '../schedule.js';
+import { unlockAudio, chime, speak } from '../audio.js';
 
 function Chart({ points, lang }) {
   if (points.length < 2) return null;
@@ -66,6 +67,12 @@ export function Logs() {
 export function Settings() {
   const { t, lang, prefs, setPrefs, profile, saveProfile, bmi, signOut, user } = useApp();
   const [editing, setEditing] = useState(false);
+  // Show an error instead of failing silently
+  const save = async (patch) => { try { await saveProfile(patch); } catch { alert(t('error')); } };
+  // Rest time: change on screen at once, save once 0.7 s after the last tap
+  const [restSec, setRestSec] = useState(profile?.rest_sec || 90); const restTimer = useRef(null);
+  useEffect(() => () => clearTimeout(restTimer.current), []);
+  const changeRest = (v) => { setRestSec(v); clearTimeout(restTimer.current); restTimer.current = setTimeout(() => save({ rest_sec: v }), 700); };
   if (editing) return <Onboarding edit onDone={() => setEditing(false)} />;
   const Row = ({ ic, label, children }) => <div className="srow"><span className="srow-ic"><Icon n={ic} s={18} /></span><span className="srow-l">{label}</span><div>{children}</div></div>;
   return (
@@ -83,20 +90,20 @@ export function Settings() {
       </section>
       <section className="card">
         <h3>{t('daysQ')}</h3>
-        <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={profile?.days_per_week === d ? 'on' : ''} onClick={() => profile?.days_per_week !== d && saveProfile({ days_per_week: d, plan_start: mondayOf(new Date()) })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
+        <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={profile?.days_per_week === d ? 'on' : ''} onClick={() => profile?.days_per_week !== d && save({ days_per_week: d, plan_start: mondayOf(new Date()) })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
         <p className="tiny muted" style={{ marginTop: 8 }}>{t('daysNote' + ((profile?.days_per_week || 3) >= 5 ? 'Hi' : ''))}</p>
         <div className="srow" style={{ marginTop: 6 }}><span className="srow-l">{t('height')}</span><Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
       </section>
       <section className="card">
         <h3>{t('restTimer')}</h3>
         <div className="srow"><span className="srow-l">{t('restAuto')}</span><Toggle on={prefs.restMode === 'auto'} onChange={(v) => setPrefs({ restMode: v ? 'auto' : 'mine' })} /></div>
-        {prefs.restMode === 'mine' && <div className="srow col"><span className="srow-l">{t('restMine')}</span><Stepper value={profile?.rest_sec || 90} step={15} min={30} max={300} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} /></div>}
+        {prefs.restMode === 'mine' && <div className="srow col"><span className="srow-l">{t('restMine')}</span><Stepper value={restSec} step={15} min={30} max={300} unit={t('sec')} onChange={changeRest} /></div>}
       </section>
       <section className="card">
         <h3>{t('audio')}</h3>
         <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
-        <button className="btn btn-ghost sm" onClick={async () => { const a = await import('../audio.js'); a.unlockAudio(); a.chime(); if (prefs.voice) { const ok = a.speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) a.speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
+        <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>
       <p className="tiny muted pad">{t('disclaimer')}</p>
       <button className="btn btn-ghost danger-text" onClick={signOut}><Icon n="logout" s={18} />{t('signOut')}</button>

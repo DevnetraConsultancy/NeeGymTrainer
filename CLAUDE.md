@@ -37,9 +37,13 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
 |---|---|
 | `src/schedule.js` | Days/week → weekdays, 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; 5–6 days/week capped at 2 sets) |
 | `src/progress.js` | Double progression: all sets at top of rep range → add `rx.inc`; all at minimum → +1 rep; failed twice → −10%; assist machines go the other way; plank +5 s; cardio +1 min. BMI + category (WHO; note for South Asians from 23) |
+| `src/store.jsx` | Data + offline-safe writes: per-user queue `ng_queue_<userId>` in localStorage, run in order, retried on load and on `online`. Session ids are made on the phone (uuid). Finisher sets use `set_no` ≥ 100 (`FINISHER_SET`) so they don't count as warm-up history. |
 | `src/order.js` | Exercise-order safety rules (ACSM: warm-up first; compound before isolation that tires the same muscles; core after heavy compounds). Used by Plan drag-drop (red pulse + vibrate + snap back, or green) and the workout "Machine busy" swap sheet |
 | `src/i18n.js` | All UI text in `en` and `bn`; Bangla digits via `num()` |
 | `src/machines.jsx` | Uniform flat vector drawings of the 14 machines (theme-aware via CSS vars) |
+
+## Database changes
+SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` is written but **not applied yet**.
 
 ## Local dev
 ```bash

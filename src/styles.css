@@ -202,6 +202,7 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .safety { display: flex; gap: 8px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--card2); font-size: 14.5px; line-height: 1.45; } .safety svg { flex: none; color: var(--accent); margin-top: 2px; }
 
 /* workout */
+.workout-info { min-height: 100vh; }
 .workout { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: calc(18px + var(--safe-b)); }
 .wk-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
 .wk-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; } .wk-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .4s; }

@@ -22,7 +22,8 @@ export function buildMonth(profile, finished = [], now = new Date()) {
   const days = profile?.days_per_week || 3;
   const start0 = parse(profile?.plan_start || mondayOf(now));
   const today = new Date(now); today.setHours(0, 0, 0, 0);
-  const diff = Math.floor((today - start0) / 86400000);
+  // Both dates are local midnight; round (not floor) so a 23-hour daylight-saving day still counts as one day
+  const diff = Math.round((today - start0) / 86400000);
   const cycle = diff >= 0 ? Math.floor(diff / 28) : 0;
   const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
   const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
@@ -35,6 +36,11 @@ export function buildMonth(profile, finished = [], now = new Date()) {
     out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: train ? LETTERS[n++ % 3] : null, done: doneDates.has(key), today: key === ymd(today), past: d < today });
   }
   const todaySlot = out.find((x) => x.today);
-  const next = out.find((x) => x.train && !x.past && !x.done) || out.find((x) => x.train);
+  let next = out.find((x) => x.train && !x.past && !x.done);
+  if (!next) {
+    // Nothing left in this 4-week cycle: the next workout is the first training day of the next cycle (plan A)
+    const d = new Date(start); d.setDate(start.getDate() + 28 + wd[0]);
+    next = { date: d, key: ymd(d), week: 1, train: true, plan: LETTERS[0], done: false, today: false, past: false, nextCycle: true };
+  }
   return { days, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
 }

@@ -51,7 +51,7 @@ export default function Home() {
       </header>
 
       <section className="card hero-card">
-        <div className="hero-3d"><Viewer3D anim={exById[first?.id]?.anim || 'leg_press'} height={220} interactive={false} /></div>
+        <div className="hero-3d"><Viewer3D anim={exById[first?.id]?.anim || 'leg_press'} group={exById[first?.id]?.group} height={220} interactive={false} /></div>
         <div className="hero-info">
           <span className="tag">{t('today')}</span>
           <h2>{pick(plan.name, lang)}</h2>

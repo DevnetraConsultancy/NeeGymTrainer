@@ -30,16 +30,17 @@ export function Logo({ s = 34 }) {
   );
 }
 
-export function Viewer3D({ anim, height = 300, interactive = true, className = '' }) {
-  const ref = useRef(null); const { theme, t } = useApp(); const [paused, setPaused] = useState(false); const v = useRef(null); const [ready, setReady] = useState(false);
+export function Viewer3D({ anim, group, height = 300, interactive = true, className = '' }) {
+  const ref = useRef(null); const { theme, t } = useApp(); const [paused, setPaused] = useState(false); const v = useRef(null); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let alive = true;
+    let alive = true; setFailed(false);
     import('./three/viewer.js').then(({ createViewer }) => {
       if (!alive || !ref.current) return;
-      v.current = createViewer(ref.current, anim, { theme, interactive }); setReady(true);
-    });
+      v.current = createViewer(ref.current, anim, { theme, interactive, group }); setReady(true);
+    }).catch(() => { if (alive) setFailed(true); }); // no WebGL, or the 3D file could not download
     return () => { alive = false; v.current && v.current.dispose(); v.current = null; setReady(false); };
-  }, [anim, theme, interactive]);
+  }, [anim, group, theme, interactive]);
+  if (failed) return <div className={'viewer ' + className} style={{ height }}><div className="viewer-skel"><Icon n="info" s={20} /><span className="muted tiny">{t('no3d')}</span></div></div>;
   useEffect(() => { v.current && v.current.setPaused(paused); }, [paused]);
   return (
     <div className={'viewer ' + className} style={{ height }}>
