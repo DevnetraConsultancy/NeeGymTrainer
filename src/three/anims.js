@@ -44,7 +44,7 @@ export const ANIMS = {
       const pitch = 28, base = { yaw: S, pos: [-0.12, 0.98, 0], pitch, spine: 10, neck: -25, lSh: [62, 8], lEl: 18 };
       fig.apply({ ...base });
       const hipL = fig.world(fig.joints.lHip), hipR = fig.world(fig.joints.rHip);
-      const a = t * 2 * Math.PI, c = V(0.2, 0.33, 0), r = 0.17;
+      const a = t * 2 * Math.PI, c = V(0.2, 0.31, 0), r = 0.17; // knee bend at the bottom of the stroke ~30 deg (bike-fit range 25-35)
       const pl = V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), 0), pr = V(c.x - r * Math.cos(a), c.y - r * Math.sin(a), 0);
       const [lh, lk] = legIK(hipL, pl.clone().add(V(0, 0.06, 0)), pitch);
       const [rh, rk] = legIK(hipR, pr.clone().add(V(0, 0.06, 0)), pitch);
@@ -59,8 +59,8 @@ export const ANIMS = {
       g.add(k.at(k.box(0.26, 0.05, 0.16, k.C.pad), -0.1, 0.8, 0));
       g.add(k.beam([-0.1, 0.72, 0], [-0.1, 0.8, 0], 0.04, k.C.metal));
       g.add(k.at(k.box(0.06, 0.06, 0.5, k.C.pad), 0.42, 1.0, 0));
-      const fw = k.disc(0.24, 0.06, k.C.frame2); fw.rotation.x = Math.PI / 2; fw.position.set(0.3, 0.33, -0.12); g.add(fw);
-      const crank = k.disc(0.05, 0.08, k.C.metal); crank.rotation.x = Math.PI / 2; crank.position.set(0.2, 0.33, 0); g.add(crank);
+      const fw = k.disc(0.24, 0.06, k.C.frame2); fw.rotation.x = Math.PI / 2; fw.position.set(0.3, 0.31, -0.12); g.add(fw);
+      const crank = k.disc(0.05, 0.08, k.C.metal); crank.rotation.x = Math.PI / 2; crank.position.set(0.2, 0.31, 0); g.add(crank);
       scene.add(g);
       const pedals = [k.box(0.1, 0.02, 0.08, k.C.pad), k.box(0.1, 0.02, 0.08, k.C.pad)];
       pedals.forEach((p) => scene.add(p));
@@ -70,7 +70,8 @@ export const ANIMS = {
   leg_press: {
     cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'],
     A: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [58, 6], lKnee: 12, lAnk: 22, lSh: [25, 8], lEl: 35 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [128, 8], lKnee: 100, lAnk: 30, lSh: [25, 8], lEl: 35 },
+    // Bottom: knees about 90 deg (not deeper, so the hips stay on the seat); the feet travel straight along the sled rails.
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [72.5, 8], lKnee: 90, lAnk: 22, lSh: [25, 8], lEl: 35 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.9, 0.08, 0.6, k.C.frame2), 0.3, 0.04, 0));
@@ -120,8 +121,9 @@ export const ANIMS = {
   },
   calf_raise: {
     cam: 'side', cues: ['Knee'], active: ['calf'], anchor: null,
-    A: { yaw: S, pos: [0, 1.04, 0], lAnk: 15, lSh: [18, 30], lEl: 120 },
-    B: { yaw: S, pos: [0, 1.12, 0], lAnk: -28, lSh: [18, 30], lEl: 120 },
+    // Knees soft (not locked); rise straight up onto the toes.
+    A: { yaw: S, pos: [0, 1.04, 0], lKnee: 5, lAnk: 15, lSh: [18, 30], lEl: 120 },
+    B: { yaw: S, pos: [0, 1.12, 0], lKnee: 5, lAnk: -28, lSh: [18, 30], lEl: 120 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.9, 0.05, 0.7, k.C.frame2), 0, 0.025, 0));

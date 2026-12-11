@@ -30,6 +30,7 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
   - Catalog, read-only for users: `machines(id, data)`, `exercises(id, machine_id, data)`, `plans(id, kind 'full'|'focus', data)`.
     The app reads the catalog from the DB and falls back to `src/catalog.js`.
 - **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
+- **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
 - Focus plans: insert into `plans` with `kind = 'focus'`; the Plan page already has a slot for them.
 
 ## Key logic
