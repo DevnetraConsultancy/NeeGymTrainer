@@ -36,7 +36,7 @@ function Calendar({ sel, onPick }) {
       <span />{t('days').map((d, i) => <span key={i} className="dh">{d}</span>)}
       {[1, 2, 3, 4].map((w) => (
         <React.Fragment key={w}>
-          <span className="wk">{t('week').slice(0, lang === 'bn' ? 3 : 2)}{num(w, lang)}</span>
+          <span className="wk">{t('wkShort')}{num(w, lang)}</span>
           {month.slots.filter((s) => s.week === w).map((s) => (
             <button key={s.key} disabled={!s.train} onClick={() => onPick(s)}
               className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (sel === s.key ? ' sel' : '')}>

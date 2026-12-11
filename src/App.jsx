@@ -10,14 +10,21 @@ import { Logs, Settings } from './pages/Logs.jsx';
 
 function Splash() { return <div className="splash"><Logo s={64} /><div className="spin" /></div>; }
 
+// Shown when the first data load fails (no network, server error). Never show the setup screen in that case.
+function LoadError() {
+  const { t, reload } = useApp();
+  return <div className="splash"><Logo s={64} /><p className="muted center" style={{ maxWidth: 280 }}>{t('loadFail')}</p><button className="btn btn-primary" onClick={reload}>{t('retry')}</button></div>;
+}
+
 function Shell() {
-  const { user, profile, route } = useApp();
+  const { user, profile, route, loadError, todayPlan } = useApp();
+  if (user && loadError && !profile) return <LoadError />;
   if (user === undefined || (user && profile === null)) return <Splash />;
   if (!user) return <Login />;
   if (profile === false) return <Onboarding />;
   if (!profile.days_per_week) return <DaysPrompt />;
   const [r, a] = route;
-  if (r === 'workout') return <Workout pid={a || profile.next_plan || 'A'} />;
+  if (r === 'workout') { const pid = a || todayPlan; return <Workout key={pid} pid={pid} />; }
   const page = r === 'plan' ? <Plan /> : r === 'library' ? <Library /> : r === 'ex' ? <ExerciseDetail id={a} key={a} /> : r === 'logs' ? <Logs /> : r === 'settings' ? <Settings /> : <Home />;
   return <><main className="main" key={r + (a || '')}>{page}</main><BottomNav /></>;
 }

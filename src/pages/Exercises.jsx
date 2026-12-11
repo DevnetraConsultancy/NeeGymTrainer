@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../store.jsx';
+import { useApp, canGoBack } from '../store.jsx';
 import { Icon, Thumb, Viewer3D, BodyMap } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
@@ -31,10 +31,12 @@ export function Library() {
   );
 }
 
-export function ExerciseDetail({ id }) {
+export function ExerciseDetail({ id, onBack }) {
   const { t, lang, exById, machineById, go, logs, prefs, profile, setsOf } = useApp();
   const e = exById[id];
-  if (!e) return <div className="page"><button className="back" onClick={() => go('library')}><Icon n="back" />{t('back')}</button></div>;
+  // Back: close the overlay (in a workout), go back inside the app, or open the library (never leave the app)
+  const back = () => (onBack ? onBack() : canGoBack() ? history.back() : go('library'));
+  if (!e) return <div className="page"><button className="back" onClick={back}><Icon n="back" />{t('back')}</button></div>;
   const m = machineById[e.machine];
   const r = recommend(e, logs.filter((l) => l.exercise_id === id), setsOf(e));
   const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
@@ -44,7 +46,7 @@ export function ExerciseDetail({ id }) {
     : <ul className="bul">{items.map((s, i) => <li key={i}>{s}</li>)}</ul>;
   return (
     <div className="page detail">
-      <button className="back" onClick={() => history.length > 1 ? history.back() : go('library')}><Icon n="back" />{pick(GROUPS[e.group], lang)}</button>
+      <button className="back" onClick={back}><Icon n="back" />{pick(GROUPS[e.group], lang)}</button>
       <section className="card head-card">
         <span className="tag">{pick(GROUPS[e.group], lang)} · {e.compound ? t('compound') : t('isolation')}</span>
         <h1>{pick(e.name, lang)}</h1>
@@ -59,10 +61,12 @@ export function ExerciseDetail({ id }) {
         <section className="card mini"><h4>{t('muscles')}</h4><BodyMap primary={e.primary} secondary={e.secondary} h={128} />
           <div className="legend"><span><i className="lp" />{t('primary')}</span><span><i className="ls" />{t('secondary')}</span></div></section>
       </div>
-      <section className="card flush"><Viewer3D anim={e.anim} height={340} /></section>
+      <section className="card flush"><Viewer3D anim={e.anim} group={e.group} height={340} /></section>
       <section className="card">
         <h3>{t('startWith')}</h3><p className="lead">{pick(e.rx.start, lang)}</p>
-        {r.last && <p className="small muted">{t('last')}: {num(r.last.weight, lang)} {e.type === 'cardio' || e.type === 'time' ? '' : t('kg')} · {r.last.reps.map((x) => num(x, lang)).join(' / ')}</p>}
+        {r.last && <p className="small muted">{t('last')}: {e.type === 'cardio' || e.type === 'time'
+          ? `${r.last.reps.map((x) => num(x, lang)).join(' / ')} ${unit}`
+          : `${num(r.last.weight, lang)} ${e.type === 'assist' ? t('helpKg') : t('kg')} · ${r.last.reps.map((x) => num(x, lang)).join(' / ')} ${t('reps')}`}</p>}
       </section>
       <section className="card"><h3>{t('setup')}</h3><List items={pick(e.setup, lang)} /></section>
       <section className="card"><h3>{t('movement')}</h3><List items={pick(e.steps, lang)} ordered /></section>

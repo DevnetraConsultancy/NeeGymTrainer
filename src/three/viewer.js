@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createMannequin } from './mannequin.js';
 import { makeKit } from './kit.js';
-import { ANIMS } from './anims.js';
+import { ANIMS, PATTERN_FALLBACK } from './anims.js';
 
 const CAMS = {
   side: [0.42, 0.22, 1], front: [0.38, 0.16, 1], front3: [0.75, 0.2, 1], back: [0.45, 0.42, 1],
@@ -29,8 +29,9 @@ function repPhase(sec) {
   return 0;
 }
 
-export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null } = {}) {
-  const spec = ANIMS[animId] || ANIMS.leg_press;
+export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null, group = null } = {}) {
+  // Missing animation: use the one for the same body part, then leg press
+  const spec = ANIMS[animId] || ANIMS[PATTERN_FALLBACK[group]] || ANIMS.leg_press;
   const W = () => container.clientWidth || 320, H = () => container.clientHeight || 320;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: !!still });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -125,8 +126,12 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
     setPaused: (v) => { paused = v; },
     dispose: () => {
       cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls && controls.dispose();
-      scene.traverse((o) => { o.geometry && o.geometry.dispose(); });
-      renderer.dispose(); pmrem.dispose(); renderer.domElement.remove();
+      // Free everything on the GPU: shapes, materials, textures and the WebGL context itself
+      const mats = new Set();
+      scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => mats.add(m)); });
+      mats.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); });
+      scene.environment && scene.environment.dispose();
+      renderer.dispose(); pmrem.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     },
   };
 }
