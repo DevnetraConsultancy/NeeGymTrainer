@@ -1,0 +1,61 @@
+# NeeGym — project guide for Claude Code
+
+Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: Devnetra Consultancy.
+
+## Working with the owner
+- Talk in **simple Bangla** (the owner may write Bangla or English). Give **one example**, no sugar coating.
+- **Ask for approval before doing anything** that changes files, the database, deployments or accounts.
+- After doing something, report in a **table** (what changed, where, file/path).
+- Before giving any health or exercise information, **check research** (ACSM position stands, PubMed meta-analyses) and say where it comes from.
+- The owner plans to do **realistic 3D / GPU work locally** (Blender + their GPU) in this repo.
+
+## Stack
+| Part | What | Notes |
+|---|---|---|
+| Frontend | React 18 + Vite, plain CSS (`src/styles.css`) | Single page, hash routes (`#/home`, `#/plan`, `#/library`, `#/ex/<id>`, `#/workout/<A|B|C>`, `#/logs`, `#/settings`) |
+| 3D | three.js mannequin (`src/three/`) | `mannequin.js` body, `anims.js` per-exercise poses + flat vector machines, `viewer.js` scene/camera/loop |
+| Auth + DB | Neon (`@neon/neon-js`) — Managed Better Auth + Data API (PostgREST) with RLS | Client in `src/neon.js` |
+| Hosting | Vercel project **neegym** (team `devnetra-products`), auto-deploys `main` from GitHub `DevnetraConsultancy/NeeGymTrainer` | `vercel.json` has SPA rewrite |
+
+## Neon
+- Project **gymguide** `orange-tree-78198206`, branch `main` `br-twilight-base-bih5xzzz`, region aws-ap-southeast-1, db `neondb`.
+- Auth: **Google only** (owner's own Google OAuth client; email/password disabled). Trusted domain: `https://neegym.vercel.app`.
+  Google redirect URI: `https://ep-aged-forest-bilniuna.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth/callback/google`.
+  Secrets are NOT in this repo. Never commit them.
+- Tables (all RLS on):
+  - `profiles` (user_id = auth.user_id(), name, sex, age, height_cm, weight_kg, goal fat|muscle|fit, rest_sec, days_per_week 2–6, plan_start date (Monday), next_plan, lang, theme, prefs jsonb)
+  - `routines` (user_id, plan_key, exercise_order jsonb) — the user's own drag-drop order
+  - `sessions` (id, user_id, plan_key, started_at, finished_at)
+  - `set_logs` (user_id, session_id, exercise_id, set_no, weight_kg, reps, target_reps)
+  - Catalog, read-only for users: `machines(id, data)`, `exercises(id, machine_id, data)`, `plans(id, kind 'full'|'focus', data)`.
+    The app reads the catalog from the DB and falls back to `src/catalog.js`.
+- **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
+- Focus plans: insert into `plans` with `kind = 'focus'`; the Plan page already has a slot for them.
+
+## Key logic
+| File | What |
+|---|---|
+| `src/schedule.js` | Days/week → weekdays, 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; 5–6 days/week capped at 2 sets) |
+| `src/progress.js` | Double progression: all sets at top of rep range → add `rx.inc`; all at minimum → +1 rep; failed twice → −10%; assist machines go the other way; plank +5 s; cardio +1 min. BMI + category (WHO; note for South Asians from 23) |
+| `src/order.js` | Exercise-order safety rules (ACSM: warm-up first; compound before isolation that tires the same muscles; core after heavy compounds). Used by Plan drag-drop (red pulse + vibrate + snap back, or green) and the workout "Machine busy" swap sheet |
+| `src/i18n.js` | All UI text in `en` and `bn`; Bangla digits via `num()` |
+| `src/machines.jsx` | Uniform flat vector drawings of the 14 machines (theme-aware via CSS vars) |
+
+## Local dev
+```bash
+npm install
+npm run dev            # http://localhost:5173
+# Preview without login (fake user, no DB): http://localhost:5173/?demo   (add &new for the onboarding, &days=5 to test days/week)
+npm run build
+```
+Neon Auth allows localhost.
+
+## Done
+Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
+
+## Still to do
+- **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
+- Some mannequin poses need polishing: `db_bench_press`, `tbar_row`, `db_row`, `pec_fly` machine arms.
+- Focus plans (one body part per day).
+- Google OAuth app is in "Testing" — publish/verify before opening to the public.
+- iPhone Safari cannot vibrate; only the red flash shows there.
