@@ -3,7 +3,7 @@ import { db } from './neon.js';
 import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
-import { buildMonth, setsFor, styleFor, hasAdjacent } from './schedule.js';
+import { buildMonth, setsFor, styleFor, hasAdjacent, FOCUS_WEEK, ymd } from './schedule.js';
 import { conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
@@ -119,7 +119,6 @@ export function AppProvider({ children }) {
   const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
   const setsOf0 = useCallback((ex) => setsFor(ex, month.week, month.setsDays, style), [month, style]);
   const easyWeeks = month.cycle === 1 && month.week <= 2;
-  const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || (style === 'focus' ? 'PU' : 'A');
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 
   const planOrder0 = useCallback((pid) => {
@@ -181,6 +180,43 @@ export function AppProvider({ children }) {
     const last = Math.max(...[...ms].map((m) => recentMuscles.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2);
     return { muscles: [...ms], free };
   }, [planOrder, exById, recentMuscles]);
+  // Today's plan, fully guided: the rotation for the user's split (full body A→B→C, upper/lower, push/pull/legs)
+  // continues from the last workout really finished (not from the calendar), and a session whose main muscles
+  // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
+  // session is blocked, today is a recovery day: light cardio only. The calendar's coming days follow the same order.
+  const rotation = useMemo(() => (style === 'full' ? ['A', 'B', 'C'] : FOCUS_WEEK[Math.min(6, Math.max(4, daysN))]), [style, daysN]);
+  const guide = useMemo(() => {
+    const todayKey = ymd(new Date());
+    const fin = [...finished].sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
+    const last = fin.find((s) => rotation.includes(s.plan_key));
+    const from = last ? (rotation.indexOf(last.plan_key) + 1) % rotation.length : 0;
+    const doneToday = fin.some((s) => ymd(new Date(s.finished_at)) === todayKey && s.plan_key !== 'F_CA');
+    const trainDay = !!month.todaySlot?.train && !doneToday;
+    let plan = rotation[from], recovery = false;
+    if (trainDay) {
+      const ok = rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
+      if (ok) plan = ok; else { plan = 'F_CA'; recovery = true; }
+    }
+    return { plan, trainDay, doneToday, recovery, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
+  }, [finished, rotation, month, planBlock]);
+  const todayPlan = guide.plan;
+  // Calendar labels: done days show what was done; today and later training days continue the guided rotation
+  const monthX = useMemo(() => {
+    const byDay = new Map(finished.map((s) => [ymd(new Date(s.finished_at)), s.plan_key]));
+    let k = guide.from;
+    const slots = month.slots.map((s) => {
+      if (!s.train) return s;
+      if (s.done && byDay.has(s.key)) return { ...s, plan: byDay.get(s.key) };
+      if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : s;
+      if (s.past) return s;
+      const plan = rotation[k % rotation.length]; k++; return { ...s, plan };
+    });
+    const todaySlot = slots.find((x) => x.today);
+    const nx = slots.find((x) => x.train && !x.past && !x.done && !x.today);
+    const next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
+    return { ...month, slots, todaySlot, next };
+  }, [month, finished, guide, rotation]);
+
   // Cardio minutes this week (Monday to today); WHO 2020: 150-300 min of moderate cardio a week
   const cardioWeek = useMemo(() => {
     const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
@@ -285,6 +321,6 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
