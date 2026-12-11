@@ -24,6 +24,10 @@ const FOCUS = [
   ['F_CO', 'core', ['core']], ['UP', 'upper', ['chest', 'back', 'shoulders', 'arms']], ['LO', 'lower', ['legs']],
 ];
 
+// Colored 3D body-part pictures (public/icons/body, cropped from the owner's icon sheet).
+// Cardio has no picture yet, so it keeps the drawn heart on the same blue tile.
+const PHOTO = { chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'full', lower: 'glutes' };
+
 export default function Home() {
   const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, recentAreas } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
@@ -71,7 +75,7 @@ export default function Home() {
           return (
             <button key={id} className="ftile" onClick={() => go('workout/' + id)}>
               {tired && <i className="fdot" title={t('trained1d')} />}
-              <span className="fic"><BodyIcon n={ic} s={28} /></span>
+              <span className={'fic' + (PHOTO[ic] ? ' fimg' : ' fheart')}>{PHOTO[ic] ? <img src={`/icons/body/${PHOTO[ic]}.webp`} alt="" width="48" height="48" decoding="async" /> : <BodyIcon n={ic} s={26} />}</span>
               <b>{label}</b>
               <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t('trained1d') : `${num(n, lang)} ${t('exShort')}`}</small>
             </button>
