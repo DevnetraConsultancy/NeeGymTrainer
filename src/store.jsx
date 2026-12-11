@@ -26,7 +26,7 @@ export const canGoBack = () => navCount > 0;
 function useHashRoute() {
   const read = () => (location.hash.replace(/^#\/?/, '') || 'home').split('/');
   const [r, setR] = useState(read);
-  useEffect(() => { const f = () => { navCount++; setR(read()); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const f = () => { navCount++; setR(read()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   const go = useCallback((p) => { location.hash = '/' + p; }, []);
   return [r, go];
 }
