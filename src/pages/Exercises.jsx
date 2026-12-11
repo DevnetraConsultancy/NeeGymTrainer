@@ -7,7 +7,7 @@ import { recommend, restOf } from '../progress.js';
 import { MachineArt, hasArt } from '../machines.jsx';
 
 export function Library() {
-  const { t, lang, cat, go } = useApp();
+  const { t, lang, cat, go, exById } = useApp();
   const [q, setQ] = useState(''); const [g, setG] = useState('all');
   const list = useMemo(() => cat.exercises.filter((e) => (g === 'all' || e.group === g) && (!q || (e.name.en + ' ' + e.name.bn).toLowerCase().includes(q.toLowerCase()))), [cat, q, g]);
   return (
@@ -21,7 +21,7 @@ export function Library() {
         {list.map((e) => (
           <button key={e.id} className="lib-row" onClick={() => go('ex/' + e.id)}>
             <Thumb ex={e} size={44} />
-            <div className="li-main"><b>{pick(e.name, lang)}</b><span className="muted tiny">{e.primary.map((m) => pick(MUSCLES[m], lang)).join(', ')} · {e.type === 'cardio' ? '' : num(e.rx.sets, lang) + '×'}{num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)}{e.type === 'cardio' ? ' ' + t('min') : e.type === 'time' ? ' ' + t('sec') : ''}</span></div>
+            <div className="li-main"><b>{pick(e.name, lang)}</b><span className="muted tiny">{e.primary.map((m) => pick(MUSCLES[m], lang)).join(', ')} · {e.type === 'cardio' ? '' : num((exById[e.id] || e).rx.sets, lang) + '×'}{num((exById[e.id] || e).rx.reps[0], lang)}–{num((exById[e.id] || e).rx.reps[1], lang)}{e.type === 'cardio' ? ' ' + t('min') : e.type === 'time' ? ' ' + t('sec') : ''}</span></div>
             {e.level > 1 && <span className="lib-badge">{t('advanced')}</span>}
             <Icon n="back" s={16} className="chev" />
           </button>

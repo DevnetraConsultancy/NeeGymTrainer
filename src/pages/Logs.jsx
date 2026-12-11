@@ -132,9 +132,9 @@ export function Settings() {
         <DaysPicker value={dv} onChange={changeDays} level={prefs.level || 'beg'} youth={Number(profile?.age) > 0 && Number(profile.age) < 18} />
       </section>
       <section className="card">
-        <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>
-        <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
-        <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle label={t('warmToggle')} on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle label={t('sound')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
         <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>

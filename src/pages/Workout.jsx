@@ -175,7 +175,7 @@ export default function Workout({ pid }) {
   return (
     <div className="workout">
       <div className="wk-top">
-        <button className="iconbtn" onClick={() => setQuit(true)}><Icon n="close" /></button>
+        <button className="iconbtn" onClick={() => setQuit(true)} aria-label={t('quit')}><Icon n="close" /></button>
         <div className="wk-bar"><i style={{ width: progress * 100 + '%' }} /></div>
         <span className="muted tiny">{num(i + 1, lang)}/{num(items.length, lang)}</span>
       </div>

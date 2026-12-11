@@ -122,7 +122,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = 999, unit, b
 export function Seg({ options, value, onChange }) {
   return <div className="seg">{options.map(([v, label]) => <button key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{label}</button>)}</div>;
 }
-export function Toggle({ on, onChange }) { return <button className={'toggle' + (on ? ' on' : '')} onClick={() => onChange(!on)} role="switch" aria-checked={on}><i /></button>; }
+export function Toggle({ on, onChange, label }) { return <button className={'toggle' + (on ? ' on' : '')} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-label={label}><i /></button>; }
 
 export function Thumb({ ex, size = 56 }) {
   const { machineById } = useApp(); const m = machineById[ex.machine];
