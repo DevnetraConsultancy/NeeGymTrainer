@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useApp } from '../store.jsx';
 import { restOf } from '../progress.js';
-import { Icon, Sheet } from '../ui.jsx';
+import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
 
@@ -31,7 +31,7 @@ const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs, deleteList } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id);
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
@@ -43,7 +43,6 @@ export default function Home() {
   const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; });
   const sets = lifts[0] ? setsOf(exById[lifts[0].id]) : 2;
   const mine = cat.plans.filter((p) => p.kind === 'custom');
-  const [del, setDel] = useState(null);
 
   return (
     <div className="page home">
@@ -100,7 +99,6 @@ export default function Home() {
               <b>{pick(p.name, lang)}</b><small>{num(p.items.length, lang)} {t('exShort')}</small>
             </button>
             <button className="own-ic" onClick={() => go('custom/' + p.id)} aria-label={t('edit')}><Icon n="pen" s={18} /></button>
-            <button className="own-ic" onClick={() => setDel(p)} aria-label={t('delYes')}><Icon n="trash" s={18} /></button>
           </div>
         ))}
         <button className="custom-tile" onClick={() => go('custom')}>
@@ -109,11 +107,6 @@ export default function Home() {
         </button>
       </div>
       </section>
-      <Sheet open={!!del} onClose={() => setDel(null)}>
-        <h3>{t('delQ').replace('{x}', pick(del?.name, lang))}</h3>
-        <p className="muted small">{t('delSub')}</p>
-        <div className="del-row"><button className="btn btn-ghost" onClick={() => setDel(null)}>{t('cancel')}</button><button className="btn btn-danger" onClick={() => { deleteList(del.id); setDel(null); }}><Icon n="trash" s={16} />{t('delYes')}</button></div>
-      </Sheet>
 
       <button className="cardio-meter" onClick={() => go('list/F_CA')}>
         <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(cg, lang)} {t('min')}</span></span>
