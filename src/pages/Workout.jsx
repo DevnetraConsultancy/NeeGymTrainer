@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, FINISHER_SET } from '../store.jsx';
 import { ExerciseDetail } from './Exercises.jsx';
 import { Icon, Viewer3D, Stepper, Sheet } from '../ui.jsx';
-import { recommend } from '../progress.js';
+import { recommend, restOf } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
 import { newConflicts } from '../order.js';
@@ -27,7 +27,7 @@ export default function Workout({ pid }) {
   const item = items[i]; const ex = item && exById[item.id];
   const rec = useMemo(() => {
     if (!ex) return null;
-    const r = recommend(ex, logs.filter((l) => l.exercise_id === ex.id), setsOf(ex));
+    const r = recommend(ex, logs.filter((l) => l.exercise_id === ex.id), setsOf(ex, pid));
     if (item.finisher) return { ...r, sets: 1, reps: 10, reason: 'finisher' };
     return r;
   }, [ex, i, items]); // eslint-disable-line
@@ -43,7 +43,7 @@ export default function Workout({ pid }) {
     return () => { alive = false; document.removeEventListener('visibilitychange', get); try { lock && lock.release(); } catch {} };
   }, []);
 
-  const restFor = (e) => (prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest);
+  const restFor = (e) => restOf(e, prefs, profile);
   const say = (en, bn) => { if (prefs.voice) { const ok = speak(lang === 'bn' ? bn : en, lang); if (ok === false) speak(en, 'en'); } };
 
   // Rest timer
@@ -70,6 +70,7 @@ export default function Workout({ pid }) {
   // with the reps shown, then the rest timer runs and the next set starts by itself.
   // Default 45 s: about 12 reps at 2 s down + 1 s up (ACSM 2009: slow-moderate speed for beginners), plus setup.
   const timedMode = prefs.workMode === 'timed';
+  const [ask, setAsk] = useState(false); // timed mode: after the bell, ask how many reps were really done
   const [armed, setArmed] = useState(false); // first set needs one tap (phones only play sound after a tap)
   const [tt, setTt] = useState({ end: 0, paused: null });
   const completeRef = useRef(null); const setKey = `${i}-${setNo}`;
@@ -86,7 +87,7 @@ export default function Workout({ pid }) {
     const id = setInterval(() => {
       const left = Math.ceil((tt.end - Date.now()) / 1000); force((x) => x + 1);
       if (left <= 3 && left > 0 && !warned.current.has('t' + left)) { warned.current.add('t' + left); prefs.sound && beep(660, 0.08); }
-      if (left <= 0) { clearInterval(id); setTt({ end: 0, paused: null }); prefs.sound && chime(); buzz([200, 80, 200]); completeRef.current && completeRef.current(); }
+      if (left <= 0) { clearInterval(id); setTt({ end: 0, paused: null }); prefs.sound && chime(); buzz([200, 80, 200]); setAsk(true); say('How many reps?', 'কত রেপ হলো?'); }
     }, 200);
     return () => clearInterval(id);
   }, [tt, phase, armed, liftTimed]); // eslint-disable-line
@@ -96,6 +97,8 @@ export default function Workout({ pid }) {
   );
   if (!ex) return null;
   const isTimed = ex.type === 'time' || ex.type === 'cardio';
+  // NSCA: one light warm-up set (about half the weight, 8-10 easy reps) before the first big lift of the day
+  const firstBig = ex.compound && items.findIndex((x) => exById[x.id]?.compound) === i;
   const totalSets = rec?.sets || 1;
 
   const completeSet = (value) => {
@@ -117,7 +120,7 @@ export default function Workout({ pid }) {
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   completeRef.current = completeSet;
-  const finishAll = async (session) => { const s = session || sidRef.current; if (s) await finishSession(s, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'workout শেষ। খুব ভালো।'); };
+  const finishAll = async (session) => { const s = session || sidRef.current; if (s) await finishSession(s, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'ওয়ার্কআউট শেষ। খুব ভালো।'); };
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);
   const swapOptions = items.slice(i + 1).filter((x) => !x.finisher).map((x) => {
@@ -167,6 +170,8 @@ export default function Workout({ pid }) {
         <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
         <div className="wk-set">{t('set')} {num(setNo, lang)} {t('of')} {num(totalSets, lang)}</div>
         <div className="reason"><Icon n="bolt" s={14} />{reasonTxt}{rec.reason === 'r_first' && <> · {pick(ex.rx.start, lang)}</>}</div>
+        {!isTimed && !item.finisher && <div className="rir-line">{t('rirCue')}</div>}
+        {firstBig && setNo === 1 && <div className="warm-set"><Icon n="flame" s={14} />{t('warmSet')}</div>}
 
         {liftTimed && armed && (
           <div className="tring">
@@ -193,7 +198,7 @@ export default function Workout({ pid }) {
         <button className="btn btn-ghost" onClick={() => (setNo === 1 && swapOptions.length ? setBusyOpen(true) : skipEx())}><Icon n="skip" s={16} />{setNo === 1 && swapOptions.length ? t('busy') : t('skipEx')}</button>
         {timedMode && !armed && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); say('Go.', 'শুরু।'); setArmed(true); }}><Icon n="play" s={18} />{t('start')}</button>}
         {liftTimed && armed && <button className="btn btn-ghost" onClick={() => setTt(tt.paused !== null ? { end: Date.now() + tt.paused * 1000, paused: null } : { end: tt.end, paused: Math.max(0, (tt.end - Date.now()) / 1000) })}><Icon n={tt.paused !== null ? 'play' : 'pause'} s={16} />{t(tt.paused !== null ? 'resume' : 'pause')}</button>}
-        {liftTimed && armed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="skip" s={18} />{lastLabel}</button>}
+        {liftTimed && armed && <button className="btn btn-primary btn-lg" onClick={() => { setTt({ end: 0, paused: null }); setAsk(true); }}><Icon n="skip" s={18} />{lastLabel}</button>}
         {!timedMode && !isTimed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="check" s={18} />{lastLabel}</button>}
         {!timedMode && isTimed && !run && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); warned.current = new Set(); setRun(Date.now()); say('Go.', 'শুরু।'); }}><Icon n="play" s={18} />{t('startTimer')}</button>}
         {isTimed && run && (!timedMode || armed) && <button className="btn btn-primary btn-lg" onClick={() => completeSet(ex.type === 'cardio' ? Math.max(1, Math.round(el / 60)) : Math.round(el))}><Icon n="check" s={18} />{t('stop')}</button>}
@@ -225,6 +230,11 @@ export default function Workout({ pid }) {
           </div>); })}
         {!swapOptions.some((o) => !o.bad.length) && <p className="muted small" style={{ marginTop: 12 }}>{t('noSafe')}</p>}
         <div className="row-gap"><button className="btn btn-ghost" onClick={() => { setBusyOpen(false); skipEx(); }}>{t('skipEx')}</button><button className="btn btn-ghost" onClick={() => setBusyOpen(false)}>{t('close')}</button></div>
+      </Sheet>
+      <Sheet open={ask} onClose={() => {}}>
+        <h3>{t('howMany')}</h3><p className="muted small">{t('howManySub')}</p>
+        <div style={{ margin: '14px 0' }}><Stepper value={reps} onChange={setReps} min={0} max={50} unit={t('reps')} big /></div>
+        <button className="btn btn-primary btn-lg" onClick={() => { setAsk(false); completeSet(reps); }}><Icon n="check" s={18} />{t('saveSet')}</button>
       </Sheet>
       <Sheet open={quit} onClose={() => setQuit(false)}>
         <h3>{t('quit')}</h3><p className="muted small">{t('quitSub')}</p>

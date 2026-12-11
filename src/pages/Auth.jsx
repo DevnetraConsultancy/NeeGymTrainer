@@ -3,6 +3,7 @@ import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
 import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
+import { hasAdjacent } from '../schedule.js';
 import { num } from '../i18n.js';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
 
@@ -62,11 +63,11 @@ export function DaysPicker({ value, onChange }) {
       </button>
       <span className="lbl">{t('orPick')}</span>
       <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={v.mode === 'n' && v.days === d ? 'on' : ''} onClick={() => onChange({ mode: 'n', days: d, customDays: v.customDays })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-      {v.mode === 'n' && <p className="tiny muted">{t('daysNote' + (v.days >= 4 ? 'Hi' : ''))}</p>}
+      {v.mode === 'n' && <p className={'tiny ' + (v.days >= 5 ? 'warn-text' : 'muted')}>{t('daysNote' + (v.days >= 5 ? '56' : v.days === 4 ? '4' : ''))}</p>}
       <div className={'dcard' + (v.mode === 'custom' ? ' on' : '')} onClick={() => v.mode !== 'custom' && onChange({ mode: 'custom', days: Math.max(2, cd.length), customDays: cd })} role="button">
         <b>{t('customDays')}</b>
         <div className="wdays">{t('days').map((d, i) => <button key={i} className={v.mode === 'custom' && cd.includes(i) ? 'on' : ''} onClick={(e) => { e.stopPropagation(); toggleDay(i); }}>{d}</button>)}</div>
-        <small>{t('customDaysSub')}</small>
+        {v.mode === 'custom' && cd.length <= 3 && hasAdjacent(cd) ? <small className="bad-text">{t('noAdjacent')}</small> : <small>{t('customDaysSub')}</small>}
       </div>
       <button className={'dcard' + (v.mode === 'flex' ? ' on' : '')} onClick={() => onChange({ mode: 'flex', days: v.days || 3, customDays: v.customDays })}>
         <b>{t('flex')}</b><small>{t('flexSub')}</small>
@@ -75,7 +76,8 @@ export function DaysPicker({ value, onChange }) {
   );
 }
 // Valid to save: custom needs 2-6 days
-export const daysOk = (v) => v && (v.mode !== 'custom' || ((v.customDays || []).length >= 2 && v.customDays.length <= 6));
+// Full body (2-3 days) needs a rest day between sessions (ACSM 2009: about 48 h), so no two days next to each other.
+export const daysOk = (v) => v && (v.mode !== 'custom' || ((v.customDays || []).length >= 2 && v.customDays.length <= 6 && !(v.customDays.length <= 3 && hasAdjacent(v.customDays))));
 
 export function Onboarding({ edit = false, onDone }) {
   const { t, user, profile, saveProfile, setPrefs, prefs, lang } = useApp();
@@ -137,7 +139,7 @@ export function Onboarding({ edit = false, onDone }) {
       <DaysPicker value={dv} onChange={(x) => { setDv(x); setF({ ...f, days_per_week: x.days }); }} />
       <label className="lbl">{t('restPick')}</label>
       <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode} onChange={(v) => setPrefs({ restMode: v })} />
-      {prefs.restMode === 'mine' && <div style={{ marginTop: 12 }}><Stepper value={f.rest_sec} onChange={(v) => setF({ ...f, rest_sec: v })} step={15} min={30} max={300} unit={t('sec')} big /></div>}
+      {prefs.restMode === 'mine' && <div style={{ marginTop: 12 }}><Stepper value={Math.max(60, f.rest_sec)} onChange={(v) => setF({ ...f, rest_sec: v })} step={15} min={60} max={300} unit={t('sec')} big /></div>}
       <p className="tiny muted" style={{ marginTop: 16 }}>{t('disclaimer')}</p>
     </div>,
   ];

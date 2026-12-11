@@ -7,6 +7,7 @@ export const MACHINES = [
   { id: 'spin_bike', name: L('Spin bike', 'স্পিন বাইক'), photo: null },
   { id: 'leg_press', name: L('45° leg press', '৪৫° লেগ প্রেস'), photo: null },
   { id: 'leg_extension', name: L('Leg extension', 'লেগ এক্সটেনশন'), photo: null },
+  { id: 'leg_curl', name: L('Seated leg curl', 'সিটেড লেগ কার্ল'), photo: null },
   { id: 'calf_raise', name: L('Standing calf raise', 'স্ট্যান্ডিং কাফ রেইজ'), photo: null },
   { id: 'hack_squat', name: L('Hack squat', 'হ্যাক স্কোয়াট'), photo: null },
   { id: 'dumbbells', name: L('Dumbbells and bench', 'ডাম্বেল ও বেঞ্চ'), photo: null },
@@ -65,6 +66,19 @@ export const EXERCISES = [
     breathe: L('Out as you lift, in as you lower.', 'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় নিন।'),
     mistakes: L(['Kicking the weight up fast.', 'Letting the stack crash down.'], ['জোরে লাথি মেরে ওজন তোলা।', 'স্ট্যাক ধপ করে পড়তে দেওয়া।']),
     safety: L('Stop if you feel pain in the kneecap.', 'হাঁটুর বাটিতে ব্যথা হলে থামুন।'),
+  },
+  {
+    // Seated leg curl (ACE exercise library): knee in line with the pivot, thigh pad snug above the knees,
+    // curl from nearly straight (soft knee) to about 90° and lower slowly. Back of the thigh (hamstrings).
+    id: 'leg_curl', machine: 'leg_curl', group: 'legs', type: 'weight', level: 1, anim: 'leg_curl',
+    name: L('Seated leg curl', 'সিটেড লেগ কার্ল'), primary: ['hamstrings'], secondary: ['calves'],
+    rx: { sets: 3, reps: [10, 15], rest: 60, inc: 5, start: L('2–3 plates on the stack.', 'স্ট্যাকে ২–৩টি প্লেট।') },
+    setup: L(['Back against the pad, knee joint in line with the machine’s pivot.', 'Lower-leg pad just above the heels, at the back of the ankles.', 'Thigh pad down, snug just above the knees.'], ['পিঠ প্যাডে, হাঁটুর জোড়া মেশিনের ঘোরার বিন্দুর সোজাসুজি।', 'নিচের প্যাড গোড়ালির পেছনে, হিলের ঠিক উপরে।', 'উরুর প্যাড নামিয়ে হাঁটুর ঠিক উপরে আঁটসাঁট করুন।']),
+    steps: L(['Hold the handles, start with legs nearly straight (knees soft).', 'Bend the knees and pull the pad down and back to about 90°.', 'Squeeze 1 second, then return slowly in 2–3 seconds.'], ['হ্যান্ডেল ধরুন, পা প্রায় সোজা রেখে শুরু করুন (হাঁটু লক নয়)।', 'হাঁটু ভাঁজ করে প্যাড নিচে-পেছনে টানুন, প্রায় ৯০° পর্যন্ত।', '১ সেকেন্ড চেপে রাখুন, তারপর ২–৩ সেকেন্ডে ধীরে ফেরান।']),
+    feel: L('Back of the thighs.', 'উরুর পেছনে।'),
+    breathe: L('Out as you curl, in as you return.', 'টানার সময় শ্বাস ছাড়ুন, ফেরানোর সময় নিন।'),
+    mistakes: L(['Hips lifting off the seat.', 'Swinging the weight.', 'Snapping the knees straight at the end.'], ['কোমর সিট থেকে উঠে যাওয়া।', 'ঝাঁকি দিয়ে ওজন তোলা।', 'শেষে হাঁটু ঝটকা দিয়ে সোজা করা।']),
+    safety: L('Stop if you feel a cramp or pain behind the knee.', 'হাঁটুর পেছনে টান ধরলে বা ব্যথা হলে থামুন।'),
   },
   {
     id: 'calf_raise', machine: 'calf_raise', group: 'legs', type: 'weight', level: 1, anim: 'calf_raise',
@@ -360,9 +374,10 @@ export const PLANS = [
   // Full body A/B/C. Order follows ACSM (2009, 2026) and NSCA: warm-up cardio first, big multi-joint lifts next,
   // small single-joint lifts after, core last. Each plan covers legs (front + back), a push, a pull and core,
   // so 3 days a week trains every major muscle 2-3 times (WHO 2020, ACSM 2026: at least 2 days a week).
-  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'shoulder_press', 'pec_fly', 'leg_extension', 'rope_pushdown', 'plank'] },
+  // Back of the thigh: leg curl (A) + Romanian deadlift (C) = 6 sets a week; calves: B + C = 6 sets (weeks 3-4).
+  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'shoulder_press', 'pec_fly', 'leg_curl', 'rope_pushdown', 'plank'] },
   { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'goblet_squat', 'seated_row', 'db_bench_press', 'lateral_raise', 'calf_raise', 'cable_curl', 'plank'] },
-  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'assisted_pullup', 'db_bench_press', 'db_row', 'rear_delt_fly', 'plank'] },
+  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'assisted_pullup', 'db_bench_press', 'db_row', 'rear_delt_fly', 'calf_raise', 'plank'] },
   // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
   // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.

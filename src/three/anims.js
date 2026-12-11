@@ -119,6 +119,36 @@ export const ANIMS = {
       };
     },
   },
+  leg_curl: {
+    // Seated leg curl (ACE): from nearly straight, knee soft (~10°), curl to ~95°; thigh pad holds the knees down.
+    cam: 'side', cues: ['Knee'], active: ['thigh'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 10, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 95, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
+      g.add(k.at(k.box(0.08, 0.62, 0.46, k.C.pad), -0.2, 0.82, 0, 0, 0, 0.12));
+      g.add(k.beam([-0.15, 0.04, 0], [0.12, 0.38, 0], 0.08));
+      g.add(k.at(k.box(1.0, 0.06, 0.5, k.C.frame2), 0.1, 0.03, 0));
+      g.add(k.beam([-0.45, 0.04, 0], [-0.45, 1.25, 0], 0.08));
+      const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
+      scene.add(g);
+      const thighPad = k.box(0.22, 0.07, 0.44, k.C.pad); scene.add(thighPad);
+      const arm = new THREE.Group();
+      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.y = -0.25; arm.add(lever);
+      const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
+      scene.add(arm);
+      return (fig) => {
+        const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
+        const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
+        const hp = mid(fig.world(fig.joints.lHip), fig.world(fig.joints.rHip));
+        thighPad.position.set(hp.x + (kn.x - hp.x) * 0.78, Math.max(hp.y, kn.y) + 0.1, 0);
+        arm.position.set(kn.x, kn.y, 0);
+        const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
+        lever.scale.y = 1; roller.position.y = -(d.length() + 0.02);
+      };
+    },
+  },
   calf_raise: {
     cam: 'side', cues: ['Knee'], active: ['calf'], anchor: null,
     // Knees soft (not locked); rise straight up onto the toes.

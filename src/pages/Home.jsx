@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../store.jsx';
+import { restOf } from '../progress.js';
 import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
@@ -10,7 +11,7 @@ export function estMinutes(items, exById, prefs, profile, setsOf) {
     const e = exById[id]; if (!e) return;
     if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
     if (e.group === 'warmup') { s += e.rx.reps[0]; return; }
-    const sets = setsOf ? setsOf(e) : Math.min(2, e.rx.sets); const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
+    const sets = setsOf ? setsOf(e) : Math.min(2, e.rx.sets); const rest = restOf(e, prefs, profile);
     const work = prefs.workMode === 'timed' && e.type !== 'time' ? prefs.setSec || 45 : 45;
     s += sets * (work + rest) + 60;
   });
@@ -29,7 +30,7 @@ const FOCUS = [
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, recentAreas } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, planBlock, cardioWeek } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id);
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
@@ -70,7 +71,7 @@ export default function Home() {
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
           const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; }).length;
-          const tired = areas.some((a) => recentAreas.has(a));
+          const tired = !!planBlock(id);
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (
             <button key={id} className="ftile" onClick={() => go('list/' + id)}>
@@ -88,6 +89,12 @@ export default function Home() {
         <span className="plus"><Icon n="plus" s={22} /></span>
         <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small>{custom ? `${num(custom.items.length, lang)} ${t('exShort')}` : t('customSub')}</small></span>
         {custom && <span className="ct-go"><Icon n="next" s={18} /></span>}
+      </button>
+
+      <button className="cardio-meter" onClick={() => go('list/F_CA')}>
+        <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(150, lang)} {t('min')}</span></span>
+        <span className="cm-bar"><i style={{ width: Math.min(100, (cardioWeek / 150) * 100) + '%' }} /></span>
+        <small className="muted">{cardioWeek >= 150 ? t('cardioDone') : t('cardioTip')}</small>
       </button>
     </div>
   );
