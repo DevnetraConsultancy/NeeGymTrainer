@@ -68,7 +68,7 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 ## Key logic
 | File | What |
 |---|---|
-| `src/pages/Home.jsx` | Greeting + daily quote (`QUOTES` in i18n), week strip, Recommended tile (today's calendar plan), On Focus grid (`FOCUS`: F_CA, F_CH, F_BK, LG, F_AR, F_SH, F_CO, UP, LO; amber dot = area trained < 48 h, `recentAreas` in store), Custom tile |
+| `src/pages/Home.jsx` | Greeting + daily quote (`QUOTES` in i18n), week strip, "Today's plan" tile (`guide` in store: continues the split rotation from the last finished workout, skips plans whose muscles worked < 48 h, recovery cardio if all are blocked; shows done/rest states), On Focus grid (`FOCUS`: F_CA, F_CH, F_BK, LG, F_AR, F_SH, F_CO, UP, LO; amber dot = area trained < 48 h, `recentAreas` in store), Custom tile |
 | `src/pages/Plan.jsx` | `PlanList` = the one list page pattern for every workout: ⋮ drag (dnd-kit), each move checked by `order.js` (green / red + reason, snaps back), sets × reps · rest under each exercise, existing bad orders shown red with Start disabled, Start at the bottom. Used by the Plan page and `PlanDay` (route `#/list/<planId>`, opened from Recommended, On Focus and Custom tiles). Full body plans are titled "Full body" without the A/B/C letter (`planTitle`) |
 | `src/pages/Custom.jsx` | User's own workout, step 1: name + pick exercises (no ordering here), saved as routine `CUSTOM` (+ `prefs.customName`); "Next" opens `#/list/CUSTOM` for ordering and Start |
 | `src/pages/Guide.jsx` | ☰ "How the app works": daily steps, Full body A/B/C (exercise names read from the catalog), 4-week sets, order rules, progression, Manual/Timed mode, On Focus/Custom, glossary of gym words (Rep, Set, RIR, 1RM, PPL…). Keep it in sync when rules change |

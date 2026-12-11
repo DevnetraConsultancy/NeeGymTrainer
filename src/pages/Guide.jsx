@@ -9,7 +9,7 @@ import { pick } from '../i18n.js';
 const L = (en, bn) => ({ en, bn });
 const STEPS = [
   ['home', L('Every day', 'প্রতিদিন'), [
-    L('Open Home and tap the Recommended tile.', 'হোমে "প্রস্তাবিত" টাইলে চাপুন।'),
+    L("Open Home and tap Today's plan. The app picks it for you: it continues from your last workout, follows your split and skips muscles that worked in the last 2 days.", 'হোমে "আজকের প্ল্যান" চাপুন। অ্যাপ নিজেই বেছে দেয়: শেষ ওয়ার্কআউটের পরেরটা, আপনার দিন/সপ্তাহ অনুযায়ী ভাগ, আর গত ২ দিনে কাজ করা পেশি বাদ।'),
     L('You see today\'s full list. Tap an exercise to learn it.', 'আজকের পুরো তালিকা আসবে। কোনো এক্সারসাইজে চাপলে শেখার পেজ খুলবে।'),
     L('Tap Start at the bottom of the list.', 'তালিকার নিচে "শুরু" চাপুন।'),
   ]],

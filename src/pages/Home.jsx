@@ -27,10 +27,11 @@ const FOCUS = [
 
 // Colored 3D body-part pictures (public/icons/body, cropped from the owner's icon sheet).
 // An area without a picture falls back to the drawn icon on the same blue tile.
+const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?.name, lang));
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, planBlock, cardioWeek } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id);
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
@@ -53,16 +54,16 @@ export default function Home() {
       <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
 
       <section className="hero-tile" onClick={() => go('list/' + plan.id)} role="button">
-        <span className="ht-tag">{t(restDay ? 'recNext' : 'recToday')}</span>
-        <h2>{plan.kind === 'full' ? t('styleFull') : pick(plan.name, lang)}<Icon n="next" s={22} className="ht-chev" /></h2>
-        <p>{num(lifts.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</p>
-        <div className="ht-chips">
+        <span className="ht-tag">{t('todayTag')}</span>
+        <h2>{t(guide.recovery ? 'recoveryDay' : guide.doneToday ? 'todayDone' : restDay ? 'restTitle' : 'todayPlan')}<Icon n="next" s={22} className="ht-chev" /></h2>
+        <p>{guide.recovery ? t('recoverySub') : <>{restDay || guide.doneToday ? t('nextPlan') + ' ' : ''}{planTitle(plan, t, lang)} · {num(lifts.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</>}</p>
+        {!guide.recovery && <div className="ht-chips">
           <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
           <span>{t('week1sets').replace('{n}', num(sets, lang))}</span>
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
-        </div>
-        {restDay && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'restToday')} {fmtDate(month.next?.date)}</p>}
-        <span className="ht-cta">{t('seeList')}</span>
+        </div>}
+        {(restDay || guide.doneToday) && !guide.recovery && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'nextOn')} {fmtDate(month.next?.date)}</p>}
+        <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
       </section>
 
       <section className="sec-tile">
