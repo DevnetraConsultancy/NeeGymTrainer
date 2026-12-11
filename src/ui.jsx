@@ -23,14 +23,9 @@ const paths = {
 };
 export const Icon = ({ n, s = 22, ...r }) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} {...r}>{paths[n]}</svg>;
 
+export const COPYRIGHT = `© ${new Date().getFullYear()} Devnetra Consultancy`;
 export function Logo({ s = 34 }) {
-  return (
-    <svg width={s} height={s} viewBox="0 0 48 48" aria-label="NeeAtGym">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7a4d" /><stop offset="1" stopColor="#ff3d2e" /></linearGradient></defs>
-      <rect width="48" height="48" rx="14" fill="url(#lg)" />
-      <path d="M14 33V15l20 18V15" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <img className="logo" src="/logo.svg" width={s} height={s} alt="NeeAtGym" draggable="false" />;
 }
 
 export function Viewer3D({ anim, group, height = 300, interactive = true, className = '', muscles = null }) {
@@ -132,7 +127,7 @@ export function TopBar({ title }) {
     <>
       <header className="topbar">
         <button className="iconbtn" aria-label={t('menu')} onClick={() => setOpen(true)}><Icon n="menu" /></button>
-        {title ? <span className="tb-title">{t(title)}</span> : <button className="wordmark" onClick={() => go('home')}>Nee<i>At</i><b>Gym</b></button>}
+        {title ? <span className="tb-title">{t(title)}</span> : <button className="wordmark" onClick={() => go('home')}><Logo s={28} /><span>Nee<i>At</i><b>Gym</b></span></button>}
         <button className="avatar sm" onClick={() => go('profile')} aria-label={t('nav_profile')}>{(profile?.name || '?').trim().charAt(0).toUpperCase()}</button>
       </header>
       <Drawer open={open} onClose={() => setOpen(false)} />
@@ -158,7 +153,7 @@ function Drawer({ open, onClose }) {
         ))}
         <a className="mi" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}><Icon n="shield" s={20} />{t('nav_privacy')}</a>
         <button className="mi danger-text" onClick={() => { onClose(); signOut(); }}><Icon n="logout" s={20} />{t('signOut')}</button>
-        <span className="drawer-ver muted tiny">NeeAtGym</span>
+        <span className="drawer-ver muted tiny">NeeAtGym · {COPYRIGHT}</span>
       </nav>
     </div>
   );

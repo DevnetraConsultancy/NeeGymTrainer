@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppProvider, useApp } from './store.jsx';
-import { TopBar, Logo } from './ui.jsx';
+import { TopBar, Logo, COPYRIGHT } from './ui.jsx';
 import { Login, Onboarding, DaysPrompt } from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
 
@@ -29,7 +29,7 @@ function prefetchPages() {
   (window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(run);
 }
 
-function Splash() { return <div className="splash"><Logo s={64} /><div className="spin" /></div>; }
+function Splash() { return <div className="splash"><Logo s={132} /><b className="splash-name">NeeAtGym</b><div className="spin" /><small className="copyright">{COPYRIGHT}</small></div>; }
 
 // Shown when the first data load fails (no network, server error). Never show the setup screen in that case.
 function LoadError() {
