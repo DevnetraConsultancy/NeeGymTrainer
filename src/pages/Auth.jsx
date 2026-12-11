@@ -1,3 +1,4 @@
+import GymWall from '../GymWall.jsx';
 import { splitFor, fewDaysNote, LEVELS } from '../coach.js';
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
@@ -18,6 +19,7 @@ export function Login() {
   const google = async () => { setBusy(true); setErr(''); try { await db.auth.signIn.social({ provider: 'google', callbackURL: location.origin + '/' }); } catch (e) { setErr(e?.message || t('error')); setBusy(false); } };
   return (
     <div className="login">
+      <GymWall lang={lang} />
       <div className="login-top">
         <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
         <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
