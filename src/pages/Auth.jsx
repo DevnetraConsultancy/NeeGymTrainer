@@ -24,16 +24,16 @@ export function Login() {
         <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
         <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </div>
-      <div className="login-head">
-        <h1>{t('loginTitle')}</h1>
-        <p>{t('loginSub')}</p>
-      </div>
       <div className="login-body">
+        <div className="login-head">
+          <h1>{t('loginTitle')}</h1>
+          <p>{t('loginSub')}</p>
+        </div>
         <button className="btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin sm" /> : <GoogleG />}<span>{t('google')}</span></button>
         {err && <div className="err">{err}</div>}
       </div>
       {/* Google OAuth verification needs a privacy link on the home page, so it stays here as small footer text. */}
-      <footer className="login-foot">{COPYRIGHT} · <a href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('nav_privacy')}</a></footer>
+      <footer className="login-foot"><span>{COPYRIGHT}</span><i /><a href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('nav_privacy')}</a></footer>
     </div>
   );
 }
