@@ -100,7 +100,7 @@ export default function Plan() {
         <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
       <div className="row-between" style={{ margin: '2px 2px 0' }}>
-        <div><h3 style={{ margin: 0 }}>{pick(plan?.name, lang)}</h3><span className="muted tiny">{dateTxt} · {t('week')} {num(sel?.week || 1, lang)} · {t('dragHint')}</span></div>
+        <div><h3 style={{ margin: 0 }}>{pick(plan?.name, lang)}</h3><span className="muted tiny pmeta"><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i> · <i>{t('dragHint')}</i></span></div>
         {routines[tab] && <button className="link" onClick={() => resetRoutine(tab)}>{t('reset')}</button>}
       </div>
       {msg && (
