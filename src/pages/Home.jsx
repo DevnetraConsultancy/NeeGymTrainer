@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../store.jsx';
 import { Icon } from '../ui.jsx';
+import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
 
 export function estMinutes(items, exById, prefs, profile, setsOf) {
@@ -18,9 +19,9 @@ export function estMinutes(items, exById, prefs, profile, setsOf) {
 
 // On Focus tiles: plan id, icon, the body areas it uses (for the "trained < 48 h" dot)
 const FOCUS = [
-  ['F_CA', 'heart', []], ['F_CH', 'chest', ['chest']], ['F_BK', 'up', ['back']],
-  ['LG', 'leg', ['legs']], ['F_AR', 'arm', ['arms']], ['F_SH', 'bolt', ['shoulders']],
-  ['F_CO', 'core', ['core']], ['UP', 'up', ['chest', 'back', 'shoulders', 'arms']], ['LO', 'down', ['legs']],
+  ['F_CA', 'cardio', []], ['F_CH', 'chest', ['chest']], ['F_BK', 'back', ['back']],
+  ['LG', 'legs', ['legs']], ['F_AR', 'arms', ['arms']], ['F_SH', 'shoulders', ['shoulders']],
+  ['F_CO', 'core', ['core']], ['UP', 'upper', ['chest', 'back', 'shoulders', 'arms']], ['LO', 'lower', ['legs']],
 ];
 
 export default function Home() {
@@ -70,7 +71,7 @@ export default function Home() {
           return (
             <button key={id} className="ftile" onClick={() => go('workout/' + id)}>
               {tired && <i className="fdot" title={t('trained1d')} />}
-              <span className="fic"><Icon n={ic} s={17} /></span>
+              <span className="fic"><BodyIcon n={ic} s={28} /></span>
               <b>{label}</b>
               <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t('trained1d') : `${num(n, lang)} ${t('exShort')}`}</small>
             </button>

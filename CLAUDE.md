@@ -34,6 +34,21 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 - Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. The user picks Full body / Focus on the Plan page or in Settings (saved as `prefs.planStyle`). The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
 - **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
 
+## Design rules (keep the whole app uniform)
+The owner checks on **mobile only** (360–430px). Every page must follow the same system:
+| Thing | Rule |
+|---|---|
+| Type scale | page title 24 (`h1`) > section heading 16 bold (`h3`, `--fs-h`) > option title 15 (`--fs-opt`) > body 14 > sub-label 12.5 muted (`--fs-sub`). Same level = same size everywhere |
+| Spacing | 12px under a section heading (`--gap-h`), 24px between sections (`--gap-sec`), page side padding 14px (12px under 370px) |
+| Home sections | Recommended, On Focus and Custom each sit in one accent-gradient section (`.hero-tile` / `.sec-tile`); inner tiles are dark glass with white text |
+| Icons | **No emoji anywhere** (also no ✓ ★ text symbols). Line icons only: `Icon` in `src/ui.jsx` (1.6–2px round stroke) and body-part icons in `src/bodyIcons.jsx` (outline + gradient-shaded area). New icons follow the same style |
+| Buttons | Primary = `--grad` fill, ghost = `--card2`; touch targets at least 40px tall (44px for icon buttons) |
+| Empty states | `.empty-card`: icon chip, title, one short line, one primary button |
+| Colors | Only theme vars (`--accent`, `--grad`, `--card`, `--card2`, `--line`, `--muted`); no hard-coded colors except white/black overlays on accent sections |
+| Text | Short. Bangla text has no stray English words; units in Bangla (সেমি, কেজি) |
+| Header | ☰ menu left, title/logo center, nothing on the right (profile only from the menu) |
+Check every change at 360 and 430px, dark and white theme, before merging.
+
 ## Key logic
 | File | What |
 |---|---|
