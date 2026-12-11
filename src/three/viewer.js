@@ -3,7 +3,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createMannequin } from './mannequin.js';
 import { makeKit } from './kit.js';
-import { ANIMS } from './anims.js';
+import { ANIMS, PATTERN_FALLBACK } from './anims.js';
+import { createOverlay } from './overlay.js';
 
 const CAMS = {
   side: [0.42, 0.22, 1], front: [0.38, 0.16, 1], front3: [0.75, 0.2, 1], back: [0.45, 0.42, 1],
@@ -29,8 +30,9 @@ function repPhase(sec) {
   return 0;
 }
 
-export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null } = {}) {
-  const spec = ANIMS[animId] || ANIMS.leg_press;
+export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null, group = null, muscles = null, lang = 'en', labels = interactive } = {}) {
+  // Missing animation: use the one for the same body part, then leg press
+  const spec = ANIMS[animId] || ANIMS[PATTERN_FALLBACK[group]] || ANIMS.leg_press;
   const W = () => container.clientWidth || 320, H = () => container.clientHeight || 320;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: !!still });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -61,6 +63,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   const fig = createMannequin({ skin: theme === 'dark' ? '#d9d3ca' : '#cfc8bd', joint: theme === 'dark' ? '#bfb7aa' : '#b5ad9f' });
   scene.add(fig.root);
   const update = spec.build ? spec.build(kit, scene, fig) : null;
+  const overlay = muscles || labels ? createOverlay({ scene, fig, container, spec, muscles, lang, labels }) : null;
 
   const getPose = (ph, sec) => (spec.pose ? spec.pose((sec / (spec.cycle || 1)) % 1, fig) : lerpPose(spec.A, spec.B, ph));
   const anchorJoints = spec.anchor === 'feet' ? [fig.joints.lAnk, fig.joints.rAnk] : spec.anchor === 'hands' ? [fig.joints.lHand, fig.joints.rHand] : null;
@@ -76,6 +79,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
     }
     fig.highlight(spec.active || [], spec.hold ? 0.55 + 0.45 * Math.sin(sec * 2) : ph);
     if (update) update(fig, ph, p);
+    if (overlay) overlay.update(ph, sec);
   }
 
   // Frame the camera on everything at both key poses
@@ -114,19 +118,24 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
     pose(spec.hold ? 0 : repPhase(sec), sec);
     controls && controls.update();
     renderer.render(scene, camera);
+    overlay && overlay.render(camera);
   };
-  if (still !== null) { pose(still, still * 0.5); renderer.render(scene, camera); }
+  if (still !== null) { pose(still, still * 0.5); renderer.render(scene, camera); overlay && overlay.render(camera); }
   else loop();
 
-  const ro = new ResizeObserver(() => { renderer.setSize(W(), H()); fit(); if (controls) controls.target.copy(center); });
+  const ro = new ResizeObserver(() => { renderer.setSize(W(), H()); overlay && overlay.resize(W(), H()); fit(); if (controls) controls.target.copy(center); });
   ro.observe(container);
 
   return {
     setPaused: (v) => { paused = v; },
     dispose: () => {
       cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls && controls.dispose();
-      scene.traverse((o) => { o.geometry && o.geometry.dispose(); });
-      renderer.dispose(); pmrem.dispose(); renderer.domElement.remove();
+      // Free everything on the GPU: shapes, materials, textures and the WebGL context itself
+      const mats = new Set();
+      scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => mats.add(m)); });
+      mats.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); });
+      scene.environment && scene.environment.dispose();
+      overlay && overlay.dispose(); renderer.dispose(); pmrem.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     },
   };
 }

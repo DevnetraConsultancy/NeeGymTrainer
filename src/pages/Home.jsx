@@ -1,87 +1,87 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../store.jsx';
-import { Icon, Viewer3D, Thumb } from '../ui.jsx';
-import { BmiGauge } from './Auth.jsx';
-import { recommend } from '../progress.js';
-import { num, pick } from '../i18n.js';
-import { GROUPS } from '../catalog.js';
+import { Icon } from '../ui.jsx';
+import { num, pick, QUOTES } from '../i18n.js';
 
-export function estMinutes(items, exById, prefs, profile) {
+export function estMinutes(items, exById, prefs, profile, setsOf) {
   let s = 0;
   items.forEach(({ id, finisher }) => {
     const e = exById[id]; if (!e) return;
     if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
-    const sets = Math.min(2, e.rx.sets); const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
-    s += sets * (45 + rest) + 60;
+    if (e.group === 'warmup') { s += e.rx.reps[0]; return; }
+    const sets = setsOf ? setsOf(e) : Math.min(2, e.rx.sets); const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
+    const work = prefs.workMode === 'timed' && e.type !== 'time' ? prefs.setSec || 45 : 45;
+    s += sets * (work + rest) + 60;
   });
   return Math.round(s / 60);
 }
 
+// On Focus tiles: plan id, icon, the body areas it uses (for the "trained < 48 h" dot)
+const FOCUS = [
+  ['F_CA', 'heart', []], ['F_CH', 'chest', ['chest']], ['F_BK', 'up', ['back']],
+  ['LG', 'leg', ['legs']], ['F_AR', 'arm', ['arms']], ['F_SH', 'bolt', ['shoulders']],
+  ['F_CO', 'core', ['core']], ['UP', 'up', ['chest', 'back', 'shoulders', 'arms']], ['LO', 'down', ['legs']],
+];
+
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, logs, finished, go, bmi, prefs, needsFinisher, month, todayPlan, setsOf } = useApp();
-  const pid = todayPlan;
-  const plan = cat.plans.find((p) => p.id === pid) || cat.plans[0];
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, recentAreas } = useApp();
+  const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id);
-  const mins = estMinutes(items, exById, prefs, profile);
-  const groups = [...new Set(items.map((i) => exById[i.id]?.group).filter((g) => g && g !== 'cardio'))];
+  const mins = estMinutes(items, exById, prefs, profile, setsOf);
   const restDay = !month.todaySlot?.train;
-  const nextDate = month.next?.date?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  const fmtDate = (d) => d?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const week = useMemo(() => month.slots.filter((x) => x.week === month.week), [month]);
+  const h = new Date().getHours(); const greet = t(h < 12 ? 'gm' : h < 17 ? 'ga' : 'ge');
+  const day = Math.floor(Date.now() / 86400000); const q = QUOTES[day % QUOTES.length][lang === 'bn' ? 1 : 0];
+  const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; });
+  const sets = lifts[0] ? setsOf(exById[lifts[0].id]) : 2;
+  const custom = cat.plans.find((p) => p.id === 'CUSTOM');
 
-  const week = useMemo(() => { const w = month.week; return month.slots.filter((x) => x.week === w); }, [month]);
-
-  const changes = useMemo(() => items.filter((i) => !i.finisher).map(({ id }) => {
-    const e = exById[id]; if (!e) return null;
-    const r = recommend(e, logs.filter((l) => l.exercise_id === id), setsOf(e));
-    if (!r.last) return null;
-    const d = (r.weight ?? 0) - (r.last.weight ?? 0);
-    const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('kg');
-    let txt;
-    if (e.type === 'cardio' || e.type === 'time') txt = `${num(r.reps, lang)} ${unit}`;
-    else if (d !== 0) txt = `${d > 0 ? '+' : '−'}${num(Math.abs(d), lang)} ${unit}`;
-    else txt = `${num(r.weight, lang)} ${unit} × ${num(r.reps, lang)}`;
-    return { e, txt, up: d > 0 || r.reason.endsWith('_up'), down: r.reason === 'r_down' };
-  }).filter(Boolean), [items, logs, finished, exById, lang, t]);
-
-  const first = items.find((i) => exById[i.id]?.group !== 'cardio') || items[0];
   return (
-    <div className="page">
-      <header className="top">
-        <div><p className="muted">{t('hello')},</p><h1 className="h-name">{profile?.name?.split(' ')[0] || ''}</h1></div>
-        <button className="avatar" onClick={() => go('settings')}><Icon n="user" /></button>
+    <div className="page home">
+      <header className="greet">
+        <h1>{greet}, {profile?.name?.split(' ')[0] || ''}</h1>
+        <p className="quote">“{q}”</p>
       </header>
 
-      <section className="card hero-card">
-        <div className="hero-3d"><Viewer3D anim={exById[first?.id]?.anim || 'leg_press'} height={220} interactive={false} /></div>
-        <div className="hero-info">
-          <span className="tag">{t('today')}</span>
-          <h2>{pick(plan.name, lang)}</h2>
-          <div className="meta"><span><Icon n="dumbbell" s={16} />{num(items.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}</span><span><Icon n="clock" s={16} />~{num(mins, lang)} {t('min')}</span></div>
-          <div className="chips">{groups.map((g) => <span key={g} className="chip sm">{pick(GROUPS[g], lang)}</span>)}</div>
-          {restDay && <div className="note"><Icon n="info" s={16} />{t('restToday')} {nextDate}</div>}
-          <button className="btn btn-primary btn-lg" onClick={() => go('workout/' + plan.id)}><Icon n="play" s={18} />{restDay ? t('startAnyway') : t('start')}</button>
+      <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i /></button>)}</div>
+
+      <section className="hero-tile" onClick={() => go('workout/' + plan.id)} role="button">
+        <span className="ht-tag">{t(restDay ? 'recNext' : 'recToday')}</span>
+        <h2>{pick(plan.name, lang)}</h2>
+        <p>{num(lifts.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</p>
+        <div className="ht-chips">
+          <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
+          <span>{t('week1sets').replace('{n}', num(sets, lang))}</span>
+          {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
         </div>
+        {restDay && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'restToday')} {fmtDate(month.next?.date)}</p>}
+        <button className="ht-go" onClick={(e) => { e.stopPropagation(); go('workout/' + plan.id); }}><Icon n="play" s={16} />{t('start')}</button>
       </section>
 
-      <section className="card">
-        <div className="row-between"><h3>{t('thisWeek')} · {t('week')} {num(month.week, lang)}/{num(4, lang)}</h3><span className="muted tiny">{num(week.filter((d) => d.done).length, lang)}/{num(month.days, lang)}</span></div>
-        <div className="week">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={'wd' + (d.done ? ' done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i>{d.done ? <Icon n="check" s={14} /> : d.plan || ''}</i></button>)}</div>
-      </section>
-
-      <section className="card">
-        <h3>{t('changes')}</h3>
-        {!changes.length && <p className="muted small">{t('firstTime')}</p>}
-        <div className="list">
-          {changes.map(({ e, txt, up, down }) => (
-            <button key={e.id} className="li" onClick={() => go('ex/' + e.id)}>
-              <Thumb ex={e} size={44} /><div className="li-main"><b>{pick(e.name, lang)}</b></div>
-              <span className={'delta' + (up ? ' up' : '') + (down ? ' down' : '')}>{txt}</span>
+      <div className="sec-h"><h3>{t('onFocus')}</h3><span className="muted tiny">{t('pickArea')}</span></div>
+      <div className="focus-grid">
+        {FOCUS.map(([id, ic, areas]) => {
+          const p = cat.plans.find((x) => x.id === id); if (!p) return null;
+          const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; }).length;
+          const tired = areas.some((a) => recentAreas.has(a));
+          const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
+          return (
+            <button key={id} className="ftile" onClick={() => go('workout/' + id)}>
+              {tired && <i className="fdot" title={t('trained1d')} />}
+              <span className="fic"><Icon n={ic} s={17} /></span>
+              <b>{label}</b>
+              <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t('trained1d') : `${num(n, lang)} ${t('exShort')}`}</small>
             </button>
-          ))}
-        </div>
-        {needsFinisher && <p className="tiny muted" style={{ marginTop: 10 }}>{t('finisherWhy')}</p>}
-      </section>
+          );
+        })}
+      </div>
 
-      {bmi && <section className="card"><BmiGauge bmi={bmi} /></section>}
+      <button className="custom-tile" onClick={() => go('custom')}>
+        <span className="plus"><Icon n="plus" s={22} /></span>
+        <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small className="muted">{custom ? `${num(custom.items.length, lang)} ${t('exShort')} · ${t('edit')}` : t('customSub')}</small></span>
+        {custom && <span className="ct-go" onClick={(e) => { e.stopPropagation(); go('workout/CUSTOM'); }}><Icon n="play" s={16} /></span>}
+      </button>
     </div>
   );
 }

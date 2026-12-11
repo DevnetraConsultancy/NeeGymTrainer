@@ -11,7 +11,8 @@ export function groupSessions(logs) {
 export function recommend(ex, logs = [], setsCount) {
   const rx = ex.rx; const [min, max] = rx.reps;
   const sets = setsCount || (ex.type === 'cardio' ? 1 : rx.sets);
-  const hist = groupSessions(logs);
+  // Finisher sets (set_no >= 100) are a separate 10-minute block, not this exercise's own history
+  const hist = groupSessions(logs.filter((l) => !(l.set_no >= 100)));
   const base = { sets, min, max };
   if (!hist.length) {
     if (ex.type === 'time') return { ...base, weight: 0, reps: min, reason: 'r_first' };
@@ -24,7 +25,7 @@ export function recommend(ex, logs = [], setsCount) {
   const lastInfo = { weight: lastW, reps: lastReps };
   if (ex.type === 'cardio') {
     const done = Math.max(...lastReps);
-    return { ...base, weight: lastW, reps: Math.min(done + 1, 15), reason: done < 15 ? 'r_cardio_up' : 'r_repeat', last: lastInfo };
+    return { ...base, weight: lastW, reps: Math.min(done + 1, max), reason: done < max ? 'r_cardio_up' : 'r_repeat', last: lastInfo };
   }
   if (ex.type === 'time') {
     const tgt = last[0].target_reps || min; const held = last.every((s) => s.reps >= tgt);

@@ -17,7 +17,7 @@ export function Login() {
   return (
     <div className="login">
       <div className="login-top">
-        <div className="brand"><Logo /><span>NeeGym</span></div>
+        <div className="brand"><Logo /><span>NeeAtGym</span></div>
         <button className="chip" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })}><Icon n="globe" s={16} />{lang === 'bn' ? 'English' : 'বাংলা'}</button>
       </div>
       <div className="login-hero"><Viewer3D anim="goblet_squat" height={330} interactive={false} /></div>
@@ -26,6 +26,7 @@ export function Login() {
         <p className="muted">{t('loginSub')}</p>
         <button className="btn btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin" /> : <GoogleG />}{t('google')}</button>
         {err && <div className="err">{err}</div>}
+        <a className="tiny muted center" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('privacy')}</a>
       </div>
     </div>
   );
@@ -44,19 +45,52 @@ export function BmiGauge({ bmi }) {
   );
 }
 
+
+// Days per week: Recommended (3 full-body days: every muscle 2-3x a week, ACSM 2026 / WHO 2020),
+// a quick 2-6 pick, the user's own weekdays, or Flexible (no fixed days; 48 h rest per muscle).
+// value = { mode: 'rec'|'n'|'custom'|'flex', days, customDays: [0..6] (0 = Monday) }
+export function DaysPicker({ value, onChange }) {
+  const { t, lang } = useApp(); const v = value;
+  const cd = v.customDays || [0, 2, 4];
+  const toggleDay = (i) => { const n = cd.includes(i) ? cd.filter((x) => x !== i) : [...cd, i].sort((a, b) => a - b); if (n.length > 6) return; onChange({ mode: 'custom', days: Math.max(2, n.length), customDays: n }); };
+  return (
+    <div className="dpick">
+      <button className={'dcard rec' + (v.mode === 'rec' ? ' on' : '')} onClick={() => onChange({ mode: 'rec', days: 3, customDays: v.customDays })}>
+        <span className="row-between"><b>★ {t('recDays')}</b><span className="tag">{t('bestStart')}</span></span>
+        <small>{t('recDaysSub')}</small>
+      </button>
+      <span className="lbl">{t('orPick')}</span>
+      <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={v.mode === 'n' && v.days === d ? 'on' : ''} onClick={() => onChange({ mode: 'n', days: d, customDays: v.customDays })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
+      {v.mode === 'n' && <p className="tiny muted">{t('daysNote' + (v.days >= 4 ? 'Hi' : ''))}</p>}
+      <div className={'dcard' + (v.mode === 'custom' ? ' on' : '')} onClick={() => v.mode !== 'custom' && onChange({ mode: 'custom', days: Math.max(2, cd.length), customDays: cd })} role="button">
+        <b>{t('customDays')}</b>
+        <div className="wdays">{t('days').map((d, i) => <button key={i} className={v.mode === 'custom' && cd.includes(i) ? 'on' : ''} onClick={(e) => { e.stopPropagation(); toggleDay(i); }}>{d}</button>)}</div>
+        <small>{t('customDaysSub')}</small>
+      </div>
+      <button className={'dcard' + (v.mode === 'flex' ? ' on' : '')} onClick={() => onChange({ mode: 'flex', days: v.days || 3, customDays: v.customDays })}>
+        <b>{t('flex')}</b><small>{t('flexSub')}</small>
+      </button>
+    </div>
+  );
+}
+// Valid to save: custom needs 2-6 days
+export const daysOk = (v) => v && (v.mode !== 'custom' || ((v.customDays || []).length >= 2 && v.customDays.length <= 6));
+
 export function Onboarding({ edit = false, onDone }) {
   const { t, user, profile, saveProfile, setPrefs, prefs, lang } = useApp();
   const p0 = profile || {};
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ name: p0.name || user?.name || '', sex: p0.sex || 'male', age: p0.age || 25, height_cm: Number(p0.height_cm) || 168, weight_kg: Number(p0.weight_kg) || 65, goal: p0.goal || 'fit', rest_sec: p0.rest_sec || 90, days_per_week: p0.days_per_week || null });
   const [busy, setBusy] = useState(false);
+  const [dv, setDv] = useState({ mode: prefs.dayMode || (!p0.days_per_week || p0.days_per_week === 3 ? 'rec' : 'n'), days: p0.days_per_week || 3, customDays: prefs.customDays });
   const bmi = useMemo(() => bmiOf(f.height_cm, f.weight_kg), [f]);
   const hu = prefs.heightUnit || 'cm';
   const save = async () => {
     setBusy(true);
     try {
-      const restart = !p0.days_per_week || p0.days_per_week !== f.days_per_week;
-      await saveProfile({ ...f, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
+      const restart = !p0.days_per_week || p0.days_per_week !== dv.days || (prefs.dayMode || 'n') !== dv.mode;
+      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays });
+      await saveProfile({ ...f, days_per_week: dv.days, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
     } catch { alert(t('error')); }
     setBusy(false);
   };
@@ -90,8 +124,7 @@ export function Onboarding({ edit = false, onDone }) {
         ))}
       </div>
       <label className="lbl">{t('daysQ')}</label>
-      <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={f.days_per_week === d ? 'on' : ''} onClick={() => setF({ ...f, days_per_week: d })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-      {f.days_per_week && <p className="tiny muted" style={{ marginTop: 8 }}>{t('daysNote' + (f.days_per_week >= 5 ? 'Hi' : ''))}</p>}
+      <DaysPicker value={dv} onChange={(x) => { setDv(x); setF({ ...f, days_per_week: x.days }); }} />
       <label className="lbl">{t('restPick')}</label>
       <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode} onChange={(v) => setPrefs({ restMode: v })} />
       {prefs.restMode === 'mine' && <div style={{ marginTop: 12 }}><Stepper value={f.rest_sec} onChange={(v) => setF({ ...f, rest_sec: v })} step={15} min={30} max={300} unit={t('sec')} big /></div>}
@@ -101,7 +134,7 @@ export function Onboarding({ edit = false, onDone }) {
   return (
     <div className="ob">
       <div className="ob-top">
-        {edit ? <button className="iconbtn" onClick={onDone}><Icon n="back" /></button> : <div className="brand"><Logo s={28} /><span>NeeGym</span></div>}
+        {edit ? <button className="iconbtn" onClick={onDone}><Icon n="back" /></button> : <div className="brand"><Logo s={28} /><span>NeeAtGym</span></div>}
         <div className="dots">{[0, 1, 2].map((i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
       </div>
       <h1>{t('obTitle')}</h1>
@@ -110,7 +143,7 @@ export function Onboarding({ edit = false, onDone }) {
       <div className="ob-actions">
         {step > 0 && <button className="btn btn-ghost" onClick={() => setStep(step - 1)}>{t('back')}</button>}
         {step < 2 ? <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={step === 0 && !f.name.trim()}>{t('next')}</button>
-          : <button className="btn btn-primary" onClick={save} disabled={busy || !f.days_per_week}>{edit ? t('save') : t('finishSetup')}</button>}
+          : <button className="btn btn-primary" onClick={save} disabled={busy || !daysOk(dv)}>{edit ? t('save') : t('finishSetup')}</button>}
       </div>
       <span hidden>{num(1, lang)}</span>
     </div>
@@ -119,14 +152,13 @@ export function Onboarding({ edit = false, onDone }) {
 
 // Shown once to people who signed up before the days-per-week question existed
 export function DaysPrompt() {
-  const { t, lang, saveProfile } = useApp(); const [d, setD] = useState(null); const [busy, setBusy] = useState(false);
+  const { t, saveProfile, setPrefs } = useApp(); const [d, setD] = useState({ mode: 'rec', days: 3 }); const [busy, setBusy] = useState(false);
   return (
     <div className="ob">
-      <div className="ob-top"><div className="brand"><Logo s={28} /><span>NeeGym</span></div></div>
+      <div className="ob-top"><div className="brand"><Logo s={28} /><span>NeeAtGym</span></div></div>
       <h1>{t('daysQ')}</h1>
-      <div className="days-pick" style={{ marginTop: 18 }}>{[2, 3, 4, 5, 6].map((x) => <button key={x} className={d === x ? 'on' : ''} onClick={() => setD(x)}><b>{num(x, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-      {d && <p className="tiny muted" style={{ marginTop: 10 }}>{t('daysNote' + (d >= 5 ? 'Hi' : ''))}</p>}
-      <div className="ob-actions"><button className="btn btn-primary" disabled={!d || busy} onClick={async () => { setBusy(true); try { await saveProfile({ days_per_week: d, plan_start: mondayOf(new Date()) }); } catch { alert(t('error')); } setBusy(false); }}>{t('finishSetup')}</button></div>
+      <DaysPicker value={d} onChange={setD} />
+      <div className="ob-actions"><button className="btn btn-primary" disabled={!daysOk(d) || busy} onClick={async () => { setBusy(true); try { await setPrefs({ dayMode: d.mode, customDays: d.customDays }); await saveProfile({ days_per_week: d.days, plan_start: mondayOf(new Date()) }); } catch { alert(t('error')); } setBusy(false); }}>{t('finishSetup')}</button></div>
     </div>
   );
 }

@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Icon, Seg, Toggle, Stepper } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
-import { BmiGauge, Onboarding } from './Auth.jsx';
+import { BmiGauge, Onboarding, DaysPicker, daysOk } from './Auth.jsx';
+import { ACCENTS } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
+import { unlockAudio, chime, speak } from '../audio.js';
 
 function Chart({ points, lang }) {
   if (points.length < 2) return null;
@@ -31,8 +33,7 @@ export function Logs() {
   const dateFmt = (d) => new Date(d).toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <div className="page">
-      <header className="top"><h1>{t('logsTitle')}</h1></header>
-      {weighted.length > 0 && (
+            {weighted.length > 0 && (
         <section className="card">
           <h3>{t('progress')}</h3><p className="muted tiny">{t('bestSet')}</p>
           <div className="chips scroll">{weighted.map((e) => <button key={e.id} className={'chip sm' + (sel === e.id ? ' on' : '')} onClick={() => setExSel(e.id)}>{pick(e.name, lang)}</button>)}</div>
@@ -63,43 +64,75 @@ export function Logs() {
   );
 }
 
-export function Settings() {
-  const { t, lang, prefs, setPrefs, profile, saveProfile, bmi, signOut, user } = useApp();
+export function Profile() {
+  const { t, lang, prefs, profile, bmi, user } = useApp();
   const [editing, setEditing] = useState(false);
   if (editing) return <Onboarding edit onDone={() => setEditing(false)} />;
-  const Row = ({ ic, label, children }) => <div className="srow"><span className="srow-ic"><Icon n={ic} s={18} /></span><span className="srow-l">{label}</span><div>{children}</div></div>;
   return (
     <div className="page">
-      <header className="top"><h1>{t('nav_set')}</h1></header>
       <section className="card">
-        <div className="row-between"><div className="prof"><div className="avatar lg"><Icon n="user" s={26} /></div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
+        <div className="row-between"><div className="prof"><div className="avatar lg">{(profile?.name || '?').trim().charAt(0).toUpperCase()}</div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
           <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
         <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : 'cm'}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
         <BmiGauge bmi={bmi} />
       </section>
+      <p className="tiny muted pad">{t('disclaimer')}</p>
+    </div>
+  );
+}
+
+export function Settings() {
+  const { t, lang, prefs, setPrefs, profile, saveProfile } = useApp();
+  // Show an error instead of failing silently
+  const save = async (patch) => { try { await saveProfile(patch); } catch { alert(t('error')); } };
+  // Rest time: change on screen at once, save once 0.7 s after the last tap
+  const [restSec, setRestSec] = useState(profile?.rest_sec || 90); const restTimer = useRef(null);
+  useEffect(() => () => clearTimeout(restTimer.current), []);
+  const changeRest = (v) => { setRestSec(v); clearTimeout(restTimer.current); restTimer.current = setTimeout(() => save({ rest_sec: v }), 700); };
+  const dv = { mode: prefs.dayMode || ((profile?.days_per_week || 3) === 3 ? 'rec' : 'n'), days: profile?.days_per_week || 3, customDays: prefs.customDays };
+  const changeDays = async (x) => {
+    if (!daysOk(x)) { setPrefs({ dayMode: x.mode, customDays: x.customDays }); return; }
+    const restart = x.days !== profile?.days_per_week || (x.mode === 'custom') !== (dv.mode === 'custom') || (x.mode === 'flex') !== (dv.mode === 'flex') || (x.mode === 'custom' && String(x.customDays) !== String(dv.customDays));
+    await setPrefs({ dayMode: x.mode, customDays: x.customDays });
+    if (restart) await save({ days_per_week: x.days, plan_start: mondayOf(new Date()) });
+  };
+  return (
+    <div className="page settings">
       <section className="card">
-        <Row ic="globe" label={t('language')}><Seg options={[['bn', 'বাংলা'], ['en', 'English']]} value={lang} onChange={(v) => setPrefs({ lang: v })} /></Row>
-        <Row ic="moon" label={t('theme')}><Seg options={[['dark', t('dark')], ['light', t('light')]]} value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} /></Row>
+        <h3>{t('language')}</h3>
+        <Seg options={[['bn', 'বাংলা'], ['en', 'English']]} value={lang} onChange={(v) => setPrefs({ lang: v })} />
       </section>
       <section className="card">
-        <h3>{t('daysQ')}</h3>
-        <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={profile?.days_per_week === d ? 'on' : ''} onClick={() => profile?.days_per_week !== d && saveProfile({ days_per_week: d, plan_start: mondayOf(new Date()) })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-        <p className="tiny muted" style={{ marginTop: 8 }}>{t('daysNote' + ((profile?.days_per_week || 3) >= 5 ? 'Hi' : ''))}</p>
-        <div className="srow" style={{ marginTop: 6 }}><span className="srow-l">{t('height')}</span><Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
+        <h3>{t('theme')} · {t('appColor')}</h3>
+        <Seg options={[['dark', t('amoled')], ['light', t('white')]]} value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} />
+        <div className="swatches" role="radiogroup" aria-label={t('appColor')}>
+          {ACCENTS.map((a) => <button key={a.id} role="radio" aria-checked={prefs.accent === a.id} aria-label={a.id} className={'sw' + ((prefs.accent || 'orange') === a.id ? ' on' : '')} style={{ background: a.grad }} onClick={() => setPrefs({ accent: a.id })} />)}
+        </div>
       </section>
       <section className="card">
         <h3>{t('restTimer')}</h3>
-        <div className="srow"><span className="srow-l">{t('restAuto')}</span><Toggle on={prefs.restMode === 'auto'} onChange={(v) => setPrefs({ restMode: v ? 'auto' : 'mine' })} /></div>
-        {prefs.restMode === 'mine' && <div className="srow col"><span className="srow-l">{t('restMine')}</span><Stepper value={profile?.rest_sec || 90} step={15} min={30} max={300} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} /></div>}
+        <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode === 'mine' ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
+        {prefs.restMode === 'mine' ? <div style={{ marginTop: 10 }}><Stepper value={restSec} step={15} min={30} max={180} unit={t('sec')} onChange={changeRest} /></div> : <p className="tiny muted" style={{ marginTop: 8 }}>{t('restRecSub')}</p>}
       </section>
       <section className="card">
-        <h3>{t('audio')}</h3>
+        <h3>{t('workMode')}</h3>
+        <Seg options={[['manual', t('manual')], ['timed', t('timed')]]} value={prefs.workMode || 'manual'} onChange={(v) => setPrefs({ workMode: v })} />
+        <p className="tiny muted" style={{ marginTop: 8 }}>{t(prefs.workMode === 'timed' ? 'timedSub' : 'manualSub')}</p>
+        {prefs.workMode === 'timed' && <div className="srow"><span className="srow-l">{t('setTime')}</span><Seg options={[30, 45, 60, 90].map((x) => [x, num(x, lang) + (lang === 'bn' ? ' সে' : ' s')])} value={prefs.setSec || 45} onChange={(v) => setPrefs({ setSec: Number(v) })} /></div>}
+      </section>
+      <section className="card">
+        <h3>{t('daysQ')}</h3>
+        <DaysPicker value={dv} onChange={changeDays} />
+        <div className="srow" style={{ marginTop: 8 }}><span className="srow-l">{t('planStyle')}</span><Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={prefs.planStyle === 'focus' ? 'focus' : 'full'} onChange={(v) => setPrefs({ planStyle: v })} /></div>
+        {prefs.planStyle === 'focus' && <p className="tiny muted">{t('focusNote')}</p>}
+      </section>
+      <section className="card">
+        <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>
         <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
-        <button className="btn btn-ghost sm" onClick={async () => { const a = await import('../audio.js'); a.unlockAudio(); a.chime(); if (prefs.voice) { const ok = a.speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) a.speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
+        <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
+        <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>
-      <p className="tiny muted pad">{t('disclaimer')}</p>
-      <button className="btn btn-ghost danger-text" onClick={signOut}><Icon n="logout" s={18} />{t('signOut')}</button>
     </div>
   );
 }

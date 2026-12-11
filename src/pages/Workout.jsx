@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '../store.jsx';
+import { useApp, FINISHER_SET } from '../store.jsx';
+import { ExerciseDetail } from './Exercises.jsx';
 import { Icon, Viewer3D, Stepper, Sheet } from '../ui.jsx';
 import { recommend } from '../progress.js';
 import { num, pick } from '../i18n.js';
@@ -11,13 +12,15 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf } = useApp();
-  const [items, setItems] = useState(() => workoutItems(pid));
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf, cat, month } = useApp();
+  const planOk = cat.plans.some((p) => p.id === pid);
+  const [items, setItems] = useState(() => (planOk ? workoutItems(pid) : []));
+  const [info, setInfo] = useState(null); // exercise page shown on top, so the workout is not lost
   const [busyOpen, setBusyOpen] = useState(false);
   const [i, setI] = useState(0);
   const [setNo, setSetNo] = useState(1);
   const [phase, setPhase] = useState('work'); // work | rest | summary
-  const [sid, setSid] = useState(null);
+  const [sid, setSid] = useState(null); const sidRef = useRef(null); const lockRef = useRef(false);
   const [done, setDone] = useState([]); // {exercise_id, weight, reps}
   const [quit, setQuit] = useState(false);
   const t0 = useRef(Date.now());
@@ -32,7 +35,13 @@ export default function Workout({ pid }) {
   useEffect(() => { if (!rec) return; setW(rec.weight ?? (ex.type === 'assist' ? 40 : 0)); setReps(rec.reps); }, [rec]); // eslint-disable-line
 
   // Keep the screen awake during the workout
-  useEffect(() => { let lock; (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} })(); return () => { try { lock && lock.release(); } catch {} }; }, []);
+  // The phone drops the lock when the app is hidden, so ask again when it is visible
+  useEffect(() => {
+    let lock = null, alive = true;
+    const get = async () => { if (document.visibilityState !== 'visible') return; try { const l = await navigator.wakeLock?.request('screen'); if (alive) lock = l; else l?.release(); } catch {} };
+    get(); document.addEventListener('visibilitychange', get);
+    return () => { alive = false; document.removeEventListener('visibilitychange', get); try { lock && lock.release(); } catch {} };
+  }, []);
 
   const restFor = (e) => (prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest);
   const say = (en, bn) => { if (prefs.voice) { const ok = speak(lang === 'bn' ? bn : en, lang); if (ok === false) speak(en, 'en'); } };
@@ -54,20 +63,50 @@ export default function Workout({ pid }) {
   useEffect(() => { if (!run) return; const id = setInterval(() => {
     force((x) => x + 1);
     const el = (Date.now() - run) / 1000; const goal = ex.type === 'cardio' ? reps * 60 : reps;
-    if (el >= goal && !warned.current.has('goal')) { warned.current.add('goal'); prefs.sound && chime(); buzz(200); say('Target reached.', 'লক্ষ্য পূরণ হয়েছে।'); }
+    if (el >= goal && !warned.current.has('goal')) { warned.current.add('goal'); prefs.sound && chime(); buzz(200); say('Target reached.', 'লক্ষ্য পূরণ হয়েছে।'); if (prefs.workMode === 'timed') completeRef.current && completeRef.current(ex.type === 'cardio' ? reps : goal); }
   }, 250); return () => clearInterval(id); }, [run]); // eslint-disable-line
 
+  // Timed mode (Settings): each set runs for prefs.setSec seconds, a bell rings at 0, the set is saved
+  // with the reps shown, then the rest timer runs and the next set starts by itself.
+  // Default 45 s: about 12 reps at 2 s down + 1 s up (ACSM 2009: slow-moderate speed for beginners), plus setup.
+  const timedMode = prefs.workMode === 'timed';
+  const [armed, setArmed] = useState(false); // first set needs one tap (phones only play sound after a tap)
+  const [tt, setTt] = useState({ end: 0, paused: null });
+  const completeRef = useRef(null); const setKey = `${i}-${setNo}`;
+  const liftTimed = timedMode && ex && ex.type !== 'time' && ex.type !== 'cardio';
+  const setLen = prefs.setSec || 45;
+  useEffect(() => { // start the set timer when a set begins
+    if (!timedMode || !armed || phase !== 'work' || !ex) return;
+    warned.current = new Set();
+    if (liftTimed) setTt({ end: Date.now() + setLen * 1000, paused: null });
+    else setRun(Date.now());
+  }, [setKey, phase, armed]); // eslint-disable-line
+  useEffect(() => {
+    if (!liftTimed || !armed || phase !== 'work' || tt.paused !== null || !tt.end) return;
+    const id = setInterval(() => {
+      const left = Math.ceil((tt.end - Date.now()) / 1000); force((x) => x + 1);
+      if (left <= 3 && left > 0 && !warned.current.has('t' + left)) { warned.current.add('t' + left); prefs.sound && beep(660, 0.08); }
+      if (left <= 0) { clearInterval(id); setTt({ end: 0, paused: null }); prefs.sound && chime(); buzz([200, 80, 200]); completeRef.current && completeRef.current(); }
+    }, 200);
+    return () => clearInterval(id);
+  }, [tt, phase, armed, liftTimed]); // eslint-disable-line
+
+  if (!planOk || !items.length) return (
+    <div className="page summary"><p className="muted center">{t('notFound')}</p><button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button></div>
+  );
   if (!ex) return null;
   const isTimed = ex.type === 'time' || ex.type === 'cardio';
   const totalSets = rec?.sets || 1;
 
-  const completeSet = async (value) => {
+  const completeSet = (value) => {
+    // Ignore a second tap that arrives before the screen updates (stops duplicate sets)
+    if (lockRef.current) return; lockRef.current = true; setTimeout(() => { lockRef.current = false; }, 600);
     unlockAudio();
-    let session = sid; if (!session) { try { const s = await startSession(pid); session = s.id; setSid(s.id); } catch { session = null; } }
+    let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); }
     const repsDone = value ?? reps;
-    const row = { session_id: session, exercise_id: ex.id, set_no: setNo, weight_kg: ex.type === 'time' || ex.type === 'cardio' ? 0 : w, reps: repsDone, target_reps: rec.reps };
-    if (session) logSet(row);
-    setDone((d) => [...d, row]); warned.current = new Set(); setRun(null);
+    const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed ? 0 : w, reps: repsDone, target_reps: isTimed ? reps : rec.reps };
+    logSet(row);
+    setDone((d) => [...d, row]); warned.current = new Set(); setRun(null); setTt({ end: 0, paused: null });
     const lastSet = setNo >= totalSets; const lastEx = i >= items.length - 1;
     if (lastSet && lastEx) { finishAll(session); return; }
     const secs = restFor(ex);
@@ -77,7 +116,8 @@ export default function Workout({ pid }) {
     const nx = lastSet ? exById[items[i + 1].id] : ex;
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
-  const finishAll = async (session) => { if (session || sid) await finishSession(session || sid, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'workout শেষ। খুব ভালো।'); };
+  completeRef.current = completeSet;
+  const finishAll = async (session) => { const s = session || sidRef.current; if (s) await finishSession(s, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'workout শেষ। খুব ভালো।'); };
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);
   const swapOptions = items.slice(i + 1).filter((x) => !x.finisher).map((x) => {
@@ -85,7 +125,7 @@ export default function Workout({ pid }) {
     const bad = newConflicts(ids, n, exById); return { item: x, bad };
   });
   const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setRun(null); setBusyOpen(false); buzz(30); };
-  const skipEx = () => { if (i >= items.length - 1) { done.length ? finishAll(sid) : go('home'); return; } setI(i + 1); setSetNo(1); setPhase('work'); setRun(null); warned.current = new Set(); };
+  const skipEx = () => { if (i >= items.length - 1) { done.length ? finishAll() : go('home'); return; } setI(i + 1); setSetNo(1); setPhase('work'); setRun(null); warned.current = new Set(); };
 
   if (phase === 'summary') {
     const vol = done.reduce((s, d) => s + (Number(d.weight_kg) || 0) * d.reps, 0); const mins = Math.max(1, Math.round((Date.now() - t0.current) / 60000));
@@ -98,7 +138,7 @@ export default function Workout({ pid }) {
           <div><b>{num(done.length, lang)}</b><span>{t('totalSets')}</span></div>
           <div><b>{num(Math.round(vol), lang)}</b><span>{t('volume')} ({t('kg')})</span></div>
         </div>
-        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {['A', 'B', 'C'][(['A', 'B', 'C'].indexOf(pid) + 1) % 3]}</p>
+        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {pick(cat.plans.find((p) => p.id === month.next?.plan)?.name, lang) || month.next?.plan}{month.next?.date && ' · ' + month.next.date.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
         <button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button>
       </div>
     );
@@ -109,6 +149,10 @@ export default function Workout({ pid }) {
   const el = run ? (Date.now() - run) / 1000 : 0;
   const reasonTxt = item.finisher ? t('finisherWhy') : t(rec.reason);
   const unitW = ex.type === 'assist' ? t('helpKg') : t('kg');
+  // Manual mode: Next set → Next exercise → Complete
+  const lastLabel = setNo >= totalSets ? (i >= items.length - 1 ? t('complete') : t('nextEx')) : t('done');
+
+  if (info) return <div className="workout-info"><ExerciseDetail id={info} onBack={() => setInfo(null)} /></div>;
 
   return (
     <div className="workout">
@@ -117,13 +161,20 @@ export default function Workout({ pid }) {
         <div className="wk-bar"><i style={{ width: progress * 100 + '%' }} /></div>
         <span className="muted tiny">{num(i + 1, lang)}/{num(items.length, lang)}</span>
       </div>
-      <div className="wk-3d"><Viewer3D anim={ex.anim} height={300} /></div>
+      <div className="wk-3d"><Viewer3D anim={ex.anim} group={ex.group} height={300} muscles={{ primary: ex.primary || [], secondary: ex.secondary || [] }} /></div>
       <div className="wk-body">
         {item.finisher && <span className="tag">{t('finisher')}</span>}
-        <h2 onClick={() => go('ex/' + ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
+        <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
         <div className="wk-set">{t('set')} {num(setNo, lang)} {t('of')} {num(totalSets, lang)}</div>
         <div className="reason"><Icon n="bolt" s={14} />{reasonTxt}{rec.reason === 'r_first' && <> · {pick(ex.rx.start, lang)}</>}</div>
 
+        {liftTimed && armed && (
+          <div className="tring">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" className="ring-bg" /><circle cx="60" cy="60" r="52" className="ring-fg" style={{ strokeDasharray: 327, strokeDashoffset: 327 * (1 - (tt.paused ?? Math.max(0, (tt.end - Date.now()) / 1000)) / setLen) }} /></svg>
+            <div><b>{fmt(Math.ceil(tt.paused ?? Math.max(0, (tt.end - Date.now()) / 1000)), lang)}</b><span>{t('work')} · {t('bellAt0')}</span></div>
+          </div>
+        )}
+        {liftTimed && armed && <div className="tempo"><i /><span>{t('tempo')}</span></div>}
         {!isTimed && (
           <div className="inputs">
             <div><label className="lbl">{unitW}</label><Stepper value={w} onChange={setW} step={ex.rx.inc || 1} max={400} /></div>
@@ -140,9 +191,12 @@ export default function Workout({ pid }) {
       </div>
       <div className="wk-actions">
         <button className="btn btn-ghost" onClick={() => (setNo === 1 && swapOptions.length ? setBusyOpen(true) : skipEx())}><Icon n="skip" s={16} />{setNo === 1 && swapOptions.length ? t('busy') : t('skipEx')}</button>
-        {!isTimed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="check" s={18} />{t('done')}</button>}
-        {isTimed && !run && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); warned.current = new Set(); setRun(Date.now()); say('Go.', 'শুরু।'); }}><Icon n="play" s={18} />{t('startTimer')}</button>}
-        {isTimed && run && <button className="btn btn-primary btn-lg" onClick={() => completeSet(ex.type === 'cardio' ? Math.max(1, Math.round(el / 60)) : Math.round(el))}><Icon n="check" s={18} />{t('stop')}</button>}
+        {timedMode && !armed && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); say('Go.', 'শুরু।'); setArmed(true); }}><Icon n="play" s={18} />{t('start')}</button>}
+        {liftTimed && armed && <button className="btn btn-ghost" onClick={() => setTt(tt.paused !== null ? { end: Date.now() + tt.paused * 1000, paused: null } : { end: tt.end, paused: Math.max(0, (tt.end - Date.now()) / 1000) })}><Icon n={tt.paused !== null ? 'play' : 'pause'} s={16} />{t(tt.paused !== null ? 'resume' : 'pause')}</button>}
+        {liftTimed && armed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="skip" s={18} />{lastLabel}</button>}
+        {!timedMode && !isTimed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="check" s={18} />{lastLabel}</button>}
+        {!timedMode && isTimed && !run && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); warned.current = new Set(); setRun(Date.now()); say('Go.', 'শুরু।'); }}><Icon n="play" s={18} />{t('startTimer')}</button>}
+        {isTimed && run && (!timedMode || armed) && <button className="btn btn-primary btn-lg" onClick={() => completeSet(ex.type === 'cardio' ? Math.max(1, Math.round(el / 60)) : Math.round(el))}><Icon n="check" s={18} />{t('stop')}</button>}
       </div>
 
       {phase === 'rest' && (
@@ -175,7 +229,7 @@ export default function Workout({ pid }) {
       <Sheet open={quit} onClose={() => setQuit(false)}>
         <h3>{t('quit')}</h3><p className="muted small">{t('quitSub')}</p>
         <div className="row-gap"><button className="btn btn-ghost" onClick={() => setQuit(false)}>{t('keepGoing')}</button>
-          <button className="btn btn-danger" onClick={() => { setQuit(false); done.length ? finishAll(sid) : go('home'); }}>{t('endNow')}</button></div>
+          <button className="btn btn-danger" onClick={() => { setQuit(false); done.length ? finishAll() : go('home'); }}>{t('endNow')}</button></div>
       </Sheet>
     </div>
   );

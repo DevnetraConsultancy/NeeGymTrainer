@@ -9,32 +9,62 @@ const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Da
 // Training weekdays (0 = Monday) for each choice, spread so rest days fall between sessions where possible
 export const WEEKDAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 const LETTERS = ['A', 'B', 'C'];
+// Focus (split) week: the day types in order for each days/week choice. 4-6 days hit each area twice a week.
+export const FOCUS_WEEK = { 2: ['UP', 'LO'], 3: ['PU', 'PL', 'LG'], 4: ['UP', 'LO', 'UP', 'LO'], 5: ['PU', 'PL', 'LG', 'UP', 'LO'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'] };
 
-// Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets.
-// At 5-6 days a week the same muscles are trained almost daily, so sets stay at 2 to keep weekly volume reasonable.
-export function setsFor(ex, week, days) {
+// Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets (at 3 days a week).
+// Full body at 4-6 days a week trains the same muscles more often, so sets per session are scaled by 3/days
+// (rounded, .5 down, at least 1). The weekly total per muscle then stays close to the 3-day plan, about 8-12 hard
+// sets a week in weeks 3-4 (ACSM 2026 position stand: ~10 sets per muscle per week for growth; ACSM 2009: beginners
+// 2-3 days a week). Equal weekly volume gives similar results at 3 or 6 days (Saric 2019; Schoenfeld 2019 meta-analysis).
+// Focus plans train each area only ~2x a week, so they keep full sets in weeks 3-4.
+export function setsFor(ex, week, days, style = 'full') {
   if (ex.type === 'cardio') return 1;
-  if (days >= 5 || week <= 2) return Math.min(2, ex.rx.sets);
-  return ex.rx.sets;
+  const base = week <= 2 ? Math.min(2, ex.rx.sets) : ex.rx.sets;
+  if (style === 'focus' || days <= 3) return base;
+  return Math.max(1, Math.ceil((base * 3) / days - 0.5));
 }
 
-export function buildMonth(profile, finished = [], now = new Date()) {
-  const days = profile?.days_per_week || 3;
+// Days mode (prefs.dayMode): 'rec' / 'n' = fixed weekdays from WEEKDAYS; 'custom' = the weekdays the user picked (2-6 of them);
+// 'flex' = no fixed days: the app offers a workout once the last one is far enough back
+// (full body: 48 h, so the same muscles rest about 2 days - ACSM 2009; focus splits: next day).
+export function buildMonth(profile, finished = [], now = new Date(), style = 'full', opts = {}) {
+  const flex = opts.mode === 'flex';
+  const custom = opts.mode === 'custom' && Array.isArray(opts.customDays) && opts.customDays.length >= 2 ? [...opts.customDays].sort((a, b) => a - b) : null;
+  const days = custom ? custom.length : profile?.days_per_week || 3;
   const start0 = parse(profile?.plan_start || mondayOf(now));
   const today = new Date(now); today.setHours(0, 0, 0, 0);
-  const diff = Math.floor((today - start0) / 86400000);
+  // Both dates are local midnight; round (not floor) so a 23-hour daylight-saving day still counts as one day
+  const diff = Math.round((today - start0) / 86400000);
   const cycle = diff >= 0 ? Math.floor(diff / 28) : 0;
   const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
   const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
-  const wd = WEEKDAYS[days] || WEEKDAYS[3];
+  const wd = custom || WEEKDAYS[days] || WEEKDAYS[3];
+  const fw = FOCUS_WEEK[days] || FOCUS_WEEK[3];
+  // Flex: is today far enough from the last finished workout?
+  const lastAt = finished.reduce((m, s) => Math.max(m, new Date(s.finished_at).getTime()), 0);
+  const gapDays = style === 'focus' ? 1 : 2;
+  const readyAt = lastAt ? new Date(lastAt) : null; if (readyAt) { readyAt.setHours(0, 0, 0, 0); readyAt.setDate(readyAt.getDate() + gapDays); }
+  const flexToday = !readyAt || readyAt <= today;
   let n = 0; const out = [];
   for (let i = 0; i < 28; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
-    const train = wd.includes(i % 7);
     const key = ymd(d);
-    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: train ? LETTERS[n++ % 3] : null, done: doneDates.has(key), today: key === ymd(today), past: d < today });
+    const train = flex ? doneDates.has(key) || (key === ymd(today) && flexToday) : wd.includes(i % 7);
+    const plan = !train ? null : style === 'focus' ? (flex ? fw[n++ % fw.length] : fw[wd.indexOf(i % 7)]) : LETTERS[n++ % 3];
+    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan, done: doneDates.has(key), today: key === ymd(today), past: d < today });
   }
   const todaySlot = out.find((x) => x.today);
-  const next = out.find((x) => x.train && !x.past && !x.done) || out.find((x) => x.train);
-  return { days, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
+  let next = out.find((x) => x.train && !x.past && !x.done);
+  if (!next && flex && readyAt) {
+    next = { date: readyAt, key: ymd(readyAt), week: todaySlot?.week || 1, train: true, plan: style === 'focus' ? fw[n % fw.length] : LETTERS[n % 3], done: false, today: false, past: false };
+  }
+  if (!next) {
+    // Nothing left in this 4-week cycle: the next workout is the first training day of the next cycle
+    const d = new Date(start); d.setDate(start.getDate() + 28 + wd[0]);
+    next = { date: d, key: ymd(d), week: 1, train: true, plan: style === 'focus' ? fw[0] : LETTERS[0], done: false, today: false, past: false, nextCycle: true };
+  }
+  // Flex full body can't run more than every 2nd day, so sets are worked out as for 3 days a week
+  const setsDays = flex && style !== 'focus' ? Math.min(days, 3) : days;
+  return { days, setsDays, flex, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
 }
