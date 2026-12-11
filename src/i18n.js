@@ -37,7 +37,7 @@ export const STR = {
   // exercise
   equipment: { en: 'Equipment', bn: 'যন্ত্র' }, muscles: { en: 'Muscles', bn: 'পেশী' }, movement: { en: 'Movement', bn: 'নড়াচড়া' }, setup: { en: 'Set up', bn: 'প্রস্তুতি' },
   feel: { en: 'Feel it here', bn: 'চাপ লাগবে এখানে' }, breathe: { en: 'Breathing', bn: 'শ্বাস' }, mistakes: { en: 'Common mistakes', bn: 'সাধারণ ভুল' }, safety: { en: 'Safety', bn: 'সাবধানতা' },
-  startWith: { en: 'Start with', bn: 'শুরু করুন' }, primary: { en: 'Main', bn: 'মূল' }, secondary: { en: 'Helping', bn: 'সহায়ক' }, drag: { en: 'Drag to rotate', bn: 'ঘোরাতে টানুন' },
+  startWith: { en: 'Start with', bn: 'শুরু করুন' }, primary: { en: 'Main', bn: 'মূল' }, secondary: { en: 'Helping', bn: 'সহায়ক' }, drag: { en: 'Drag to rotate', bn: 'ঘোরাতে টানুন' }, loadMain: { en: 'Main load', bn: 'মূল চাপ' }, loadHelp: { en: 'Helping', bn: 'সহায়ক' },
   compound: { en: 'Compound', bn: 'কম্পাউন্ড' }, isolation: { en: 'Isolation', bn: 'আইসোলেশন' }, sets: { en: 'sets', bn: 'সেট' }, reps: { en: 'reps', bn: 'রেপ' }, rest: { en: 'Rest', bn: 'বিশ্রাম' },
   // workout
   set: { en: 'Set', bn: 'সেট' }, of: { en: 'of', bn: '/' }, kg: { en: 'kg', bn: 'কেজি' }, helpKg: { en: 'help kg', bn: 'সাহায্য কেজি' }, done: { en: 'Done set', bn: 'সেট শেষ' },

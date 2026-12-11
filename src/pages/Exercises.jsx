@@ -59,7 +59,7 @@ export function ExerciseDetail({ id }) {
         <section className="card mini"><h4>{t('muscles')}</h4><BodyMap primary={e.primary} secondary={e.secondary} h={128} />
           <div className="legend"><span><i className="lp" />{t('primary')}</span><span><i className="ls" />{t('secondary')}</span></div></section>
       </div>
-      <section className="card flush"><Viewer3D anim={e.anim} height={340} /></section>
+      <section className="card flush"><Viewer3D anim={e.anim} height={340} muscles={{ primary: e.primary || [], secondary: e.secondary || [] }} /></section>
       <section className="card">
         <h3>{t('startWith')}</h3><p className="lead">{pick(e.rx.start, lang)}</p>
         {r.last && <p className="small muted">{t('last')}: {num(r.last.weight, lang)} {e.type === 'cardio' || e.type === 'time' ? '' : t('kg')} · {r.last.reps.map((x) => num(x, lang)).join(' / ')}</p>}

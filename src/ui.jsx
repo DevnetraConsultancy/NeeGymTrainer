@@ -30,21 +30,22 @@ export function Logo({ s = 34 }) {
   );
 }
 
-export function Viewer3D({ anim, height = 300, interactive = true, className = '' }) {
-  const ref = useRef(null); const { theme, t } = useApp(); const [paused, setPaused] = useState(false); const v = useRef(null); const [ready, setReady] = useState(false);
+export function Viewer3D({ anim, height = 300, interactive = true, className = '', muscles = null }) {
+  const ref = useRef(null); const { theme, t, lang } = useApp(); const [paused, setPaused] = useState(false); const v = useRef(null); const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
     import('./three/viewer.js').then(({ createViewer }) => {
       if (!alive || !ref.current) return;
-      v.current = createViewer(ref.current, anim, { theme, interactive }); setReady(true);
+      v.current = createViewer(ref.current, anim, { theme, interactive, muscles, lang }); setReady(true);
     });
     return () => { alive = false; v.current && v.current.dispose(); v.current = null; setReady(false); };
-  }, [anim, theme, interactive]);
+  }, [anim, theme, interactive, lang, muscles && muscles.primary.join(), muscles && muscles.secondary.join()]);
   useEffect(() => { v.current && v.current.setPaused(paused); }, [paused]);
   return (
     <div className={'viewer ' + className} style={{ height }}>
       <div ref={ref} className="viewer-canvas" />
       {!ready && <div className="viewer-skel"><div className="spin" /></div>}
+      {muscles && <div className="viewer-legend"><span><i className="dot big" />{t('loadMain')}</span><span><i className="dot" />{t('loadHelp')}</span></div>}
       {interactive && <div className="viewer-hint"><Icon n="rotate" s={14} />{t('drag')}</div>}
       {interactive && <button className="viewer-play" onClick={() => setPaused((p) => !p)} aria-label="play/pause"><Icon n={paused ? 'play' : 'pause'} s={16} /></button>}
     </div>

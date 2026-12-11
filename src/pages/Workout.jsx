@@ -117,7 +117,7 @@ export default function Workout({ pid }) {
         <div className="wk-bar"><i style={{ width: progress * 100 + '%' }} /></div>
         <span className="muted tiny">{num(i + 1, lang)}/{num(items.length, lang)}</span>
       </div>
-      <div className="wk-3d"><Viewer3D anim={ex.anim} height={300} /></div>
+      <div className="wk-3d"><Viewer3D anim={ex.anim} height={300} muscles={{ primary: ex.primary || [], secondary: ex.secondary || [] }} /></div>
       <div className="wk-body">
         {item.finisher && <span className="tag">{t('finisher')}</span>}
         <h2 onClick={() => go('ex/' + ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
