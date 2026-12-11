@@ -59,7 +59,8 @@ export default function Home() {
         <button className="ht-go" onClick={(e) => { e.stopPropagation(); go('workout/' + plan.id); }}><Icon n="play" s={16} />{t('start')}</button>
       </section>
 
-      <div className="sec-h"><h3>{t('onFocus')}</h3><span className="muted tiny">{t('pickArea')}</span></div>
+      <section className="sec-tile">
+      <div className="sec-h"><h3>{t('onFocus')}</h3><span className="tiny">{t('pickArea')}</span></div>
       <div className="focus-grid">
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
@@ -76,10 +77,11 @@ export default function Home() {
           );
         })}
       </div>
-
-      <button className="custom-tile" onClick={() => go('custom')}>
+      </section>
+      
+      <button className="custom-tile sec-tile" onClick={() => go('custom')}>
         <span className="plus"><Icon n="plus" s={22} /></span>
-        <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small className="muted">{custom ? `${num(custom.items.length, lang)} ${t('exShort')} · ${t('edit')}` : t('customSub')}</small></span>
+        <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small>{custom ? `${num(custom.items.length, lang)} ${t('exShort')} · ${t('edit')}` : t('customSub')}</small></span>
         {custom && <span className="ct-go" onClick={(e) => { e.stopPropagation(); go('workout/CUSTOM'); }}><Icon n="play" s={16} /></span>}
       </button>
     </div>

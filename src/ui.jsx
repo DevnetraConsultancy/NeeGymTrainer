@@ -139,7 +139,7 @@ export function TopBar({ title }) {
       <header className="topbar">
         <button className="iconbtn" aria-label={t('menu')} onClick={() => setOpen(true)}><Icon n="menu" /></button>
         {title ? <span className="tb-title">{t(title)}</span> : <button className="wordmark" onClick={() => go('home')}><Logo s={28} /><span>Nee<i>At</i><b>Gym</b></span></button>}
-        <Avatar className="sm" onClick={() => go('profile')} label={t('nav_profile')} />
+        <span className="tb-spacer" aria-hidden="true" />
       </header>
       <Drawer open={open} onClose={() => setOpen(false)} />
     </>
