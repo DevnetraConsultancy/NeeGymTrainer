@@ -44,7 +44,7 @@ export const ANIMS = {
       const pitch = 28, base = { yaw: S, pos: [-0.12, 0.98, 0], pitch, spine: 10, neck: -25, lSh: [62, 8], lEl: 18 };
       fig.apply({ ...base });
       const hipL = fig.world(fig.joints.lHip), hipR = fig.world(fig.joints.rHip);
-      const a = t * 2 * Math.PI, c = V(0.2, 0.31, 0), r = 0.17; // knee bend at the bottom of the stroke ~30 deg (bike-fit range 25-35)
+      const a = t * 2 * Math.PI, c = V(0.2, 0.285, 0), r = 0.17; // knee bend at the bottom of the stroke ~30 deg (bike-fit range 25-35)
       const pl = V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), 0), pr = V(c.x - r * Math.cos(a), c.y - r * Math.sin(a), 0);
       const [lh, lk] = legIK(hipL, pl.clone().add(V(0, 0.06, 0)), pitch);
       const [rh, rk] = legIK(hipR, pr.clone().add(V(0, 0.06, 0)), pitch);
@@ -59,8 +59,8 @@ export const ANIMS = {
       g.add(k.at(k.box(0.26, 0.05, 0.16, k.C.pad), -0.1, 0.8, 0));
       g.add(k.beam([-0.1, 0.72, 0], [-0.1, 0.8, 0], 0.04, k.C.metal));
       g.add(k.at(k.box(0.06, 0.06, 0.5, k.C.pad), 0.42, 1.0, 0));
-      const fw = k.disc(0.24, 0.06, k.C.frame2); fw.rotation.x = Math.PI / 2; fw.position.set(0.3, 0.31, -0.12); g.add(fw);
-      const crank = k.disc(0.05, 0.08, k.C.metal); crank.rotation.x = Math.PI / 2; crank.position.set(0.2, 0.31, 0); g.add(crank);
+      const fw = k.disc(0.24, 0.06, k.C.frame2); fw.rotation.x = Math.PI / 2; fw.position.set(0.3, 0.285, -0.12); g.add(fw);
+      const crank = k.disc(0.05, 0.08, k.C.metal); crank.rotation.x = Math.PI / 2; crank.position.set(0.2, 0.285, 0); g.add(crank);
       scene.add(g);
       const pedals = [k.box(0.1, 0.02, 0.08, k.C.pad), k.box(0.1, 0.02, 0.08, k.C.pad)];
       pedals.forEach((p) => scene.add(p));
@@ -227,7 +227,7 @@ export const ANIMS = {
   seated_row: {
     cam: 'side', cues: ['El', 'Knee'], active: ['back', 'upperarm'],
     // Feet stay on the footplate, knees slightly bent; only a small forward lean at the stretch.
-    A: { yaw: S, pos: [0, 0.5, 0], pitch: 10, neck: -10, lHip: [99, 6], lKnee: 15, lAnk: 8, lSh: [80, 6], lEl: 4 },
+    A: { yaw: S, pos: [0, 0.5, 0], pitch: 10, neck: -10, lHip: [99, 6], lKnee: 15, lAnk: 8, lSh: [80, 6], lEl: 10 },
     B: { yaw: S, pos: [0, 0.5, 0], pitch: -4, lHip: [85, 6], lKnee: 15, lAnk: 8, lSh: [-30, 14], lEl: 104 },
     build: (k, scene) => {
       const g = new THREE.Group();
@@ -314,7 +314,7 @@ export const ANIMS = {
     cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
     // Feet flat on the floor. Top: arms straight up over the lower chest. Bottom: forearms vertical,
     // dumbbells beside the chest, upper arms about 45-50 deg from the body (not flared to 90).
-    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [81, 1], lEl: 4 },
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [81, 1], lEl: 10 },
     B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [-5, 48, -6], lEl: 98 },
     build: (k, scene) => {
       const g = new THREE.Group();
@@ -409,7 +409,7 @@ export const ANIMS = {
   incline_db_press: {
     cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
     // Bench at ~30 deg. Top: arms straight over the upper chest. Bottom: dumbbells beside the chest, elbows ~45 deg from the body.
-    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [96, 1], lEl: 4 },
+    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [96, 1], lEl: 10 },
     B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
     build: (k, scene) => {
       const g = new THREE.Group();

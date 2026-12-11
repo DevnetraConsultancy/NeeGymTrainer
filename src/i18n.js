@@ -38,7 +38,7 @@ export const STR = {
   // exercise
   equipment: { en: 'Equipment', bn: 'যন্ত্র' }, muscles: { en: 'Muscles', bn: 'পেশী' }, movement: { en: 'Movement', bn: 'নড়াচড়া' }, setup: { en: 'Set up', bn: 'প্রস্তুতি' },
   feel: { en: 'Feel it here', bn: 'চাপ লাগবে এখানে' }, breathe: { en: 'Breathing', bn: 'শ্বাস' }, mistakes: { en: 'Common mistakes', bn: 'সাধারণ ভুল' }, safety: { en: 'Safety', bn: 'সাবধানতা' },
-  startWith: { en: 'Start with', bn: 'শুরু করুন' }, primary: { en: 'Main', bn: 'মূল' }, secondary: { en: 'Helping', bn: 'সহায়ক' }, drag: { en: 'Drag to rotate', bn: 'ঘোরাতে টানুন' }, loadMain: { en: 'Main load', bn: 'মূল চাপ' }, loadHelp: { en: 'Helping', bn: 'সহায়ক' },
+  startWith: { en: 'Start with', bn: 'শুরু করুন' }, primary: { en: 'Main', bn: 'মূল' }, secondary: { en: 'Helping', bn: 'সহায়ক' }, drag: { en: 'Drag to turn · pinch with 2 fingers to zoom · double-tap to reset', bn: 'টেনে ঘোরান · ২ আঙুলে জুম · দুবার ছুঁলে আগের মতো' }, loadMain: { en: 'Main load', bn: 'মূল চাপ' }, loadHelp: { en: 'Helping', bn: 'সহায়ক' },
   compound: { en: 'Compound', bn: 'কম্পাউন্ড' }, isolation: { en: 'Isolation', bn: 'আইসোলেশন' }, sets: { en: 'sets', bn: 'সেট' }, reps: { en: 'reps', bn: 'রেপ' }, rest: { en: 'Rest', bn: 'বিশ্রাম' },
   // workout
   set: { en: 'Set', bn: 'সেট' }, of: { en: 'of', bn: '/' }, kg: { en: 'kg', bn: 'কেজি' }, helpKg: { en: 'help kg', bn: 'সাহায্য কেজি' }, done: { en: "Next set", bn: "পরের সেট" },
@@ -262,3 +262,7 @@ const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 export const num = (n, lang) => (lang === 'bn' ? String(n).replace(/[0-9]/g, (d) => BN_DIGITS[d]) : String(n));
 export const tr = (lang) => (k) => (STR[k] ? STR[k][lang] ?? STR[k].en : k);
 export const pick = (obj, lang) => (obj ? obj[lang] ?? obj.en : '');
+
+// Exercise and machine names in English are shown in Title Case ("Pec Deck Fly"); DB rows may still be lower case
+const SMALLW = new Set(['and', 'or', 'of', 'the', 'a', 'to', 'in', 'on']);
+export const titleCase = (s) => (typeof s !== 'string' ? s : s.split(' ').map((w, i) => (i > 0 && SMALLW.has(w.toLowerCase()) ? w.toLowerCase() : w.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('-'))).join(' '));

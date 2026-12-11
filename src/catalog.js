@@ -4,20 +4,20 @@ const L = (en, bn) => ({ en, bn });
 
 export const MACHINES = [
   { id: 'treadmill', name: L('Treadmill', 'ট্রেডমিল'), photo: null },
-  { id: 'spin_bike', name: L('Spin bike', 'স্পিন বাইক'), photo: null },
-  { id: 'leg_press', name: L('45° leg press', '৪৫° লেগ প্রেস'), photo: null },
-  { id: 'leg_extension', name: L('Leg extension', 'লেগ এক্সটেনশন'), photo: null },
-  { id: 'leg_curl', name: L('Seated leg curl', 'সিটেড লেগ কার্ল'), photo: null },
-  { id: 'calf_raise', name: L('Standing calf raise', 'স্ট্যান্ডিং কাফ রেইজ'), photo: null },
-  { id: 'hack_squat', name: L('Hack squat', 'হ্যাক স্কোয়াট'), photo: null },
-  { id: 'dumbbells', name: L('Dumbbells and bench', 'ডাম্বেল ও বেঞ্চ'), photo: null },
-  { id: 'lat_pulldown', name: L('Lat pulldown / low row', 'ল্যাট পুলডাউন / লো রো'), photo: null },
-  { id: 'assisted_pullup', name: L('Assisted pull-up', 'অ্যাসিস্টেড পুল-আপ'), photo: null },
-  { id: 'tbar_row', name: L('Chest-supported T-bar row', 'চেস্ট-সাপোর্টেড টি-বার রো'), photo: null },
-  { id: 'pec_deck', name: L('Pec deck', 'পেক ডেক'), photo: null },
-  { id: 'shoulder_press', name: L('Shoulder press machine', 'শোল্ডার প্রেস মেশিন'), photo: null },
-  { id: 'cable_station', name: L('Cable station', 'কেবল স্টেশন'), photo: null },
-  { id: 'floor', name: L('Floor / mat', 'মেঝে / ম্যাট'), photo: null },
+  { id: 'spin_bike', name: L('Spin Bike', 'স্পিন বাইক'), photo: null },
+  { id: 'leg_press', name: L('45° Leg Press', '৪৫° লেগ প্রেস'), photo: null },
+  { id: 'leg_extension', name: L('Leg Extension', 'লেগ এক্সটেনশন'), photo: null },
+  { id: 'leg_curl', name: L('Seated Leg Curl', 'সিটেড লেগ কার্ল'), photo: null },
+  { id: 'calf_raise', name: L('Standing Calf Raise', 'স্ট্যান্ডিং কাফ রেইজ'), photo: null },
+  { id: 'hack_squat', name: L('Hack Squat', 'হ্যাক স্কোয়াট'), photo: null },
+  { id: 'dumbbells', name: L('Dumbbells and Bench', 'ডাম্বেল ও বেঞ্চ'), photo: null },
+  { id: 'lat_pulldown', name: L('Lat Pulldown / Low Row', 'ল্যাট পুলডাউন / লো রো'), photo: null },
+  { id: 'assisted_pullup', name: L('Assisted Pull-Up', 'অ্যাসিস্টেড পুল-আপ'), photo: null },
+  { id: 'tbar_row', name: L('Chest-Supported T-Bar Row', 'চেস্ট-সাপোর্টেড টি-বার রো'), photo: null },
+  { id: 'pec_deck', name: L('Pec Deck', 'পেক ডেক'), photo: null },
+  { id: 'shoulder_press', name: L('Shoulder Press Machine', 'শোল্ডার প্রেস মেশিন'), photo: null },
+  { id: 'cable_station', name: L('Cable Station', 'কেবল স্টেশন'), photo: null },
+  { id: 'floor', name: L('Floor / Mat', 'মেঝে / ম্যাট'), photo: null },
 ];
 
 // type: weight | assist (weight = help, less is harder) | time (seconds) | cardio (minutes)
@@ -25,7 +25,7 @@ export const MACHINES = [
 export const EXERCISES = [
   {
     id: 'treadmill_walk', machine: 'treadmill', group: 'cardio', type: 'cardio', level: 1, anim: 'treadmill_walk',
-    name: L('Treadmill walk', 'ট্রেডমিলে হাঁটা'), primary: ['quads', 'calves', 'glutes'], secondary: ['hamstrings'],
+    name: L('Treadmill Walk', 'ট্রেডমিলে হাঁটা'), primary: ['quads', 'calves', 'glutes'], secondary: ['hamstrings'],
     rx: { sets: 1, reps: [5, 10], rest: 30, inc: 0.5, start: L('Speed 4–5 km/h, incline 0–2%.', 'গতি ৪–৫ কিমি/ঘণ্টা, ঢাল ০–২%।') },
     setup: L(['Stand on the side rails. Clip the safety key to your clothes.', 'Start the belt at the slowest speed, then step on.'], ['পাশের রেলে দাঁড়ান। সেফটি ক্লিপ জামায় আটকান।', 'সবচেয়ে কম গতিতে বেল্ট চালু করে তারপর উঠুন।']),
     steps: L(['Walk tall, eyes forward.', 'Raise speed slowly until you breathe faster but can still talk.', 'Let your arms swing naturally.'], ['সোজা হয়ে হাঁটুন, চোখ সামনে।', 'ধীরে ধীরে গতি বাড়ান, যতক্ষণ না শ্বাস দ্রুত হয় কিন্তু কথা বলা যায়।', 'হাত স্বাভাবিকভাবে দুলতে দিন।']),
@@ -36,7 +36,7 @@ export const EXERCISES = [
   },
   {
     id: 'bike', machine: 'spin_bike', group: 'cardio', type: 'cardio', level: 1, anim: 'bike',
-    name: L('Spin bike', 'স্পিন বাইক'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
+    name: L('Spin Bike', 'স্পিন বাইক'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
     rx: { sets: 1, reps: [5, 10], rest: 30, inc: 0, start: L('Light resistance, steady pace.', 'হালকা রেজিস্ট্যান্স, সমান গতি।') },
     setup: L(['Seat height = your hip bone when standing beside the bike.', 'At the bottom of the pedal, the knee is only slightly bent.'], ['বাইকের পাশে দাঁড়ালে সিটের উচ্চতা হবে আপনার কোমরের হাড় বরাবর।', 'প্যাডেল সবচেয়ে নিচে থাকলে হাঁটু সামান্য বাঁকা থাকবে।']),
     steps: L(['Hold the handlebar lightly.', 'Pedal in smooth circles.', 'Keep the knees in line with your feet.'], ['হাতল হালকাভাবে ধরুন।', 'মসৃণভাবে গোল করে প্যাডেল করুন।', 'হাঁটু পায়ের পাতার সোজাসুজি রাখুন।']),
@@ -47,7 +47,7 @@ export const EXERCISES = [
   },
   {
     id: 'leg_press', machine: 'leg_press', group: 'legs', type: 'weight', level: 1, anim: 'leg_press', compound: true,
-    name: L('Leg press', 'লেগ প্রেস'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
+    name: L('Leg Press', 'লেগ প্রেস'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
     rx: { sets: 3, reps: [10, 15], rest: 90, inc: 5, start: L('Start with the empty sled.', 'প্রথমে খালি স্লেড দিয়ে শুরু করুন।') },
     setup: L(['Back and hips flat on the pad.', 'Feet in the middle of the platform, shoulder-width, toes slightly out.', 'Push the sled up a little and open the safety handles.'], ['পিঠ আর নিতম্ব প্যাডে লেগে থাকবে।', 'পা প্ল্যাটফর্মের মাঝখানে, কাঁধের সমান ফাঁক, আঙুল সামান্য বাইরে।', 'স্লেড একটু ঠেলে সেফটি হ্যান্ডেল খুলুন।']),
     steps: L(['Lower the sled slowly until knees reach about 90°.', 'Push through your heels to straighten the legs.', 'Stop just before the knees lock.', 'Close the safety handles after the last rep.'], ['ধীরে স্লেড নামান, হাঁটু প্রায় ৯০° পর্যন্ত।', 'গোড়ালি দিয়ে ঠেলে পা সোজা করুন।', 'হাঁটু পুরো লক হওয়ার ঠিক আগে থামুন।', 'শেষ রেপের পর সেফটি হ্যান্ডেল বন্ধ করুন।']),
@@ -58,7 +58,7 @@ export const EXERCISES = [
   },
   {
     id: 'leg_extension', machine: 'leg_extension', group: 'legs', type: 'weight', level: 1, anim: 'leg_extension',
-    name: L('Leg extension', 'লেগ এক্সটেনশন'), primary: ['quads'], secondary: [],
+    name: L('Leg Extension', 'লেগ এক্সটেনশন'), primary: ['quads'], secondary: [],
     rx: { sets: 2, reps: [12, 15], rest: 60, inc: 5, start: L('2–3 plates on the stack.', 'স্ট্যাকে ২–৩টি প্লেট।') },
     setup: L(['Back against the pad.', 'Knee joint in line with the machine’s pivot.', 'Shin pad just above the ankles.'], ['পিঠ প্যাডে লাগানো।', 'হাঁটুর জোড়া মেশিনের ঘোরার বিন্দুর সোজাসুজি।', 'শিন প্যাড গোড়ালির ঠিক উপরে।']),
     steps: L(['Hold the side handles.', 'Straighten your legs fully, hold 1 second.', 'Lower slowly in 2–3 seconds.'], ['পাশের হ্যান্ডেল ধরুন।', 'পা পুরো সোজা করে ১ সেকেন্ড ধরে রাখুন।', '২–৩ সেকেন্ডে ধীরে নামান।']),
@@ -71,7 +71,7 @@ export const EXERCISES = [
     // Seated leg curl (ACE exercise library): knee in line with the pivot, thigh pad snug above the knees,
     // curl from nearly straight (soft knee) to about 90° and lower slowly. Back of the thigh (hamstrings).
     id: 'leg_curl', machine: 'leg_curl', group: 'legs', type: 'weight', level: 1, anim: 'leg_curl',
-    name: L('Seated leg curl', 'সিটেড লেগ কার্ল'), primary: ['hamstrings'], secondary: ['calves'],
+    name: L('Seated Leg Curl', 'সিটেড লেগ কার্ল'), primary: ['hamstrings'], secondary: ['calves'],
     rx: { sets: 3, reps: [10, 15], rest: 60, inc: 5, start: L('2–3 plates on the stack.', 'স্ট্যাকে ২–৩টি প্লেট।') },
     setup: L(['Back against the pad, knee joint in line with the machine’s pivot.', 'Lower-leg pad just above the heels, at the back of the ankles.', 'Thigh pad down, snug just above the knees.'], ['পিঠ প্যাডে, হাঁটুর জোড়া মেশিনের ঘোরার বিন্দুর সোজাসুজি।', 'নিচের প্যাড গোড়ালির পেছনে, হিলের ঠিক উপরে।', 'উরুর প্যাড নামিয়ে হাঁটুর ঠিক উপরে আঁটসাঁট করুন।']),
     steps: L(['Hold the handles, start with legs nearly straight (knees soft).', 'Bend the knees and pull the pad down and back to about 90°.', 'Squeeze 1 second, then return slowly in 2–3 seconds.'], ['হ্যান্ডেল ধরুন, পা প্রায় সোজা রেখে শুরু করুন (হাঁটু লক নয়)।', 'হাঁটু ভাঁজ করে প্যাড নিচে-পেছনে টানুন, প্রায় ৯০° পর্যন্ত।', '১ সেকেন্ড চেপে রাখুন, তারপর ২–৩ সেকেন্ডে ধীরে ফেরান।']),
@@ -82,7 +82,7 @@ export const EXERCISES = [
   },
   {
     id: 'calf_raise', machine: 'calf_raise', group: 'legs', type: 'weight', level: 1, anim: 'calf_raise',
-    name: L('Standing calf raise', 'স্ট্যান্ডিং কাফ রেইজ'), primary: ['calves'], secondary: [],
+    name: L('Standing Calf Raise', 'স্ট্যান্ডিং কাফ রেইজ'), primary: ['calves'], secondary: [],
     rx: { sets: 3, reps: [12, 20], rest: 60, inc: 5, start: L('5–10 kg.', '৫–১০ কেজি।') },
     setup: L(['Shoulders under the pads, knees soft.', 'Balls of the feet on the step edge, heels hanging.'], ['কাঁধ প্যাডের নিচে, হাঁটু সামান্য নরম।', 'পায়ের সামনের অংশ স্টেপের কিনারায়, গোড়ালি ঝুলবে।']),
     steps: L(['Stand up to lift the weight.', 'Lower the heels until the calves stretch.', 'Rise onto your toes as high as you can. Hold 1 second.'], ['সোজা হয়ে দাঁড়িয়ে ওজন তুলুন।', 'গোড়ালি নামান যতক্ষণ না পায়ের ডিমে টান লাগে।', 'যত উঁচু পারেন আঙুলে ভর দিয়ে উঠুন, ১ সেকেন্ড থামুন।']),
@@ -93,7 +93,7 @@ export const EXERCISES = [
   },
   {
     id: 'goblet_squat', machine: 'dumbbells', group: 'legs', type: 'weight', level: 1, anim: 'goblet_squat', compound: true,
-    name: L('Goblet squat', 'গবলেট স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'abs'],
+    name: L('Goblet Squat', 'গবলেট স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'abs'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 2.5, start: L('One 5–8 kg dumbbell.', 'একটি ৫–৮ কেজির ডাম্বেল।') },
     setup: L(['Hold one dumbbell upright at your chest with both hands.', 'Feet shoulder-width, toes slightly out.'], ['একটি ডাম্বেল দুই হাতে বুকের সামনে খাড়া করে ধরুন।', 'পা কাঁধের সমান ফাঁক, আঙুল সামান্য বাইরে।']),
     steps: L(['Sit down between your heels, chest up.', 'Go as low as you can with heels on the floor.', 'Stand up by pushing the floor away.'], ['বুক উঁচু রেখে গোড়ালির মাঝখানে বসুন।', 'গোড়ালি মেঝেতে রেখে যতটা পারেন নিচে যান।', 'মেঝে ঠেলে উঠে দাঁড়ান।']),
@@ -104,7 +104,7 @@ export const EXERCISES = [
   },
   {
     id: 'hack_squat', machine: 'hack_squat', group: 'legs', type: 'weight', level: 2, anim: 'hack_squat', compound: true,
-    name: L('Hack squat', 'হ্যাক স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings'],
+    name: L('Hack Squat', 'হ্যাক স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings'],
     rx: { sets: 3, reps: [8, 12], rest: 120, inc: 5, start: L('Empty machine first.', 'প্রথমে খালি মেশিন।') },
     setup: L(['Back flat on the pad, shoulders under the pads.', 'Feet shoulder-width in the middle of the platform.', 'Release the safety lever.'], ['পিঠ প্যাডে, কাঁধ প্যাডের নিচে।', 'পা প্ল্যাটফর্মের মাঝখানে, কাঁধের সমান ফাঁক।', 'সেফটি লিভার খুলুন।']),
     steps: L(['Bend the knees and lower slowly to about 90°.', 'Drive up through the whole foot.', 'Stop before the knees lock.'], ['হাঁটু বাঁকিয়ে ধীরে প্রায় ৯০° পর্যন্ত নামুন।', 'পুরো পায়ের পাতা দিয়ে ঠেলে উঠুন।', 'হাঁটু লক হওয়ার আগে থামুন।']),
@@ -115,7 +115,7 @@ export const EXERCISES = [
   },
   {
     id: 'db_rdl', machine: 'dumbbells', group: 'legs', type: 'weight', level: 2, anim: 'db_rdl', compound: true,
-    name: L('Dumbbell Romanian deadlift', 'ডাম্বেল রোমানিয়ান ডেডলিফট'), primary: ['hamstrings', 'glutes'], secondary: ['lower_back'],
+    name: L('Dumbbell Romanian Deadlift', 'ডাম্বেল রোমানিয়ান ডেডলিফট'), primary: ['hamstrings', 'glutes'], secondary: ['lower_back'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 2.5, start: L('Two 5–8 kg dumbbells.', 'দুটি ৫–৮ কেজির ডাম্বেল।') },
     setup: L(['Stand tall, a dumbbell in each hand in front of the thighs.', 'Knees slightly bent and stay that way.'], ['সোজা দাঁড়ান, প্রতি হাতে একটি ডাম্বেল উরুর সামনে।', 'হাঁটু সামান্য বাঁকা থাকবে, পুরো সময়।']),
     steps: L(['Push your hips back, sliding the weights down the legs.', 'Stop when you feel a stretch behind the thighs.', 'Squeeze the glutes to stand up.'], ['নিতম্ব পেছনে ঠেলুন, ওজন পায়ের সাথে লাগিয়ে নামান।', 'উরুর পেছনে টান লাগলে থামুন।', 'নিতম্ব শক্ত করে উঠে দাঁড়ান।']),
@@ -126,7 +126,7 @@ export const EXERCISES = [
   },
   {
     id: 'lat_pulldown', machine: 'lat_pulldown', group: 'back', type: 'weight', level: 1, anim: 'lat_pulldown', compound: true,
-    name: L('Lat pulldown', 'ল্যাট পুলডাউন'), primary: ['lats'], secondary: ['biceps', 'rear_delts'],
+    name: L('Lat Pulldown', 'ল্যাট পুলডাউন'), primary: ['lats'], secondary: ['biceps', 'rear_delts'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 5, start: L('15–20 kg.', '১৫–২০ কেজি।') },
     setup: L(['Thigh pads hold your legs down firmly.', 'Grip the long bar a little wider than the shoulders.'], ['থাই প্যাড পা শক্ত করে চেপে রাখবে।', 'লম্বা বার কাঁধের চেয়ে একটু চওড়া করে ধরুন।']),
     steps: L(['Lean back slightly, chest up.', 'Pull the bar to the upper chest, elbows down.', 'Squeeze the shoulder blades together.', 'Let the bar rise slowly until arms are straight.'], ['সামান্য পেছনে হেলুন, বুক উঁচু।', 'কনুই নিচে নামিয়ে বার বুকের উপরের অংশে টানুন।', 'কাঁধের হাড় দুটো একসাথে চাপুন।', 'হাত সোজা না হওয়া পর্যন্ত বার ধীরে উঠতে দিন।']),
@@ -137,7 +137,7 @@ export const EXERCISES = [
   },
   {
     id: 'seated_row', machine: 'lat_pulldown', group: 'back', type: 'weight', level: 1, anim: 'seated_row', compound: true,
-    name: L('Seated cable row', 'সিটেড কেবল রো'), primary: ['lats', 'traps'], secondary: ['biceps', 'rear_delts'],
+    name: L('Seated Cable Row', 'সিটেড কেবল রো'), primary: ['lats', 'traps'], secondary: ['biceps', 'rear_delts'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 5, start: L('15–20 kg.', '১৫–২০ কেজি।') },
     setup: L(['Clip the V-handle to the low cable.', 'Feet on the footrest, knees slightly bent.', 'Sit tall.'], ['লো কেবলে V-হ্যান্ডেল লাগান।', 'পা ফুটরেস্টে, হাঁটু সামান্য বাঁকা।', 'সোজা হয়ে বসুন।']),
     steps: L(['Pull the handle to your belly button.', 'Elbows stay close to the body.', 'Squeeze the shoulder blades for 1 second.', 'Return slowly without rounding the back.'], ['হ্যান্ডেল নাভির দিকে টানুন।', 'কনুই শরীরের কাছে রাখুন।', 'কাঁধের হাড় ১ সেকেন্ড চেপে ধরুন।', 'পিঠ বাঁকা না করে ধীরে ফেরান।']),
@@ -148,7 +148,7 @@ export const EXERCISES = [
   },
   {
     id: 'assisted_pullup', machine: 'assisted_pullup', group: 'back', type: 'assist', level: 1, anim: 'assisted_pullup', compound: true,
-    name: L('Assisted pull-up', 'অ্যাসিস্টেড পুল-আপ'), primary: ['lats'], secondary: ['biceps', 'traps'],
+    name: L('Assisted Pull-Up', 'অ্যাসিস্টেড পুল-আপ'), primary: ['lats'], secondary: ['biceps', 'traps'],
     rx: { sets: 3, reps: [6, 10], rest: 90, inc: 5, start: L('More weight = more help. Start with 40–50 kg of help.', 'বেশি ওজন = বেশি সাহায্য। ৪০–৫০ কেজি সাহায্য দিয়ে শুরু করুন।') },
     setup: L(['Set the help weight on the stack.', 'Step up, hold the top handles, kneel on the pad.'], ['স্ট্যাকে সাহায্যের ওজন সেট করুন।', 'উঠে উপরের হ্যান্ডেল ধরুন, প্যাডে হাঁটু রাখুন।']),
     steps: L(['Start with arms straight.', 'Pull your chest up toward the handles.', 'Lower slowly until arms are straight.'], ['হাত সোজা রেখে শুরু করুন।', 'বুক হ্যান্ডেলের দিকে টেনে তুলুন।', 'হাত সোজা না হওয়া পর্যন্ত ধীরে নামুন।']),
@@ -159,7 +159,7 @@ export const EXERCISES = [
   },
   {
     id: 'db_row', machine: 'dumbbells', group: 'back', type: 'weight', level: 1, anim: 'db_row', compound: true,
-    name: L('One-arm dumbbell row', 'এক হাতে ডাম্বেল রো'), primary: ['lats'], secondary: ['biceps', 'rear_delts'],
+    name: L('One-Arm Dumbbell Row', 'এক হাতে ডাম্বেল রো'), primary: ['lats'], secondary: ['biceps', 'rear_delts'],
     rx: { sets: 3, reps: [10, 12], rest: 60, inc: 2.5, start: L('One 6–10 kg dumbbell.', 'একটি ৬–১০ কেজির ডাম্বেল।') },
     setup: L(['One knee and the same-side hand on a flat bench.', 'Other foot on the floor, back flat like a table.'], ['এক হাঁটু আর একই পাশের হাত ফ্ল্যাট বেঞ্চে।', 'অন্য পা মেঝেতে, পিঠ টেবিলের মতো সোজা।']),
     steps: L(['Let the dumbbell hang straight down.', 'Pull it to your hip, elbow close to the body.', 'Lower slowly. Do all reps, then switch sides.'], ['ডাম্বেল সোজা নিচে ঝুলতে দিন।', 'কনুই শরীরের কাছে রেখে কোমরের দিকে টানুন।', 'ধীরে নামান। সব রেপ শেষ করে পাশ বদলান।']),
@@ -170,7 +170,7 @@ export const EXERCISES = [
   },
   {
     id: 'tbar_row', machine: 'tbar_row', group: 'back', type: 'weight', level: 2, anim: 'tbar_row', compound: true,
-    name: L('Chest-supported T-bar row', 'চেস্ট-সাপোর্টেড টি-বার রো'), primary: ['lats', 'traps'], secondary: ['biceps', 'rear_delts'],
+    name: L('Chest-Supported T-Bar Row', 'চেস্ট-সাপোর্টেড টি-বার রো'), primary: ['lats', 'traps'], secondary: ['biceps', 'rear_delts'],
     rx: { sets: 3, reps: [8, 12], rest: 90, inc: 5, start: L('Empty bar first.', 'প্রথমে খালি বার।') },
     setup: L(['Chest on the pad, feet on the foot plates.', 'Grab the handles with arms straight.'], ['বুক প্যাডে, পা ফুট প্লেটে।', 'হাত সোজা রেখে হ্যান্ডেল ধরুন।']),
     steps: L(['Pull the handles toward your lower chest.', 'Squeeze the shoulder blades.', 'Lower slowly.'], ['হ্যান্ডেল বুকের নিচের দিকে টানুন।', 'কাঁধের হাড় চাপুন।', 'ধীরে নামান।']),
@@ -181,7 +181,7 @@ export const EXERCISES = [
   },
   {
     id: 'pec_fly', machine: 'pec_deck', group: 'chest', type: 'weight', level: 1, anim: 'pec_fly',
-    name: L('Pec deck fly', 'পেক ডেক ফ্লাই'), primary: ['chest'], secondary: ['front_delts'],
+    name: L('Pec Deck Fly', 'পেক ডেক ফ্লাই'), primary: ['chest'], secondary: ['front_delts'],
     rx: { sets: 3, reps: [10, 15], rest: 60, inc: 5, start: L('Lightest 2–3 plates.', 'সবচেয়ে হালকা ২–৩টি প্লেট।') },
     setup: L(['Seat height so the handles are at chest level.', 'Back flat on the pad, feet flat on the floor.'], ['সিটের উচ্চতা এমন যাতে হ্যান্ডেল বুক বরাবর থাকে।', 'পিঠ প্যাডে, পা মেঝেতে।']),
     steps: L(['Hold the handles, elbows slightly bent.', 'Bring the hands together in front of the chest. Squeeze 1 second.', 'Open slowly until the hands line up with the chest.'], ['কনুই সামান্য বাঁকা রেখে হ্যান্ডেল ধরুন।', 'হাত বুকের সামনে একসাথে আনুন। ১ সেকেন্ড চাপুন।', 'ধীরে খুলুন, হাত বুক বরাবর আসা পর্যন্ত।']),
@@ -192,7 +192,7 @@ export const EXERCISES = [
   },
   {
     id: 'db_bench_press', machine: 'dumbbells', group: 'chest', type: 'weight', level: 1, anim: 'db_bench_press', compound: true,
-    name: L('Dumbbell bench press', 'ডাম্বেল বেঞ্চ প্রেস'), primary: ['chest'], secondary: ['front_delts', 'triceps'],
+    name: L('Dumbbell Bench Press', 'ডাম্বেল বেঞ্চ প্রেস'), primary: ['chest'], secondary: ['front_delts', 'triceps'],
     rx: { sets: 3, reps: [8, 12], rest: 90, inc: 2.5, start: L('Two 5–8 kg dumbbells.', 'দুটি ৫–৮ কেজির ডাম্বেল।') },
     setup: L(['Sit on the bench, dumbbells on your thighs.', 'Lie back, bringing them to your chest.', 'Feet flat on the floor.'], ['বেঞ্চে বসুন, ডাম্বেল উরুর উপর।', 'শুয়ে পড়ার সময় ডাম্বেল বুকের কাছে আনুন।', 'পা মেঝেতে সমান।']),
     steps: L(['Press the dumbbells up over the chest.', 'Lower slowly until elbows are a little below the bench.', 'Elbows at about 45° from the body.'], ['ডাম্বেল বুকের উপরে ঠেলে তুলুন।', 'কনুই বেঞ্চের একটু নিচে না যাওয়া পর্যন্ত ধীরে নামান।', 'কনুই শরীর থেকে প্রায় ৪৫° কোণে।']),
@@ -203,7 +203,7 @@ export const EXERCISES = [
   },
   {
     id: 'shoulder_press', machine: 'shoulder_press', group: 'shoulders', type: 'weight', level: 1, anim: 'shoulder_press', compound: true,
-    name: L('Machine shoulder press', 'মেশিন শোল্ডার প্রেস'), primary: ['front_delts', 'side_delts'], secondary: ['triceps'],
+    name: L('Machine Shoulder Press', 'মেশিন শোল্ডার প্রেস'), primary: ['front_delts', 'side_delts'], secondary: ['triceps'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 2.5, start: L('Empty machine, no plates.', 'খালি মেশিন, প্লেট ছাড়া।') },
     setup: L(['Seat so the handles start at shoulder level.', 'Back flat against the pad.'], ['সিট এমনভাবে যাতে হ্যান্ডেল কাঁধ বরাবর থাকে।', 'পিঠ প্যাডে সমান।']),
     steps: L(['Press the handles straight up.', 'Stop before the elbows lock.', 'Lower to shoulder level in 2 seconds.'], ['হ্যান্ডেল সোজা উপরে ঠেলুন।', 'কনুই লক হওয়ার আগে থামুন।', '২ সেকেন্ডে কাঁধ বরাবর নামান।']),
@@ -214,7 +214,7 @@ export const EXERCISES = [
   },
   {
     id: 'lateral_raise', machine: 'dumbbells', group: 'shoulders', type: 'weight', level: 1, anim: 'lateral_raise',
-    name: L('Dumbbell lateral raise', 'ডাম্বেল ল্যাটারাল রেইজ'), primary: ['side_delts'], secondary: ['traps'],
+    name: L('Dumbbell Lateral Raise', 'ডাম্বেল ল্যাটারাল রেইজ'), primary: ['side_delts'], secondary: ['traps'],
     rx: { sets: 3, reps: [12, 15], rest: 60, inc: 1, start: L('Two 2–4 kg dumbbells.', 'দুটি ২–৪ কেজির ডাম্বেল।') },
     setup: L(['Stand tall, a light dumbbell in each hand at your sides.', 'Elbows slightly bent.'], ['সোজা দাঁড়ান, দুই হাতে হালকা ডাম্বেল পাশে।', 'কনুই সামান্য বাঁকা।']),
     steps: L(['Raise the arms out to the sides up to shoulder height.', 'Pause 1 second.', 'Lower slowly.'], ['হাত পাশ দিয়ে কাঁধ বরাবর তুলুন।', '১ সেকেন্ড থামুন।', 'ধীরে নামান।']),
@@ -225,7 +225,7 @@ export const EXERCISES = [
   },
   {
     id: 'rear_delt_fly', machine: 'pec_deck', group: 'shoulders', type: 'weight', level: 1, anim: 'rear_delt_fly',
-    name: L('Reverse pec deck', 'রিভার্স পেক ডেক'), primary: ['rear_delts'], secondary: ['traps'],
+    name: L('Reverse Pec Deck', 'রিভার্স পেক ডেক'), primary: ['rear_delts'], secondary: ['traps'],
     rx: { sets: 3, reps: [12, 15], rest: 60, inc: 5, start: L('Lightest 2–3 plates.', 'সবচেয়ে হালকা ২–৩টি প্লেট।') },
     setup: L(['Sit facing the machine, chest on the pad.', 'Handles at shoulder height, arms straight forward.'], ['মেশিনের দিকে মুখ করে বসুন, বুক প্যাডে।', 'হ্যান্ডেল কাঁধ বরাবর, হাত সোজা সামনে।']),
     steps: L(['Open the arms out to the sides.', 'Squeeze the back of the shoulders 1 second.', 'Return slowly.'], ['হাত দুই পাশে খুলুন।', 'কাঁধের পেছনে ১ সেকেন্ড চাপুন।', 'ধীরে ফেরান।']),
@@ -236,7 +236,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable_curl', machine: 'cable_station', group: 'arms', type: 'weight', level: 1, anim: 'cable_curl',
-    name: L('Cable biceps curl', 'কেবল বাইসেপস কার্ল'), primary: ['biceps'], secondary: ['forearms'],
+    name: L('Cable Biceps Curl', 'কেবল বাইসেপস কার্ল'), primary: ['biceps'], secondary: ['forearms'],
     rx: { sets: 2, reps: [12, 15], rest: 60, inc: 2.5, start: L('1st–2nd plate.', '১ম–২য় প্লেট।') },
     setup: L(['Move the pulley to the lowest position. Clip on a short bar.', 'Stand tall, elbows at your sides.'], ['পুলি সবচেয়ে নিচে নামান। ছোট বার লাগান।', 'সোজা দাঁড়ান, কনুই শরীরের পাশে।']),
     steps: L(['Curl the bar up to your chest.', 'Squeeze 1 second.', 'Lower slowly until the arms are straight.'], ['বার বুকের দিকে ভাঁজ করে তুলুন।', '১ সেকেন্ড চাপুন।', 'হাত সোজা না হওয়া পর্যন্ত ধীরে নামান।']),
@@ -247,7 +247,7 @@ export const EXERCISES = [
   },
   {
     id: 'rope_pushdown', machine: 'cable_station', group: 'arms', type: 'weight', level: 1, anim: 'rope_pushdown',
-    name: L('Rope triceps pushdown', 'রোপ ট্রাইসেপস পুশডাউন'), primary: ['triceps'], secondary: [],
+    name: L('Rope Triceps Pushdown', 'রোপ ট্রাইসেপস পুশডাউন'), primary: ['triceps'], secondary: [],
     rx: { sets: 2, reps: [12, 15], rest: 60, inc: 2.5, start: L('1st–2nd plate.', '১ম–২য় প্লেট।') },
     setup: L(['Move the pulley to the highest position. Clip on the rope.', 'Lean forward a little, elbows at your sides.'], ['পুলি সবচেয়ে উপরে তুলুন। রোপ লাগান।', 'সামান্য সামনে ঝুঁকুন, কনুই শরীরের পাশে।']),
     steps: L(['Push the rope down until the arms are straight.', 'Spread the rope ends apart at the bottom.', 'Let it rise slowly to forearms level.'], ['হাত সোজা না হওয়া পর্যন্ত রোপ নিচে ঠেলুন।', 'নিচে রোপের দুই মাথা দুই দিকে ছড়ান।', 'হাতের নিচের অংশ সমান হওয়া পর্যন্ত ধীরে উঠতে দিন।']),
@@ -258,7 +258,7 @@ export const EXERCISES = [
   },
   {
     id: 'plank', machine: 'floor', group: 'core', type: 'time', level: 1, anim: 'plank',
-    name: L('Forearm plank', 'ফোরআর্ম প্ল্যাঙ্ক'), primary: ['abs'], secondary: ['obliques', 'front_delts', 'glutes'],
+    name: L('Forearm Plank', 'ফোরআর্ম প্ল্যাঙ্ক'), primary: ['abs'], secondary: ['obliques', 'front_delts', 'glutes'],
     rx: { sets: 2, reps: [20, 60], rest: 45, inc: 5, start: L('Hold 20 seconds.', '২০ সেকেন্ড ধরে রাখুন।') },
     setup: L(['Forearms on the mat, elbows under the shoulders.', 'Toes on the floor, feet hip-width.'], ['ম্যাটে হাতের নিচের অংশ, কনুই কাঁধের নিচে।', 'পায়ের আঙুল মেঝেতে, পা কোমরের সমান ফাঁক।']),
     steps: L(['Lift the body into a straight line from head to heels.', 'Tighten the stomach and glutes.', 'Hold, then lower the knees to rest.'], ['মাথা থেকে গোড়ালি এক সরল রেখায় শরীর তুলুন।', 'পেট আর নিতম্ব শক্ত করুন।', 'ধরে রাখুন, তারপর হাঁটু নামিয়ে বিশ্রাম নিন।']),
@@ -270,7 +270,7 @@ export const EXERCISES = [
   // ---- Added for On Focus days (Chest, Arms, Core) and the arm warm-up. Technique from ACE exercise library / NSCA.
   {
     id: 'arm_warmup', machine: 'floor', group: 'warmup', type: 'time', level: 1, anim: 'arm_warmup',
-    name: L('Arm & shoulder warm-up', 'হাত ও কাঁধের ওয়ার্ম-আপ'), primary: ['front_delts', 'side_delts'], secondary: ['rear_delts', 'chest', 'traps'],
+    name: L('Arm & Shoulder Warm-Up', 'হাত ও কাঁধের ওয়ার্ম-আপ'), primary: ['front_delts', 'side_delts'], secondary: ['rear_delts', 'chest', 'traps'],
     rx: { sets: 1, reps: [60, 90], rest: 15, inc: 0, start: L('60 seconds, no weight.', '৬০ সেকেন্ড, ওজন ছাড়া।') },
     setup: L(['Stand tall, feet hip-width.', 'Arms out to the sides.'], ['সোজা দাঁড়ান, পা কোমরের সমান ফাঁক।', 'দুই হাত দুই পাশে ছড়িয়ে দিন।']),
     steps: L(['20 s: small arm circles forward, then bigger.', '20 s: circles backward.', '20 s: hug yourself, then open the arms wide.'], ['২০ সেকেন্ড: ছোট থেকে বড় করে হাত সামনে ঘোরান।', '২০ সেকেন্ড: পেছনে ঘোরান।', '২০ সেকেন্ড: নিজেকে জড়িয়ে ধরুন, তারপর হাত চওড়া করে খুলুন।']),
@@ -281,7 +281,7 @@ export const EXERCISES = [
   },
   {
     id: 'incline_db_press', machine: 'dumbbells', group: 'chest', type: 'weight', level: 1, anim: 'incline_db_press', compound: true,
-    name: L('Incline dumbbell press', 'ইনক্লাইন ডাম্বেল প্রেস'), primary: ['chest', 'front_delts'], secondary: ['triceps'],
+    name: L('Incline Dumbbell Press', 'ইনক্লাইন ডাম্বেল প্রেস'), primary: ['chest', 'front_delts'], secondary: ['triceps'],
     rx: { sets: 3, reps: [8, 12], rest: 90, inc: 2.5, start: L('Two 5–8 kg dumbbells.', 'দুটি ৫–৮ কেজির ডাম্বেল।') },
     setup: L(['Set the bench back to 30°.', 'Sit back, dumbbells on your thighs, then lie back.'], ['বেঞ্চের পিঠ ৩০° করুন।', 'ডাম্বেল উরুতে রেখে বসুন, তারপর হেলান দিন।']),
     steps: L(['Start with the arms straight over the upper chest.', 'Lower slowly to the sides of the chest.', 'Press up and slightly in.'], ['বুকের উপরের অংশের উপরে হাত সোজা রেখে শুরু করুন।', 'ধীরে বুকের দুই পাশে নামান।', 'উপরে আর সামান্য ভেতরে ঠেলুন।']),
@@ -292,7 +292,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable_fly', machine: 'cable_station', group: 'chest', type: 'weight', level: 1, anim: 'cable_fly',
-    name: L('Cable chest fly', 'কেবল চেস্ট ফ্লাই'), primary: ['chest'], secondary: ['front_delts'],
+    name: L('Cable Chest Fly', 'কেবল চেস্ট ফ্লাই'), primary: ['chest'], secondary: ['front_delts'],
     rx: { sets: 2, reps: [12, 15], rest: 60, inc: 2.5, start: L('1st–2nd plate each side.', 'প্রতি পাশে ১ম–২য় প্লেট।') },
     setup: L(['Both pulleys at shoulder height. Hold one handle in each hand.', 'Step forward, one foot in front.'], ['দুই পুলি কাঁধের উচ্চতায়। দুই হাতে দুটো হ্যান্ডেল।', 'এক পা সামনে রেখে এগিয়ে দাঁড়ান।']),
     steps: L(['Arms open wide, elbows slightly bent.', 'Bring the hands together in front of the chest.', 'Open slowly until you feel a chest stretch.'], ['হাত চওড়া করে খোলা, কনুই সামান্য বাঁকা।', 'বুকের সামনে দুই হাত মেলান।', 'বুকে টান লাগা পর্যন্ত ধীরে খুলুন।']),
@@ -303,7 +303,7 @@ export const EXERCISES = [
   },
   {
     id: 'hammer_curl', machine: 'dumbbells', group: 'arms', type: 'weight', level: 1, anim: 'hammer_curl',
-    name: L('Hammer curl', 'হ্যামার কার্ল'), primary: ['biceps', 'forearms'], secondary: [],
+    name: L('Hammer Curl', 'হ্যামার কার্ল'), primary: ['biceps', 'forearms'], secondary: [],
     rx: { sets: 2, reps: [10, 15], rest: 60, inc: 1, start: L('Two 4–6 kg dumbbells.', 'দুটি ৪–৬ কেজির ডাম্বেল।') },
     setup: L(['Stand tall, a dumbbell in each hand.', 'Palms face each other.'], ['সোজা দাঁড়ান, প্রতি হাতে একটি ডাম্বেল।', 'হাতের তালু একে অপরের দিকে।']),
     steps: L(['Curl both up, thumbs on top.', 'Squeeze 1 second.', 'Lower slowly until the arms are straight.'], ['বুড়ো আঙুল উপরে রেখে দুটোই তুলুন।', '১ সেকেন্ড চেপে ধরুন।', 'হাত সোজা না হওয়া পর্যন্ত ধীরে নামান।']),
@@ -314,7 +314,7 @@ export const EXERCISES = [
   },
   {
     id: 'overhead_triceps', machine: 'cable_station', group: 'arms', type: 'weight', level: 1, anim: 'overhead_triceps',
-    name: L('Overhead cable triceps', 'ওভারহেড কেবল ট্রাইসেপস'), primary: ['triceps'], secondary: [],
+    name: L('Overhead Cable Triceps', 'ওভারহেড কেবল ট্রাইসেপস'), primary: ['triceps'], secondary: [],
     rx: { sets: 2, reps: [12, 15], rest: 60, inc: 2.5, start: L('1st–2nd plate.', '১ম–২য় প্লেট।') },
     setup: L(['Rope on the low pulley.', 'Turn away from the machine, rope behind your head, one foot forward.'], ['নিচের পুলিতে রোপ লাগান।', 'মেশিনের উল্টো দিকে ঘুরুন, রোপ মাথার পেছনে, এক পা সামনে।']),
     steps: L(['Elbows point up, close to the head.', 'Straighten the arms overhead.', 'Lower slowly behind the head.'], ['কনুই উপরে, মাথার কাছে।', 'মাথার উপরে হাত সোজা করুন।', 'ধীরে মাথার পেছনে নামান।']),
@@ -325,7 +325,7 @@ export const EXERCISES = [
   },
   {
     id: 'dead_bug', machine: 'floor', group: 'core', type: 'time', level: 1, anim: 'dead_bug',
-    name: L('Dead bug', 'ডেড বাগ'), primary: ['abs'], secondary: ['obliques'],
+    name: L('Dead Bug', 'ডেড বাগ'), primary: ['abs'], secondary: ['obliques'],
     rx: { sets: 2, reps: [30, 60], rest: 30, inc: 5, start: L('30 seconds, slow.', '৩০ সেকেন্ড, ধীরে।') },
     setup: L(['Lie on your back.', 'Arms straight up, hips and knees bent to 90°.'], ['চিত হয়ে শুয়ে পড়ুন।', 'হাত সোজা উপরে, কোমর আর হাঁটু ৯০°।']),
     steps: L(['Press the lower back into the floor.', 'Slowly lower one arm back and the opposite leg out.', 'Return and switch sides.'], ['কোমরের নিচের অংশ মেঝেতে চেপে রাখুন।', 'ধীরে এক হাত পেছনে আর উল্টো পা সামনে নামান।', 'ফিরে এসে পাশ বদলান।']),
@@ -336,7 +336,7 @@ export const EXERCISES = [
   },
   {
     id: 'side_plank', machine: 'floor', group: 'core', type: 'time', level: 1, anim: 'side_plank',
-    name: L('Side plank', 'সাইড প্ল্যাঙ্ক'), primary: ['obliques'], secondary: ['abs', 'glutes', 'side_delts'],
+    name: L('Side Plank', 'সাইড প্ল্যাঙ্ক'), primary: ['obliques'], secondary: ['abs', 'glutes', 'side_delts'],
     rx: { sets: 2, reps: [15, 45], rest: 30, inc: 5, start: L('15 seconds each side.', 'প্রতি পাশে ১৫ সেকেন্ড।') },
     setup: L(['Lie on one side, hand or elbow under the shoulder.', 'Legs straight, feet stacked. Easier: knees bent.'], ['এক পাশ ফিরে শুয়ে পড়ুন, হাত বা কনুই কাঁধের নিচে।', 'পা সোজা, এক পা আরেক পায়ের উপর। সহজ: হাঁটু ভাঁজ।']),
     steps: L(['Lift the hips into a straight line.', 'Hold, then switch sides.'], ['কোমর তুলে শরীর এক সরল রেখায় আনুন।', 'ধরে রাখুন, তারপর পাশ বদলান।']),
@@ -347,7 +347,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable_crunch', machine: 'cable_station', group: 'core', type: 'weight', level: 2, anim: 'cable_crunch',
-    name: L('Kneeling cable crunch', 'নিলিং কেবল ক্রাঞ্চ'), primary: ['abs'], secondary: ['obliques'],
+    name: L('Kneeling Cable Crunch', 'নিলিং কেবল ক্রাঞ্চ'), primary: ['abs'], secondary: ['obliques'],
     rx: { sets: 2, reps: [12, 15], rest: 45, inc: 2.5, start: L('2nd–3rd plate.', '২য়–৩য় প্লেট।') },
     setup: L(['Rope on the high pulley.', 'Kneel facing the machine, rope beside your head.'], ['উপরের পুলিতে রোপ লাগান।', 'মেশিনের দিকে মুখ করে হাঁটু গেড়ে বসুন, রোপ মাথার পাশে।']),
     steps: L(['Hips stay still.', 'Curl the chest down toward the knees.', 'Rise slowly.'], ['কোমর স্থির থাকবে।', 'বুক হাঁটুর দিকে গুটিয়ে নামান।', 'ধীরে উঠুন।']),
@@ -358,7 +358,7 @@ export const EXERCISES = [
   },
   {
     id: 'pallof_press', machine: 'cable_station', group: 'core', type: 'weight', level: 1, anim: 'pallof_press',
-    name: L('Pallof press', 'প্যালফ প্রেস'), primary: ['obliques', 'abs'], secondary: [],
+    name: L('Pallof Press', 'প্যালফ প্রেস'), primary: ['obliques', 'abs'], secondary: [],
     rx: { sets: 2, reps: [10, 12], rest: 30, inc: 2.5, start: L('1st plate. Each side.', '১ম প্লেট। প্রতি পাশে।') },
     setup: L(['Handle on a pulley at chest height.', 'Stand side-on, hands at the chest, feet shoulder-width.'], ['বুকের উচ্চতায় পুলিতে হ্যান্ডেল।', 'মেশিনের দিকে পাশ ফিরে দাঁড়ান, হাত বুকে, পা কাঁধের সমান।']),
     steps: L(['Press the hands straight out.', 'Do not let the cable turn you. Hold 2 seconds.', 'Bring back to the chest. Then switch sides.'], ['হাত সোজা সামনে ঠেলুন।', 'কেবল যেন আপনাকে ঘোরাতে না পারে। ২ সেকেন্ড ধরে রাখুন।', 'বুকে ফেরান। তারপর পাশ বদলান।']),
