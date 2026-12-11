@@ -27,13 +27,13 @@ function ERow({ id, idx, flash, onRemove }) {
 }
 
 export default function Custom() {
-  const { t, lang, cat, exById, routines, customLists, saveList, go, route } = useApp();
+  const { t, lang, cat, exById, routines, customLists, saveList, deleteList, go, route } = useApp();
   const lid = route[1] && customLists.some((l) => l.id === route[1]) ? route[1] : null;
   const [ids, setIds] = useState(() => (lid ? routines[lid] || [] : []).filter((id) => exById[id]));
   const [name, setName] = useState(() => (lid ? customLists.find((l) => l.id === lid)?.name : '') || '');
   const [adding, setAdding] = useState(!lid); const [grp, setGrp] = useState('all');
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null); const [flash, setFlash] = useState({});
-  const nameRef = useRef(null);
+  const nameRef = useRef(null); const [askDel, setAskDel] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const groups = ['all', ...Object.keys(GROUPS)];
   const pool = cat.exercises.filter((e) => !ids.includes(e.id) && (grp === 'all' || e.group === grp));
@@ -68,6 +68,12 @@ export default function Custom() {
       {ids.length > 0 && <div className="sticky-actions">
         <button className="btn btn-primary btn-lg" style={{ width: '100%' }} disabled={busy} onClick={save}><Icon n="check" s={18} />{t('save')}</button>
       </div>}
+      {lid && <button className="del-list" onClick={() => setAskDel(true)}><Icon n="trash" s={16} />{t('delList')}</button>}
+      <Sheet open={askDel} onClose={() => setAskDel(false)}>
+        <h3>{t('delQ').replace('{x}', name || t('myWorkout'))}</h3>
+        <p className="muted small">{t('delSub')}</p>
+        <div className="del-row"><button className="btn btn-ghost" onClick={() => setAskDel(false)}>{t('cancel')}</button><button className="btn btn-danger" onClick={async () => { setAskDel(false); await deleteList(lid); go('home'); }}><Icon n="trash" s={16} />{t('delYes')}</button></div>
+      </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)}>
         <h3>{t('addEx')}</h3>
         <div className="chips scroll">{groups.map((g) => <button key={g} className={'chip sm' + (grp === g ? ' on' : '')} onClick={() => setGrp(g)}>{g === 'all' ? t('all') : pick(GROUPS[g], lang)}</button>)}</div>

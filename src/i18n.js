@@ -154,6 +154,7 @@ export const STR = {
   levelUpSub: { en: "12 weeks of steady training. Intermediate adds a set and Upper / Lower at 4+ days.", bn: "১২ সপ্তাহ নিয়মিত করেছেন। \"কিছুটা\" লেভেলে সেট বাড়ে, ৪+ দিনে উপর / নিচ ভাগ।" },
   levelUpBtn: { en: "Move up", bn: "লেভেল বাড়ান" },
   fwT: { en: "Using dumbbells safely", bn: "ডাম্বেল ব্যবহারের নিয়ম" }, fwSrc: { en: "Source: NSCA free-weight technique", bn: "সূত্র: NSCA ফ্রি-ওয়েট কৌশল" },
+  delList: { en: "Delete workout", bn: "ওয়ার্কআউট মুছুন" },
   newList: { en: "New list", bn: "নতুন লিস্ট" }, ownSub: { en: "Make your own lists. Tap one to start.", bn: "নিজের লিস্ট বানান। ছুঁলে শুরু।" },
   delQ: { en: "Delete “{x}”?", bn: "“{x}” মুছে ফেলবেন?" }, delSub: { en: "Your past workouts stay in Progress.", bn: "আগের ওয়ার্কআউটের হিসাব থেকে যাবে।" }, delYes: { en: "Delete", bn: "মুছুন" },
   editNote: { en: "Drag ⋮ to change the order. A new exercise goes to its standard place.", bn: "ক্রম বদলাতে ⋮ ধরে টানুন। নতুন এক্সারসাইজ নিজের স্ট্যান্ডার্ড জায়গায় বসে।" },
