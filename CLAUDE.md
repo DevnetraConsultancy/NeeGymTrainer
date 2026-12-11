@@ -65,6 +65,8 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 
 ## Database changes
 SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
+`db/2026-12-11-avatars.sql` (profile photos, `avatars` table) was applied on 2026-12-11.
+**After any new table or column, refresh the Data API schema cache** (Neon Console → Data API → Refresh schema cache, or MCP `update_data_api`). Without it the app gets "table not found" and saves fail.
 
 ## Local dev
 ```bash
