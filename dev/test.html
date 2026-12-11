@@ -2,8 +2,8 @@
 <div id="stage" style="width:360px;height:360px;position:absolute;left:-9999px"></div>
 <div id="out" style="display:grid;grid-template-columns:repeat(6,240px);gap:4px"></div>
 <script type="module">
-import { createViewer } from './src/three/viewer.js';
-import { ANIMS } from './src/three/anims.js';
+import { createViewer } from '../src/three/viewer.js';
+import { ANIMS } from '../src/three/anims.js';
 const q = new URLSearchParams(location.search); const theme = q.get('theme')||'dark';
 const ids = (q.get('ids')||Object.keys(ANIMS).join(',')).split(',');
 const stage = document.getElementById('stage'), out = document.getElementById('out');
