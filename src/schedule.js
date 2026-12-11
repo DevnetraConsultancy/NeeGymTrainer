@@ -12,13 +12,17 @@ const LETTERS = ['A', 'B', 'C'];
 // Focus (split) week: the day types in order for each days/week choice. 4-6 days hit each area twice a week.
 export const FOCUS_WEEK = { 2: ['UP', 'LO'], 3: ['PU', 'PL', 'LG'], 4: ['UP', 'LO', 'UP', 'LO'], 5: ['PU', 'PL', 'LG', 'UP', 'LO'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'] };
 
-// Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets.
-// Full body at 5-6 days a week trains the same muscles almost daily, so sets stay at 2 to keep weekly volume reasonable.
+// Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets (at 3 days a week).
+// Full body at 4-6 days a week trains the same muscles more often, so sets per session are scaled by 3/days
+// (rounded, .5 down, at least 1). The weekly total per muscle then stays close to the 3-day plan, about 8-12 hard
+// sets a week in weeks 3-4 (ACSM 2026 position stand: ~10 sets per muscle per week for growth; ACSM 2009: beginners
+// 2-3 days a week). Equal weekly volume gives similar results at 3 or 6 days (Saric 2019; Schoenfeld 2019 meta-analysis).
 // Focus plans train each area only ~2x a week, so they keep full sets in weeks 3-4.
 export function setsFor(ex, week, days, style = 'full') {
   if (ex.type === 'cardio') return 1;
-  if ((style !== 'focus' && days >= 5) || week <= 2) return Math.min(2, ex.rx.sets);
-  return ex.rx.sets;
+  const base = week <= 2 ? Math.min(2, ex.rx.sets) : ex.rx.sets;
+  if (style === 'focus' || days <= 3) return base;
+  return Math.max(1, Math.ceil((base * 3) / days - 0.5));
 }
 
 // Days mode (prefs.dayMode): 'rec' / 'n' = fixed weekdays from WEEKDAYS; 'custom' = the weekdays the user picked (2-6 of them);
@@ -56,9 +60,11 @@ export function buildMonth(profile, finished = [], now = new Date(), style = 'fu
     next = { date: readyAt, key: ymd(readyAt), week: todaySlot?.week || 1, train: true, plan: style === 'focus' ? fw[n % fw.length] : LETTERS[n % 3], done: false, today: false, past: false };
   }
   if (!next) {
-    // Nothing left in this 4-week cycle: the next workout is the first training day of the next cycle (plan A)
+    // Nothing left in this 4-week cycle: the next workout is the first training day of the next cycle
     const d = new Date(start); d.setDate(start.getDate() + 28 + wd[0]);
-    next = { date: d, key: ymd(d), week: 1, train: true, plan: LETTERS[0], done: false, today: false, past: false, nextCycle: true };
+    next = { date: d, key: ymd(d), week: 1, train: true, plan: style === 'focus' ? fw[0] : LETTERS[0], done: false, today: false, past: false, nextCycle: true };
   }
-  return { days, flex, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
+  // Flex full body can't run more than every 2nd day, so sets are worked out as for 3 days a week
+  const setsDays = flex && style !== 'focus' ? Math.min(days, 3) : days;
+  return { days, setsDays, flex, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
 }

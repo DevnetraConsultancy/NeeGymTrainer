@@ -102,7 +102,7 @@ export function AppProvider({ children }) {
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
   const style = prefs.planStyle === 'focus' ? 'focus' : 'full';
   const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
-  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.days, style), [month, style]);
+  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.setsDays, style), [month, style]);
   const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || (style === 'focus' ? 'PU' : 'A');
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 

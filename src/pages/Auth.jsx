@@ -61,7 +61,7 @@ export function DaysPicker({ value, onChange }) {
       </button>
       <span className="lbl">{t('orPick')}</span>
       <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={v.mode === 'n' && v.days === d ? 'on' : ''} onClick={() => onChange({ mode: 'n', days: d, customDays: v.customDays })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-      {v.mode === 'n' && <p className="tiny muted">{t('daysNote' + (v.days >= 5 ? 'Hi' : ''))}</p>}
+      {v.mode === 'n' && <p className="tiny muted">{t('daysNote' + (v.days >= 4 ? 'Hi' : ''))}</p>}
       <div className={'dcard' + (v.mode === 'custom' ? ' on' : '')} onClick={() => v.mode !== 'custom' && onChange({ mode: 'custom', days: Math.max(2, cd.length), customDays: cd })} role="button">
         <b>{t('customDays')}</b>
         <div className="wdays">{t('days').map((d, i) => <button key={i} className={v.mode === 'custom' && cd.includes(i) ? 'on' : ''} onClick={(e) => { e.stopPropagation(); toggleDay(i); }}>{d}</button>)}</div>

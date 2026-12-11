@@ -41,7 +41,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | `src/pages/Custom.jsx` | User's own workout, saved as routine `CUSTOM` (+ `prefs.customName`); store adds it as plan `CUSTOM`. Order checked by `order.js` |
 | `src/theme.js` | App color presets (4 solid + 4 gradient, no custom picker) → CSS vars `--accent`, `--accent2`, `--grad`. Themes: AMOLED black (`dark`) and White (`light`) |
 | Prefs (profiles.prefs) | `accent`, `workMode` manual/timed, `setSec` 30/45/60/90, `restMode`, `warmup` (arm warm-up before A/B/C), `dayMode` rec/n/custom/flex, `customDays` (0 = Mon), `customName`, `planStyle` |
-| `src/schedule.js` | Days/week → weekdays (or `customDays`; `flex` = no fixed days, next workout 48 h after the last full-body one), 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; 5–6 days/week capped at 2 sets) |
+| `src/schedule.js` | Days/week → weekdays (or `customDays`; `flex` = no fixed days, next workout 48 h after the last full-body one), 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; full body at 4–6 days: sets × 3/days, .5 down, min 1, so weekly sets per muscle stay ~8–12, ACSM 2026) |
 | `src/progress.js` | Double progression: all sets at top of rep range → add `rx.inc`; all at minimum → +1 rep; failed twice → −10%; assist machines go the other way; plank +5 s; cardio +1 min. BMI + category (WHO; note for South Asians from 23) |
 | `src/store.jsx` | Data + offline-safe writes: per-user queue `ng_queue_<userId>` in localStorage, run in order, retried on load and on `online`. Session ids are made on the phone (uuid). Finisher sets use `set_no` ≥ 100 (`FINISHER_SET`) so they don't count as warm-up history. |
 | `src/order.js` | Exercise-order safety rules (ACSM: warm-up first; compound before isolation that tires the same muscles; core after heavy compounds). Used by Plan drag-drop (red pulse + vibrate + snap back, or green) and the workout "Machine busy" swap sheet |
@@ -49,7 +49,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | `src/machines.jsx` | Uniform flat vector drawings of the 14 machines (theme-aware via CSS vars) |
 
 ## Database changes
-SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` is written but **not applied yet**.
+SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
 
 ## Local dev
 ```bash
