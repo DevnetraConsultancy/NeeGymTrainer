@@ -200,8 +200,18 @@ export function AppProvider({ children }) {
   }, [user, send]);
 
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); go('home'); }, [go]);
+  // Delete account: send any offline sets first, then the DB function removes the login only;
+  // profile and workout data stay in the DB (owner's choice, db/2026-12-11-delete-account.sql). Throws if it fails.
+  const deleteAccount = useCallback(async () => {
+    await flush();
+    if (qKey && LS.get(qKey, []).length) throw new Error('offline');
+    const { error } = await db.rpc('delete_my_account');
+    if (error) throw error;
+    if (qKey) localStorage.removeItem(qKey);
+    await signOut();
+  }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll, loadError, style };
+    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
