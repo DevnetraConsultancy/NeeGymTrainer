@@ -3,7 +3,7 @@ import { useApp } from '../store.jsx';
 import { Icon, Seg, Toggle, Stepper, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
-import { BmiGauge, Onboarding, DaysPicker, daysOk } from './Auth.jsx';
+import { BmiGauge, Onboarding, DaysPicker, daysOk, LevelPick } from './Auth.jsx';
 import { ACCENTS, accentFor } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
 import { ProfilePhoto } from '../photo.jsx';
@@ -125,8 +125,11 @@ export function Settings() {
         {prefs.workMode === 'timed' && <div className="srow"><span className="srow-l">{t('setTime')}</span><Seg options={[30, 45, 60, 90].map((x) => [x, num(x, lang) + (lang === 'bn' ? ' সে' : ' s')])} value={prefs.setSec || 45} onChange={(v) => setPrefs({ setSec: Number(v) })} /></div>}
       </section>
       <section className="card">
+        <LevelPick value={prefs.level || 'beg'} onChange={(v) => setPrefs({ level: v })} age={profile?.age} head />
+      </section>
+      <section className="card">
         <h3>{t('daysQ')}</h3>
-        <DaysPicker value={dv} onChange={changeDays} />
+        <DaysPicker value={dv} onChange={changeDays} level={prefs.level || 'beg'} youth={Number(profile?.age) > 0 && Number(profile.age) < 18} />
       </section>
       <section className="card">
         <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>

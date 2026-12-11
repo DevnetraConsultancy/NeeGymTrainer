@@ -47,6 +47,17 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | Weeks 1–2 of the first cycle: level-2 moves swapped for easier ones (`EASY_SWAP`), saved orders keep the real ids | `src/store.jsx` |
 | On Focus session capped at 10 hard sets for its area; Custom warns if legs/push/pull is missing | store `setsOf(ex, pid)`, `Balance` in Plan.jsx |
 
+## Adaptive Today's plan (`src/coach.js`) — only the Home "Today's plan" is history-based; On Focus / Custom stay user-picked
+| Input | Effect |
+|---|---|
+| Level `prefs.level` beg/int/adv (setup step 3 + Settings, skip = beg) | split `splitFor`: beg/youth = full body always (4–6 days: cardio days between); int 4+ = Upper/Lower; adv 4 = UL, 5–6 = PPL. `adjustEx`: beg compounds ≥10 reps and 2 sets in cycle 1; adv compounds +1 set (max 4), 6–12 reps, 120 s |
+| Age < 18 | full body, ≥10 reps, ≤2–3 sets, machines (`YOUTH_SWAP`), supervision note (AAP 2020, NSCA 2009) |
+| BMI ≥ 30 | easy swaps whole first cycle, cardio goal 250 min (ACSM 2009 obesity) |
+| Gaps (`comebackOf`, `recommend`) | <8 days nothing; 8–20 days −10%; 21+ days ~55% and −1 set for the return week; ramp back +15%/session to the old weight (Bosquet 2013) |
+| Feel per set (`set_logs.feel`, `db/2026-12-11-feel.sql`, applied) | pain → stop + swap/skip, next time −20%; hard → no increase; easy at top → increase now |
+| Level-up | beginner with 24+ workouts in 12 weeks gets a "Move up" card |
+Demo knobs: `?demo&age=15&w=110&level=adv&gap=30&days=5`. Unit tests: every level × age × BMI × days × gap (see PR).
+
 ## Design rules (keep the whole app uniform)
 The owner checks on **mobile only** (360–430px). Every page must follow the same system:
 | Thing | Rule |

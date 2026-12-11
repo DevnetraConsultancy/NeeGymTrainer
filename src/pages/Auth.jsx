@@ -1,3 +1,4 @@
+import { splitFor, fewDaysNote, LEVELS } from '../coach.js';
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
@@ -51,8 +52,10 @@ export function BmiGauge({ bmi }) {
 // Days per week: Recommended (3 full-body days: every muscle 2-3x a week, ACSM 2026 / WHO 2020),
 // a quick 2-6 pick, the user's own weekdays, or Flexible (no fixed days; 48 h rest per muscle).
 // value = { mode: 'rec'|'n'|'custom'|'flex', days, customDays: [0..6] (0 = Monday) }
-export function DaysPicker({ value, onChange }) {
+export function DaysPicker({ value, onChange, level = 'beg', youth = false }) {
   const { t, lang } = useApp(); const v = value;
+  const lc = { level: youth && level === 'adv' ? 'int' : level, youth }; const sp = splitFor(lc, v.days);
+  const note = v.days <= 3 ? 'daysNote' : sp === 'full' ? 'daysNoteBeg' : sp === 'ul' ? (v.days === 4 ? 'daysNote4' : 'daysNoteUL') : 'daysNote56';
   const cd = v.customDays || [0, 2, 4];
   const toggleDay = (i) => { const n = cd.includes(i) ? cd.filter((x) => x !== i) : [...cd, i].sort((a, b) => a - b); if (n.length > 6) return; onChange({ mode: 'custom', days: Math.max(2, n.length), customDays: n }); };
   return (
@@ -63,7 +66,8 @@ export function DaysPicker({ value, onChange }) {
       </button>
       <span className="lbl">{t('orPick')}</span>
       <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={v.mode === 'n' && v.days === d ? 'on' : ''} onClick={() => onChange({ mode: 'n', days: d, customDays: v.customDays })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
-      {v.mode === 'n' && <p className={'tiny ' + (v.days >= 5 ? 'warn-text' : 'muted')}>{t('daysNote' + (v.days >= 5 ? '56' : v.days === 4 ? '4' : ''))}</p>}
+      {v.mode === 'n' && <p className={'tiny ' + (note === 'daysNote56' ? 'warn-text' : 'muted')}>{t(note)}</p>}
+      {fewDaysNote(lc, v.days) && <p className="tiny warn-text">{t('advFewDays')}</p>}
       <div className={'dcard' + (v.mode === 'custom' ? ' on' : '')} onClick={() => v.mode !== 'custom' && onChange({ mode: 'custom', days: Math.max(2, cd.length), customDays: cd })} role="button">
         <b>{t('customDays')}</b>
         <div className="wdays">{t('days').map((d, i) => <button key={i} className={v.mode === 'custom' && cd.includes(i) ? 'on' : ''} onClick={(e) => { e.stopPropagation(); toggleDay(i); }}>{d}</button>)}</div>
@@ -72,6 +76,20 @@ export function DaysPicker({ value, onChange }) {
       <button className={'dcard' + (v.mode === 'flex' ? ' on' : '')} onClick={() => onChange({ mode: 'flex', days: v.days || 3, customDays: v.customDays })}>
         <b>{t('flex')}</b><small>{t('flexSub')}</small>
       </button>
+    </div>
+  );
+}
+// Gym experience (ACSM 2009 training status): New (< 6 months) / Some (6 months - 2 years) / A lot (> 2 years).
+// Optional: left on New when the user is not sure. Under 18 shows the youth note (AAP 2020 / NSCA 2009).
+export function LevelPick({ value, onChange, age, head }) {
+  const { t } = useApp();
+  return (
+    <div className="lvl-pick">
+      {head ? <h3>{t('levelQ')}</h3> : <label className="lbl">{t('levelQ')}</label>}
+      <Seg options={LEVELS.map((l) => [l, t('lvl_' + l)])} value={value} onChange={onChange} />
+      <p className="tiny muted" style={{ marginTop: 8 }}>{t('lvlSub_' + value)}</p>
+      {value === 'beg' && <p className="tiny muted">{t('lvlSkip')}</p>}
+      {Number(age) < 18 && <p className="tiny warn-text">{t('youthNote')}</p>}
     </div>
   );
 }
@@ -84,7 +102,7 @@ export function Onboarding({ edit = false, onDone }) {
   const p0 = profile || {};
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ name: p0.name || user?.name || '', sex: p0.sex || 'male', age: p0.age || 25, height_cm: Number(p0.height_cm) || 168, weight_kg: Number(p0.weight_kg) || 65, goal: p0.goal || 'fit', rest_sec: p0.rest_sec || 90, days_per_week: p0.days_per_week || null });
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [lvl, setLvl] = useState(prefs.level || 'beg');
   const [dv, setDv] = useState({ mode: prefs.dayMode || (!p0.days_per_week || p0.days_per_week === 3 ? 'rec' : 'n'), days: p0.days_per_week || 3, customDays: prefs.customDays });
   const bmi = useMemo(() => bmiOf(f.height_cm, f.weight_kg), [f]);
   const hu = prefs.heightUnit || 'cm';
@@ -92,7 +110,7 @@ export function Onboarding({ edit = false, onDone }) {
     setBusy(true);
     try {
       const restart = !p0.days_per_week || p0.days_per_week !== dv.days || (prefs.dayMode || 'n') !== dv.mode;
-      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, setupSkipped: false });
+      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, level: lvl, setupSkipped: false });
       await saveProfile({ ...f, days_per_week: dv.days, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
     } catch { alert(t('error')); }
     setBusy(false);
@@ -129,6 +147,7 @@ export function Onboarding({ edit = false, onDone }) {
       <BmiGauge bmi={bmi} />
     </div>,
     <div key="2" className="ob-step">
+      <LevelPick value={lvl} onChange={setLvl} age={f.age} />
       <label className="lbl">{t('goal')}</label>
       <div className="goal-grid">
         {[['fat', 'flame', 'g_fat'], ['muscle', 'dumbbell', 'g_muscle'], ['fit', 'bolt', 'g_fit']].map(([g, ic, l]) => (
@@ -136,7 +155,7 @@ export function Onboarding({ edit = false, onDone }) {
         ))}
       </div>
       <label className="lbl">{t('daysQ')}</label>
-      <DaysPicker value={dv} onChange={(x) => { setDv(x); setF({ ...f, days_per_week: x.days }); }} />
+      <DaysPicker value={dv} onChange={(x) => { setDv(x); setF({ ...f, days_per_week: x.days }); }} level={lvl} youth={f.age < 18} />
       <label className="lbl">{t('restPick')}</label>
       <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode} onChange={(v) => setPrefs({ restMode: v })} />
       {prefs.restMode === 'mine' && <div style={{ marginTop: 12 }}><Stepper value={Math.max(60, f.rest_sec)} onChange={(v) => setF({ ...f, rest_sec: v })} step={15} min={60} max={300} unit={t('sec')} big /></div>}

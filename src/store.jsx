@@ -3,7 +3,8 @@ import { db } from './neon.js';
 import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
-import { buildMonth, setsFor, styleFor, hasAdjacent, FOCUS_WEEK, ymd } from './schedule.js';
+import { buildMonth, setsFor, hasAdjacent, ymd } from './schedule.js';
+import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP } from './coach.js';
 import { conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
@@ -102,7 +103,10 @@ export function AppProvider({ children }) {
   }, [user]);
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  const exById0 = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, e])), [cat]);
+  const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
+  // Who the plan is for (level from setup/Settings, age, BMI): sets, reps and rest of every exercise follow it (coach.js)
+  const ctx = useMemo(() => profileCtx(profile, prefs, bmi), [profile, prefs, bmi]);
+  const exById0 = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, adjustEx(e, ctx)])), [cat, ctx]);
   // The user's own workout (Custom tile) is saved as the routine 'CUSTOM' and shown as one more plan
   const catX = useMemo(() => {
     const ids = (routines.CUSTOM || []).filter((id) => exById0[id]);
@@ -112,14 +116,22 @@ export function AppProvider({ children }) {
   const exById = exById0;
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
-  // Days a week decide the split (styleFor): the user only picks days.
+  // Level + days a week decide the split (splitFor): the user only picks days.
   const customOk = prefs.dayMode === 'custom' && Array.isArray(prefs.customDays) && prefs.customDays.length >= 2 && !(prefs.customDays.length <= 3 && hasAdjacent(prefs.customDays));
   const daysN = customOk ? prefs.customDays.length : profile?.days_per_week || 3;
-  const style = styleFor(daysN);
+  const split = splitFor(ctx, daysN); const style = styleOf(split);
   const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
-  const setsOf0 = useCallback((ex) => setsFor(ex, month.week, month.setsDays, style), [month, style]);
-  const easyWeeks = month.cycle === 1 && month.week <= 2;
-  const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
+  // Back after a break: one set less in the return week after 3+ weeks off (coach.js comebackOf)
+  const comeback = useMemo(() => comebackOf(finished.map((s) => new Date(s.finished_at).getTime())), [finished]);
+  // Full body never runs on 2 days in a row, so at 4-6 days it still happens ~3 times a week: sets as for 3 days
+  const setsOf0 = useCallback((ex) => {
+    let n = setsFor(ex, month.week, split === 'full' ? Math.min(3, month.setsDays) : month.setsDays, style);
+    if (ex.type === 'cardio') return n;
+    if (learnCap(ctx, month.cycle)) n = Math.min(n, 2);
+    if (comeback?.setsLess) n = Math.max(1, n - 1);
+    return n;
+  }, [month, style, split, ctx, comeback]);
+  const easyWeeks = easyOn(ctx, month.cycle, month.week);
 
   const planOrder0 = useCallback((pid) => {
     const plan = catX.plans.find((p) => p.id === pid); if (!plan) return [];
@@ -129,9 +141,10 @@ export function AppProvider({ children }) {
   // easy[pid] = { swappedInId: originalId } for the plans that get easier moves this week
   const easyMap = useCallback((pid, ids) => {
     const map = {}; if (!easyWeeks || pid === 'CUSTOM') return map;
-    ids.forEach((id) => { const alt = (EASY_SWAP[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
+    const SW = ctx.youth ? { ...EASY_SWAP, ...YOUTH_SWAP } : EASY_SWAP;
+    ids.forEach((id) => { const alt = (SW[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
     return map;
-  }, [easyWeeks, exById]);
+  }, [easyWeeks, exById, ctx]);
   const planOrder = useCallback((pid) => {
     const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return ids;
     const back = Object.fromEntries(Object.entries(map).map(([a, o]) => [o, a]));
@@ -184,7 +197,7 @@ export function AppProvider({ children }) {
   // continues from the last workout really finished (not from the calendar), and a session whose main muscles
   // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
   // session is blocked, today is a recovery day: light cardio only. The calendar's coming days follow the same order.
-  const rotation = useMemo(() => (style === 'full' ? ['A', 'B', 'C'] : FOCUS_WEEK[Math.min(6, Math.max(4, daysN))]), [style, daysN]);
+  const rotation = useMemo(() => rotationFor(split, daysN), [split, daysN]);
   const guide = useMemo(() => {
     const todayKey = ymd(new Date());
     const fin = [...finished].sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
@@ -203,19 +216,28 @@ export function AppProvider({ children }) {
   // Calendar labels: done days show what was done; today and later training days continue the guided rotation
   const monthX = useMemo(() => {
     const byDay = new Map(finished.map((s) => [ymd(new Date(s.finished_at)), s.plan_key]));
-    let k = guide.from;
-    const slots = month.slots.map((s) => {
+    let k = guide.from; let prev = null;
+    // Full body at 4-6 days: a training day right after a full-body day is a light cardio day (48 h per muscle)
+    const lbl = (s) => {
       if (!s.train) return s;
       if (s.done && byDay.has(s.key)) return { ...s, plan: byDay.get(s.key) };
       if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : s;
       if (s.past) return s;
+      if (split === 'full' && ['A', 'B', 'C'].includes(prev?.plan) && prev?.train) return { ...s, plan: 'F_CA' };
       const plan = rotation[k % rotation.length]; k++; return { ...s, plan };
-    });
+    };
+    const slots = month.slots.map((s) => (prev = lbl(s)));
     const todaySlot = slots.find((x) => x.today);
-    const nx = slots.find((x) => x.train && !x.past && !x.done && !x.today);
+    const nx = slots.find((x) => x.train && !x.past && !x.done && !x.today && x.plan !== 'F_CA');
     const next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
     return { ...month, slots, todaySlot, next };
-  }, [month, finished, guide, rotation]);
+  }, [month, finished, guide, rotation, split]);
+  // Level-up hint: a beginner who trained ~2+ times a week for 12 weeks (ACSM 2009: novice -> intermediate)
+  const levelUp = useMemo(() => {
+    if (ctx.level !== 'beg' || ctx.youth) return false;
+    const t = finished.map((s) => new Date(s.finished_at).getTime()); const from = Date.now() - 84 * 86400000;
+    return t.length > 0 && Math.min(...t) <= from && t.filter((x) => x >= from).length >= 24;
+  }, [ctx, finished]);
 
   // Cardio minutes this week (Monday to today); WHO 2020: 150-300 min of moderate cardio a week
   const cardioWeek = useMemo(() => {
@@ -321,6 +343,6 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, month: monthX, guide, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

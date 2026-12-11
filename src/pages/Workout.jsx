@@ -23,6 +23,7 @@ export default function Workout({ pid }) {
   const [sid, setSid] = useState(null); const sidRef = useRef(null); const lockRef = useRef(false);
   const [done, setDone] = useState([]); // {exercise_id, weight, reps}
   const [quit, setQuit] = useState(false);
+  const [feel, setFeel] = useState(null); const [painOpen, setPainOpen] = useState(false); // post-set check: easy | ok | hard | pain
   const t0 = useRef(Date.now());
   const item = items[i]; const ex = item && exById[item.id];
   const rec = useMemo(() => {
@@ -107,7 +108,8 @@ export default function Workout({ pid }) {
     unlockAudio();
     let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); }
     const repsDone = value ?? reps;
-    const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed ? 0 : w, reps: repsDone, target_reps: isTimed ? reps : rec.reps };
+    const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed ? 0 : w, reps: repsDone, target_reps: isTimed ? reps : rec.reps, ...(feel && !isTimed ? { feel } : {}) };
+    setFeel(null);
     logSet(row);
     setDone((d) => [...d, row]); warned.current = new Set(); setRun(null); setTt({ end: 0, paused: null });
     const lastSet = setNo >= totalSets; const lastEx = i >= items.length - 1;
@@ -120,6 +122,19 @@ export default function Workout({ pid }) {
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   completeRef.current = completeSet;
+  // Pain: save the set as painful, drop this exercise for today, and offer a safe swap (or just go on)
+  const painStop = (swap) => {
+    let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); }
+    const row = { session_id: session, exercise_id: ex.id, set_no: setNo, weight_kg: w, reps, target_reps: rec.reps, feel: 'pain' };
+    logSet(row); setDone((d) => [...d, row]); setFeel(null); setPainOpen(false); buzz(60);
+    const n = items.filter((_, k) => k !== i); if (!n.length || i >= n.length) { finishAll(session); return; }
+    setItems(n); setSetNo(1); setPhase('work'); setRun(null); warned.current = new Set();
+    if (swap) setTimeout(() => setBusyOpen(true), 50);
+  };
+  const feelBox = !isTimed && !item.finisher && (
+    <div className="feel"><span className="tiny muted">{t('feelQ')}</span>
+      <div className="chips">{['easy', 'ok', 'hard', 'pain'].map((f) => <button key={f} className={(f === 'pain' ? 'pain ' : '') + (feel === f ? 'on' : '')} onClick={() => { setFeel(f); if (f === 'pain') { setAsk(false); setPainOpen(true); } }}>{t('f_' + f)}</button>)}</div>
+    </div>);
   const finishAll = async (session) => { const s = session || sidRef.current; if (s) await finishSession(s, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'ওয়ার্কআউট শেষ। খুব ভালো।'); };
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);
@@ -193,6 +208,7 @@ export default function Workout({ pid }) {
             {!run && <Stepper value={reps} onChange={setReps} step={ex.type === 'cardio' ? 1 : 5} min={ex.type === 'cardio' ? 1 : 10} max={ex.type === 'cardio' ? 60 : 180} unit={ex.type === 'cardio' ? t('min') : t('sec')} />}
           </div>
         )}
+        {!timedMode && feelBox}
       </div>
       <div className="wk-actions">
         <button className="btn btn-ghost" onClick={() => (setNo === 1 && swapOptions.length ? setBusyOpen(true) : skipEx())}><Icon n="skip" s={16} />{setNo === 1 && swapOptions.length ? t('busy') : t('skipEx')}</button>
@@ -234,7 +250,13 @@ export default function Workout({ pid }) {
       <Sheet open={ask} onClose={() => {}}>
         <h3>{t('howMany')}</h3><p className="muted small">{t('howManySub')}</p>
         <div style={{ margin: '14px 0' }}><Stepper value={reps} onChange={setReps} min={0} max={50} unit={t('reps')} big /></div>
+        {feelBox}
         <button className="btn btn-primary btn-lg" onClick={() => { setAsk(false); completeSet(reps); }}><Icon n="check" s={18} />{t('saveSet')}</button>
+      </Sheet>
+      <Sheet open={painOpen} onClose={() => { setPainOpen(false); setFeel(null); }}>
+        <h3>{t('painT')}</h3><p className="muted small">{t('painSub')}</p>
+        <div className="row-gap"><button className="btn btn-ghost" onClick={() => painStop(false)}>{t('painSkip')}</button>
+          <button className="btn btn-primary" onClick={() => painStop(true)}>{t('painSwap')}</button></div>
       </Sheet>
       <Sheet open={quit} onClose={() => setQuit(false)}>
         <h3>{t('quit')}</h3><p className="muted small">{t('quitSub')}</p>
