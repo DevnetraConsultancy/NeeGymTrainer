@@ -611,3 +611,19 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .feel .chips button { min-height: 40px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); color: inherit; font: inherit; font-size: 13px; }
 .feel .chips button.on { background: var(--grad); color: #fff; border-color: transparent; }
 .feel .chips button.pain.on { background: #d33; }
+/* Home: the 3 section headings look the same and are the biggest text inside their tiles */
+.home-h { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: #fff; margin: 0; }
+.hero-tile .home-h { margin-bottom: 4px; }
+.hero-tile h2 { font-size: 17px; font-weight: 700; }
+/* On Focus: the 3D picture fills the whole tile, text sits on a soft dark fade at the bottom */
+.sec-tile .ftile.fphoto { padding: 0; min-height: 0; aspect-ratio: 1 / 1.08; overflow: hidden; justify-content: flex-end; background: #111; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
+.ftile.fphoto .ft-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.ftile.fphoto:active .ft-bg { transform: scale(1.04); }
+.ftile.fphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .45) 34%, rgba(0, 0, 0, 0) 60%); pointer-events: none; }
+.ftile .ft-txt { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; padding: 0 10px 9px; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.sec-tile .ftile.fphoto small { color: rgba(255, 255, 255, .88); }
+.ftile .fdot { z-index: 2; }
+.own-sec .custom-tile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; min-height: 64px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .62); color: #fff; text-align: left; }
+.own-sec .custom-tile .plus { background: rgba(255, 255, 255, .16); color: #fff; }
+.own-sec .custom-tile b { color: #fff; } .own-sec .custom-tile small { color: rgba(255, 255, 255, .78); }
+.own-sec .custom-tile .ct-go { background: #fff; color: var(--accent); }
