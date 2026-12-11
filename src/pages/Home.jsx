@@ -25,8 +25,8 @@ const FOCUS = [
 ];
 
 // Colored 3D body-part pictures (public/icons/body, cropped from the owner's icon sheet).
-// Cardio has no picture yet, so it keeps the drawn heart on the same blue tile.
-const PHOTO = { chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'full', lower: 'glutes' };
+// An area without a picture falls back to the drawn icon on the same blue tile.
+const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
   const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, setsOf, recentAreas } = useApp();

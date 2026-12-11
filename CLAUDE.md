@@ -41,7 +41,7 @@ The owner checks on **mobile only** (360–430px). Every page must follow the sa
 | Type scale | page title 24 (`h1`) > section heading 16 bold (`h3`, `--fs-h`) > option title 15 (`--fs-opt`) > body 14 > sub-label 12.5 muted (`--fs-sub`). Same level = same size everywhere |
 | Spacing | 12px under a section heading (`--gap-h`), 24px between sections (`--gap-sec`), page side padding 14px (12px under 370px) |
 | Home sections | Recommended, On Focus and Custom each sit in one accent-gradient section (`.hero-tile` / `.sec-tile`); inner tiles are dark glass with white text |
-| On Focus pictures | Colored 3D body-part pictures in `public/icons/body/*.webp` (192px, from the owner's Gemini sheet; shown at 48px, so sharp up to 4x screens). Map is `PHOTO` in `src/pages/Home.jsx`. Cardio has no picture yet (drawn heart on the same blue tile). New pictures: same style, 192px+ WebP |
+| On Focus pictures | Colored 3D body-part pictures in `public/icons/body/*.webp` (192px, from the owner's Gemini sheet; shown at 48px, so sharp up to 4x screens). Map is `PHOTO` in `src/pages/Home.jsx`. All 9 tiles have a picture (cardio/upper/lower from a second sheet); a missing one falls back to the drawn icon. New pictures: same style, 192px+ WebP |
 | Icons | **No emoji anywhere** (also no ✓ ★ text symbols). Line icons only: `Icon` in `src/ui.jsx` (1.6–2px round stroke) and body-part icons in `src/bodyIcons.jsx` (outline + gradient-shaded area). New icons follow the same style |
 | Buttons | Primary = `--grad` fill, ghost = `--card2`; touch targets at least 40px tall (44px for icon buttons) |
 | Empty states | `.empty-card`: icon chip, title, one short line, one primary button |
