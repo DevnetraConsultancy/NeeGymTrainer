@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
-import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
+import { Logo, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
+import MuscleMan from '../MuscleMan.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { num } from '../i18n.js';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
@@ -20,15 +21,15 @@ export function Login() {
         <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
         <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </div>
-      <div className="login-hero"><Viewer3D anim="goblet_squat" height={330} interactive={false} /></div>
+      <div className="login-hero"><MuscleMan lang={lang} /></div>
       <div className="login-body">
         <h1>{t('loginTitle')}</h1>
         <p className="muted">{t('loginSub')}</p>
-        <button className="btn btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin" /> : <GoogleG />}{t('google')}</button>
+        <button className="btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin sm" /> : <GoogleG />}<span>{t('google')}</span></button>
         {err && <div className="err">{err}</div>}
-        <a className="tiny muted center" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('privacy')}</a>
-        <small className="copyright-inline">{COPYRIGHT}</small>
       </div>
+      {/* Google OAuth verification needs a privacy link on the home page, so it stays here as small footer text. */}
+      <footer className="login-foot">{COPYRIGHT} · <a href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('nav_privacy')}</a></footer>
     </div>
   );
 }
