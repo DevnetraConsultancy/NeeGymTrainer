@@ -9,6 +9,7 @@ export function createMannequin({ skin = '#d8d2c8', joint = '#c9c2b6', accent = 
   const jointMat = new THREE.MeshPhysicalMaterial({ color: joint, roughness: 0.35, clearcoat: 0.5 });
   const accentColor = new THREE.Color(accent), skinColor = new THREE.Color(skin), black = new THREE.Color(0);
   const segments = {}; // name -> [mesh]
+  const biceps = [];
   const reg = (name, mesh) => { (segments[name] ||= []).push(mesh); mesh.castShadow = true; mesh.receiveShadow = true; return mesh; };
 
   const limb = (rTop, rBot, len, mat) => {
@@ -45,6 +46,8 @@ export function createMannequin({ skin = '#d8d2c8', joint = '#c9c2b6', accent = 
     const ua = limb(0.05, 0.037, 0.29, baseMat()); sh.add(ua); reg('upperarm', ua);
     const el = J(sh, 0, -0.29, 0);
     el.add(ball(0.039, jointMat));
+    // Biceps bulge: hidden unless an animation asks for it (spec.pump), then it swells with the rep.
+    const bi = ell(0.036, 0.085, 0.034, baseMat()); bi.position.set(0, -0.15, 0.026); bi.visible = false; sh.add(bi); reg('biceps', bi); biceps.push(bi);
     const fa = limb(0.037, 0.028, 0.25, baseMat()); el.add(fa); reg('forearm', fa);
     const hand = J(el, 0, -0.255, 0);
     const hm = ell(0.033, 0.06, 0.048, baseMat()); hm.position.y = -0.05; hand.add(hm); reg('hand', hm);
@@ -109,5 +112,5 @@ export function createMannequin({ skin = '#d8d2c8', joint = '#c9c2b6', accent = 
   }
 
   const world = (j) => j.getWorldPosition(new THREE.Vector3());
-  return { root, joints, apply, highlight, world, segments };
+  return { root, joints, apply, highlight, world, segments, biceps };
 }

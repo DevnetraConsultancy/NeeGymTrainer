@@ -78,6 +78,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
       fig.root.position.add(anchorRef.clone().sub(cur)); fig.root.updateMatrixWorld(true);
     }
     fig.highlight(spec.active || [], spec.hold ? 0.55 + 0.45 * Math.sin(sec * 2) : ph);
+    if (spec.pump) fig.biceps.forEach((b) => { b.visible = true; b.scale.set(0.036 * (1 + 0.55 * ph), 0.085 * (1 - 0.15 * ph), 0.034 * (1 + 1.1 * ph)); });
     if (update) update(fig, ph, p);
     if (overlay) overlay.update(ph, sec);
   }
@@ -86,10 +87,10 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   const camera = new THREE.PerspectiveCamera(30, W() / H(), 0.05, 50);
   const box = new THREE.Box3();
   [0, 1].forEach((ph) => { pose(ph, ph * 0.5); scene.children.forEach((c) => { if (c !== floor && !c.isLight) box.expandByObject(c); }); });
-  box.min.y = Math.max(box.min.y, 0); box.max.x = Math.min(box.max.x, 2.2); box.min.x = Math.max(box.min.x, -2.2);
+  box.min.y = Math.max(box.min.y, spec.minY || 0); // spec.minY: frame only the upper body box.max.x = Math.min(box.max.x, 2.2); box.min.x = Math.max(box.min.x, -2.2);
   box.max.z = Math.min(box.max.z, 1.2); box.min.z = Math.max(box.min.z, -1.2);
   const center = box.getCenter(new THREE.Vector3()); const size = box.getSize(new THREE.Vector3());
-  const dir = new THREE.Vector3(...(CAMS[spec.cam] || CAMS.side)).normalize();
+  const dir = new THREE.Vector3(...(spec.camDir || CAMS[spec.cam] || CAMS.side)).normalize();
   const fit = () => {
     const aspect = W() / H(); camera.aspect = aspect;
     const vFov = camera.fov * Math.PI / 180;

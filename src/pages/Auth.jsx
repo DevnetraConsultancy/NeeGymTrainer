@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
-import { Logo, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
-import MuscleMan from '../MuscleMan.jsx';
+import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { num } from '../i18n.js';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
@@ -21,7 +20,7 @@ export function Login() {
         <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
         <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </div>
-      <div className="login-hero"><MuscleMan lang={lang} /></div>
+      <div className="login-hero"><Viewer3D anim="login_curl" height={Math.round(Math.min(380, Math.max(270, window.innerHeight * 0.46)))} interactive={false} /></div>
       <div className="login-body">
         <h1>{t('loginTitle')}</h1>
         <p className="muted">{t('loginSub')}</p>
