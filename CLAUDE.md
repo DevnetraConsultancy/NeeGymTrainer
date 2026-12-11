@@ -51,11 +51,10 @@ npm run build
 Neon Auth allows localhost.
 
 ## Done
-Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
+Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · fixed mannequin poses (DB bench press, T-bar row, DB row, pec fly machine arms) · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
 
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
-- Some mannequin poses need polishing: `db_bench_press`, `tbar_row`, `db_row`, `pec_fly` machine arms.
 - Focus plans (one body part per day).
 - Google OAuth app is in "Testing" — publish/verify before opening to the public.
 - iPhone Safari cannot vibrate; only the red flash shows there.

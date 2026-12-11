@@ -226,46 +226,61 @@ export const ANIMS = {
   },
   db_row: {
     cam: 'side', active: ['back', 'upperarm'],
-    A: { yaw: S, pos: [0, 0.9, 0], pitch: 78, neck: -40, lHip: [78, 0], lKnee: 92, lAnk: -30, rHip: [62, 8], rKnee: 14, rAnk: 10, lSh: [80, 4], lEl: 0, rSh: [80, 6], rEl: 0 },
-    B: { yaw: S, pos: [0, 0.9, 0], pitch: 78, neck: -40, lHip: [78, 0], lKnee: 92, lAnk: -30, rHip: [62, 8], rKnee: 14, rAnk: 10, lSh: [80, 4], lEl: 0, rSh: [-8, 18], rEl: 96 },
+    // Left knee + left hand on the bench, right foot on the floor, back flat. Right arm hangs straight,
+    // then the elbow pulls back toward the hip, close to the body.
+    A: { yaw: S, pos: [0, 0.92, 0], pitch: 70, neck: -30, lHip: [72, 4], lKnee: 92, lAnk: -30, rHip: [72, 10], rKnee: 6, rAnk: 10, lSh: [76, -4], lEl: 4, rSh: [72, 6], rEl: 2 },
+    B: { yaw: S, pos: [0, 0.92, 0], pitch: 70, neck: -30, lHip: [72, 4], lKnee: 92, lAnk: -30, rHip: [72, 10], rKnee: 6, rAnk: 10, lSh: [76, -4], lEl: 4, rSh: [-26, 18], rEl: 112 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.at(k.box(1.15, 0.08, 0.32, k.C.pad), 0.02, 0.46, 0.12));
-      g.add(k.beam([-0.4, 0.02, 0.12], [-0.4, 0.42, 0.12], 0.07)); g.add(k.beam([0.45, 0.02, 0.12], [0.45, 0.42, 0.12], 0.07));
+      g.add(k.at(k.box(1.15, 0.08, 0.32, k.C.pad), 0.02, 0.38, -0.12));
+      g.add(k.beam([-0.4, 0.02, -0.12], [-0.4, 0.34, -0.12], 0.07)); g.add(k.beam([0.45, 0.02, -0.12], [0.45, 0.34, -0.12], 0.07));
       scene.add(g);
-      const d = k.dumbbell(0.28); d.rotation.x = Math.PI / 2; scene.add(d);
+      const d = k.dumbbell(0.28); d.rotation.z = Math.PI / 2; scene.add(d); // neutral grip: handle points front-to-back
       return (fig) => { d.position.copy(fig.world(fig.joints.rHand)).add(V(0, -0.06, 0)); };
     },
   },
   pec_fly: {
     cam: 'front', active: ['chest', 'delts'],
-    A: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, -12], lEl: 18 },
-    B: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, 78], lEl: 18 },
+    // Arms at shoulder height, elbows soft. Open until hands are in line with the chest (not behind it),
+    // close until the handles almost meet in front of the chest.
+    A: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, -8], lEl: 18 },
+    B: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, 92], lEl: 18 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.44, 0.07, 0.42, k.C.pad), 0, 0.43, 0.04));
       g.add(k.at(k.box(0.3, 0.75, 0.08, k.C.pad), 0, 0.98, -0.17));
       g.add(k.beam([0, 0.04, -0.25], [0, 1.95, -0.25], 0.1));
-      g.add(k.beam([-0.55, 1.75, -0.25], [0.55, 1.75, -0.25], 0.07));
+      g.add(k.beam([-0.3, 1.5, -0.25], [0.3, 1.5, -0.25], 0.07));
+      [-1, 1].forEach((s) => g.add(k.beam([0.19 * s, 1.5, -0.25], [0.19 * s, 1.5, 0], 0.06)));
       g.add(k.beam([0, 0.04, 0], [0, 0.4, 0], 0.08));
       g.add(k.at(k.box(0.8, 0.06, 0.9, k.C.frame2), 0, 0.03, -0.1));
       scene.add(g);
-      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.2, k.C.pad); scene.add(h); return h; });
-      const arms = [0, 1].map(() => { const a = new THREE.Group(); const bm = k.box(0.04, 0.04, 1, k.C.frame); bm.position.z = 0.5; a.add(bm); scene.add(a); return { a, bm }; });
+      // Each arm turns about a vertical axis right above the shoulder, so the handle follows the hand's arc.
+      const Y = 1.5;
+      const hs = [0, 1].map(() => { const h = k.cyl(0.022, 0.18, k.C.pad); scene.add(h); return h; });
+      const arms = [0, 1].map(() => {
+        const a = new THREE.Group(); const bm = k.box(0.045, 0.045, 1, k.C.frame); a.add(bm); scene.add(a);
+        const drop = k.box(0.035, 1, 0.035, k.C.frame); scene.add(drop);
+        return { a, bm, drop };
+      });
       return (fig) => {
         [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => {
-          const p = fig.world(j).add(V(0, -0.04, 0)); hs[i].position.copy(p);
-          const piv = V(i ? -0.42 : 0.42, 1.75, -0.22); const top = V(p.x, 1.75, p.z);
-          arms[i].a.position.copy(piv); const d = top.clone().sub(piv); arms[i].a.rotation.y = Math.atan2(d.x, d.z); arms[i].bm.scale.z = d.length(); arms[i].bm.position.z = d.length() / 2;
-          hs[i].scale.y = 1; hs[i].userData.top = top;
+          const p = fig.world(j).add(V(0, -0.05, 0)); hs[i].position.copy(p);
+          const piv = V(i ? -0.19 : 0.19, Y, 0); const top = V(p.x, Y, p.z);
+          const d = top.clone().sub(piv), len = Math.max(d.length(), 0.01);
+          const A = arms[i]; A.a.position.copy(piv); A.a.rotation.y = Math.atan2(d.x, d.z);
+          A.bm.scale.z = len; A.bm.position.z = len / 2;
+          const hTop = p.y + 0.09; A.drop.scale.y = Y - hTop; A.drop.position.set(p.x, (Y + hTop) / 2, p.z);
         });
       };
     },
   },
   db_bench_press: {
     cam: 'side', active: ['chest', 'delts', 'upperarm'],
-    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [12, 14], lKnee: 96, lAnk: 6, lSh: [90, 14], lEl: 4 },
-    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [12, 14], lKnee: 96, lAnk: 6, lSh: [18, 74], lEl: 96 },
+    // Feet flat on the floor. Top: arms straight up over the lower chest. Bottom: forearms vertical,
+    // dumbbells beside the chest, upper arms about 45-50 deg from the body (not flared to 90).
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [81, 1], lEl: 4 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [-5, 48, -6], lEl: 98 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.2, 0.08, 0.3, k.C.pad), -0.25, 0.45, 0));
@@ -351,19 +366,39 @@ export const ANIMS = {
     build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
   },
   tbar_row: {
+    // Chest-supported: chest rests on a pad at ~45 deg, arms hang straight down, then pull the elbows back.
     cam: 'side', active: ['back', 'upperarm'],
-    A: { yaw: S, pos: [0, 1.0, 0], pitch: 48, neck: -20, lHip: [56, 8], lKnee: 30, lAnk: 14, lSh: [48, 10], lEl: 2 },
-    B: { yaw: S, pos: [0, 1.0, 0], pitch: 48, neck: -20, lHip: [56, 8], lKnee: 30, lAnk: 14, lSh: [-28, 26], lEl: 100 },
+    A: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 14, lSh: [45, 10], lEl: 2 },
+    B: { yaw: S, pos: [0, 1.0, 0], pitch: 45, neck: -20, lHip: [57, 8], lKnee: 42, lAnk: 14, lSh: [-28, 26], lEl: 100 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      const pad = k.box(0.1, 0.5, 0.4, k.C.pad); pad.position.set(0.3, 1.1, 0); pad.rotation.z = 0.8; g.add(pad);
-      g.add(k.beam([0.55, 0.0, 0], [0.38, 0.95, 0], 0.08));
       g.add(k.at(k.box(0.3, 0.06, 0.5, k.C.pad), -0.25, 0.1, 0));
-      g.add(k.beam([-0.4, 0.04, 0], [0.6, 0.04, 0], 0.08));
+      g.add(k.beam([-0.4, 0.04, 0], [1.2, 0.04, 0], 0.08));
+      g.add(k.beam([1.15, 0.04, 0], [1.15, 0.2, 0], 0.08));
       scene.add(g);
-      const h = k.cyl(0.018, 0.5, k.C.metal); h.rotation.x = Math.PI / 2; scene.add(h);
-      const plate = k.disc(0.16, 0.05, k.C.plate); plate.rotation.x = Math.PI / 2; scene.add(plate);
-      return (fig) => { const p = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); h.position.set(p.x, p.y - 0.03, 0); plate.position.set(p.x + 0.35, p.y - 0.05, 0.3); };
+      // Chest pad follows the torso so it always sits on the chest at the same angle.
+      const pad = k.box(0.4, 0.52, 0.08, k.C.pad); scene.add(pad);
+      const posts = [-1, 1].map(() => { const b = k.box(0.05, 1, 0.05, k.C.frame); scene.add(b); return b; });
+      // Lever pivots at the front on the floor; handles sit under the chest, plates on a horn near them.
+      const piv = V(1.15, 0.2, 0);
+      const lever = new THREE.Group(); const lb = k.box(1, 0.06, 0.06, k.C.frame); lever.add(lb); scene.add(lever);
+      const h = k.cyl(0.018, 0.62, k.C.metal); h.rotation.x = Math.PI / 2; scene.add(h);
+      const horn = k.cyl(0.02, 0.5, k.C.metal); horn.rotation.x = Math.PI / 2; scene.add(horn);
+      const plates = [-1, 1].map(() => { const p = k.disc(0.13, 0.04, k.C.plate); p.rotation.x = Math.PI / 2; scene.add(p); return p; });
+      const up = V(0, 1, 0);
+      return (fig) => {
+        const ch = fig.joints.chest; const q = ch.getWorldQuaternion(new THREE.Quaternion());
+        pad.position.copy(ch.localToWorld(V(0, 0.08, 0.17))); pad.position.z = 0; pad.quaternion.copy(q);
+        const under = ch.localToWorld(V(0, 0.02, 0.22));
+        posts.forEach((b, i) => { const foot = V(0.95, 0.04, i ? 0.16 : -0.16), top = V(under.x, under.y, foot.z); const d = top.clone().sub(foot);
+          b.position.copy(foot).add(top).multiplyScalar(0.5); b.scale.y = d.length(); b.quaternion.setFromUnitVectors(up, d.normalize()); });
+        const p = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)).add(V(0, -0.04, 0)); p.z = 0;
+        h.position.copy(p);
+        const d = p.clone().sub(piv), len = d.length(); const dir = d.clone().normalize();
+        lever.position.copy(piv).add(p).multiplyScalar(0.5); lb.scale.x = len; lever.rotation.z = Math.atan2(d.y, d.x);
+        const hp = p.clone().sub(dir.clone().multiplyScalar(0.3)); horn.position.copy(hp);
+        plates.forEach((pl, i) => pl.position.set(hp.x, hp.y, i ? 0.2 : -0.2));
+      };
     },
   },
 };
