@@ -69,6 +69,8 @@ export const STR = {
   daysQ: { en: 'How many days a week will you train?', bn: 'সপ্তাহে কত দিন ব্যায়াম করবেন?' }, daysShort: { en: 'days', bn: 'দিন' },
   daysNote: { en: 'Full body each session with a rest day in between where possible.', bn: 'প্রতিদিন ফুল বডি, যতটা সম্ভব মাঝে বিশ্রামের দিন রেখে।' },
   daysNoteHi: { en: 'Training almost every day: each session uses 2 sets so the weekly total stays safe. Research shows similar gains at 3 or 6 days a week when the weekly total is the same.', bn: 'প্রায় রোজ ব্যায়াম: প্রতি সেশনে ২ সেট, যাতে সপ্তাহের মোট চাপ নিরাপদ থাকে। গবেষণা বলছে সপ্তাহের মোট পরিমাণ সমান হলে ৩ দিন আর ৬ দিনে ফল প্রায় একই।' },
+  planStyle: { en: 'Plan type', bn: 'প্ল্যানের ধরন' }, styleFull: { en: 'Full body', bn: 'ফুল বডি' },
+  focusNote: { en: 'Focus: each day trains one area (Push, Pull, Legs, Upper or Lower). With 4–6 days a week each area is trained twice a week, which research shows works better than once.', bn: 'ফোকাস: প্রতিদিন একটা অংশ (পুশ, পুল, পা, উপর বা নিচ)। সপ্তাহে ৪–৬ দিন হলে প্রতিটা অংশ সপ্তাহে ২ বার কাজ পায়, যা রিসার্চে ১ বারের চেয়ে ভালো।' },
   perWeek: { en: 'days a week', bn: 'দিন সপ্তাহে' }, change: { en: 'Change', bn: 'বদলান' },
   monthPlan: { en: 'Your 4-week plan', bn: 'আপনার ৪ সপ্তাহের প্ল্যান' }, week: { en: 'Week', bn: 'সপ্তাহ' },
   wk12: { en: 'Weeks 1–2: learn the movements (2 sets).', bn: 'সপ্তাহ ১–২: নড়াচড়া শেখা (২ সেট)।' }, wk34: { en: 'Weeks 3–4: full sets.', bn: 'সপ্তাহ ৩–৪: পুরো সেট।' },

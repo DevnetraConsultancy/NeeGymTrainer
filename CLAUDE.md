@@ -30,7 +30,7 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
   - Catalog, read-only for users: `machines(id, data)`, `exercises(id, machine_id, data)`, `plans(id, kind 'full'|'focus', data)`.
     The app reads the catalog from the DB and falls back to `src/catalog.js`.
 - **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
-- Focus plans: insert into `plans` with `kind = 'focus'`; the Plan page already has a slot for them.
+- Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. The user picks Full body / Focus on the Plan page or in Settings (saved as `prefs.planStyle`). The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
 
 ## Key logic
 | File | What |
@@ -60,6 +60,5 @@ Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, liv
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
 - Some mannequin poses need polishing: `db_bench_press`, `tbar_row`, `db_row`, `pec_fly` machine arms.
-- Focus plans (one body part per day).
 - Google OAuth app is in "Testing" — publish/verify before opening to the public.
 - iPhone Safari cannot vibrate; only the red flash shows there.

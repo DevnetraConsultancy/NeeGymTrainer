@@ -112,7 +112,7 @@ export default function Workout({ pid }) {
           <div><b>{num(done.length, lang)}</b><span>{t('totalSets')}</span></div>
           <div><b>{num(Math.round(vol), lang)}</b><span>{t('volume')} ({t('kg')})</span></div>
         </div>
-        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {month.next?.plan}{month.next?.date && ' · ' + month.next.date.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+        <p className="muted small center">{t('nextTime')}: {t('upNext')} — {pick(cat.plans.find((p) => p.id === month.next?.plan)?.name, lang) || month.next?.plan}{month.next?.date && ' · ' + month.next.date.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
         <button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button>
       </div>
     );

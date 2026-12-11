@@ -6,6 +6,8 @@ import { bmiOf } from './progress.js';
 import { buildMonth, setsFor } from './schedule.js';
 
 const Ctx = createContext(null);
+// DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
+const mergePlans = (db) => [...db, ...PLANS.filter((p) => !db.some((d) => d.id === p.id))];
 export const useApp = () => useContext(Ctx);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -77,7 +79,7 @@ export function AppProvider({ children }) {
     if (p.error) { setLoadError(true); return; }
     if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
     else setProfile(false);
-    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: e.data.map((x) => x.data), plans: pl.data?.length ? pl.data.map((x) => x.data) : PLANS });
+    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: e.data.map((x) => x.data), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
     if (s.data) setSessions(s.data);
     if (l.data) setLogs(l.data);
@@ -87,9 +89,10 @@ export function AppProvider({ children }) {
   const exById = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, e])), [cat]);
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
-  const month = useMemo(() => buildMonth(profile, finished), [profile, finished]);
-  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.days), [month]);
-  const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || 'A';
+  const style = prefs.planStyle === 'focus' ? 'focus' : 'full';
+  const month = useMemo(() => buildMonth(profile, finished, new Date(), style), [profile, finished, style]);
+  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.days, style), [month, style]);
+  const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || (style === 'focus' ? 'PU' : 'A');
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 
   const planOrder = useCallback((pid) => {
@@ -163,17 +166,18 @@ export function AppProvider({ children }) {
     return temp;
   }, [user, send]);
   const finishSession = useCallback(async (sid, pid) => {
-    const order = ['A', 'B', 'C']; const nextPlan = order[(order.indexOf(pid) + 1) % 3] || 'A';
-    const now = new Date().toISOString();
+    const order = ['A', 'B', 'C']; const now = new Date().toISOString();
     setSessions((s) => s.map((x) => (x.id === sid ? { ...x, finished_at: now } : x)));
-    setProfile((p) => ({ ...p, next_plan: nextPlan }));
     await send({ t: 'upd', table: 'sessions', row: { finished_at: now }, key: 'id', val: sid });
+    if (!order.includes(pid)) return; // focus and custom plans follow the calendar, not next_plan
+    const nextPlan = order[(order.indexOf(pid) + 1) % 3];
+    setProfile((p) => ({ ...p, next_plan: nextPlan }));
     await send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: now }, key: 'user_id', val: user.id });
   }, [user, send]);
 
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); go('home'); }, [go]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat, exById, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll, loadError };
+    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll, loadError, style };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

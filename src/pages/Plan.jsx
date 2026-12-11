@@ -3,7 +3,7 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor, 
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useApp } from '../store.jsx';
-import { Icon, Thumb } from '../ui.jsx';
+import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { newConflicts, safeSwaps, explain, buzz } from '../order.js';
@@ -30,7 +30,8 @@ function Row({ id, idx, flash, over }) {
 }
 
 function Calendar({ sel, onPick }) {
-  const { month, lang, t } = useApp();
+  const { month, lang, t, cat } = useApp();
+  const short = (id) => cat.plans.find((p) => p.id === id)?.short || id;
   return (
     <div className="cal">
       <span />{t('days').map((d, i) => <span key={i} className="dh">{d}</span>)}
@@ -40,7 +41,7 @@ function Calendar({ sel, onPick }) {
           {month.slots.filter((s) => s.week === w).map((s) => (
             <button key={s.key} disabled={!s.train} onClick={() => onPick(s)}
               className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (sel === s.key ? ' sel' : '')}>
-              <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? '✓' : s.plan}</b>}
+              <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? '✓' : short(s.plan)}</b>}
             </button>
           ))}
         </React.Fragment>
@@ -50,7 +51,7 @@ function Calendar({ sel, onPick }) {
 }
 
 export default function Plan() {
-  const { t, lang, cat, planOrder, saveRoutine, resetRoutine, routines, exById, month, todayPlan, go } = useApp();
+  const { t, lang, cat, planOrder, saveRoutine, resetRoutine, routines, exById, month, todayPlan, go, style, prefs, setPrefs } = useApp();
   const firstSlot = month.todaySlot?.train ? month.todaySlot : month.next;
   const [selKey, setSelKey] = useState(firstSlot?.key);
   const sel = month.slots.find((s) => s.key === selKey) || firstSlot;
@@ -92,10 +93,12 @@ export default function Plan() {
     <div className="page">
       <header className="top"><div><h1>{t('monthPlan')}</h1></div>
         <button className="chip" onClick={() => go('settings')}>{num(month.days, lang)} {t('perWeek')} · {t('change')}</button></header>
+      <Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={style} onChange={(v) => setPrefs({ planStyle: v })} />
+      {style === 'focus' && <p className="tiny muted" style={{ margin: '0 2px' }}>{t('focusNote')}</p>}
       <section className="card">
         <Calendar sel={sel?.key} onPick={(s) => setSelKey(s.key)} />
-        <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} A/B/C</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} />✓</span></div>
-        <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span></div>
+        <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} />✓</span></div>
+        <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
       <div className="row-between" style={{ margin: '4px 2px 0' }}>
         <div><h3 style={{ margin: 0 }}>{pick(plan?.name, lang)}</h3><span className="muted tiny">{dateTxt} · {t('week')} {num(sel?.week || 1, lang)}</span></div>

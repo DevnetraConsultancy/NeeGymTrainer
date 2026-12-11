@@ -9,16 +9,19 @@ const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Da
 // Training weekdays (0 = Monday) for each choice, spread so rest days fall between sessions where possible
 export const WEEKDAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 const LETTERS = ['A', 'B', 'C'];
+// Focus (split) week: the day types in order for each days/week choice. 4-6 days hit each area twice a week.
+export const FOCUS_WEEK = { 2: ['UP', 'LO'], 3: ['PU', 'PL', 'LG'], 4: ['UP', 'LO', 'UP', 'LO'], 5: ['PU', 'PL', 'LG', 'UP', 'LO'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'] };
 
 // Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets.
-// At 5-6 days a week the same muscles are trained almost daily, so sets stay at 2 to keep weekly volume reasonable.
-export function setsFor(ex, week, days) {
+// Full body at 5-6 days a week trains the same muscles almost daily, so sets stay at 2 to keep weekly volume reasonable.
+// Focus plans train each area only ~2x a week, so they keep full sets in weeks 3-4.
+export function setsFor(ex, week, days, style = 'full') {
   if (ex.type === 'cardio') return 1;
-  if (days >= 5 || week <= 2) return Math.min(2, ex.rx.sets);
+  if ((style !== 'focus' && days >= 5) || week <= 2) return Math.min(2, ex.rx.sets);
   return ex.rx.sets;
 }
 
-export function buildMonth(profile, finished = [], now = new Date()) {
+export function buildMonth(profile, finished = [], now = new Date(), style = 'full') {
   const days = profile?.days_per_week || 3;
   const start0 = parse(profile?.plan_start || mondayOf(now));
   const today = new Date(now); today.setHours(0, 0, 0, 0);
@@ -28,12 +31,13 @@ export function buildMonth(profile, finished = [], now = new Date()) {
   const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
   const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
   const wd = WEEKDAYS[days] || WEEKDAYS[3];
+  const fw = FOCUS_WEEK[days] || FOCUS_WEEK[3];
   let n = 0; const out = [];
   for (let i = 0; i < 28; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const train = wd.includes(i % 7);
     const key = ymd(d);
-    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: train ? LETTERS[n++ % 3] : null, done: doneDates.has(key), today: key === ymd(today), past: d < today });
+    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: !train ? null : style === 'focus' ? fw[wd.indexOf(i % 7)] : LETTERS[n++ % 3], done: doneDates.has(key), today: key === ymd(today), past: d < today });
   }
   const todaySlot = out.find((x) => x.today);
   let next = out.find((x) => x.train && !x.past && !x.done);
