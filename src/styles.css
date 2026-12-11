@@ -263,7 +263,7 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .srow.col { flex-direction: column; align-items: stretch; }
 .srow-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--card2); color: var(--accent); flex: none; }
 .srow-l { flex: 1; font-weight: 550; font-size: 15px; }
-.srow .seg button { height: 34px; font-size: 13.5px; }
+.srow .seg button { height: 34px; font-size: 13.5px; white-space: nowrap; padding: 0 14px; }
 
 /* bottom nav */
 .bnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 8px calc(8px + var(--safe-b)); background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(18px); border-top: 1px solid var(--line); z-index: 30; }
@@ -427,3 +427,18 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .tempo i { width: 72px; height: 6px; border-radius: 4px; background: var(--card2); position: relative; overflow: hidden; }
 .tempo i::after { content: ''; position: absolute; inset: 0; background: var(--grad); transform-origin: left; animation: tempo 3s linear infinite; }
 @keyframes tempo { 0% { transform: scaleX(0); } 66% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+
+/* Mobile polish (audit): no lonely last words, tidy empty state, badges never squeeze */
+p, .muted, .tiny, .small { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+.lib-badge { white-space: nowrap; flex: none; }
+.empty-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 20px; margin-top: 8px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+.empty-card .empty-ic { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.empty-card h3 { margin: 4px 0 0; }
+.empty-card .btn { margin-top: 6px; min-width: 180px; }
+@media (max-width: 370px) {
+  .page { padding-left: 12px; padding-right: 12px; }
+  .chips.scroll { margin: 0 -12px; padding: 2px 12px; }
+  h1 { font-size: 22px; }
+}
+.pmeta i { font-style: normal; white-space: nowrap; }

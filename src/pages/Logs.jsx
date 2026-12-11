@@ -25,7 +25,7 @@ function Chart({ points, lang }) {
 }
 
 export function Logs() {
-  const { t, lang, finished, logs, exById, cat } = useApp();
+  const { t, lang, finished, logs, exById, cat, go, todayPlan } = useApp();
   const [open, setOpen] = useState(null);
   const weighted = cat.exercises.filter((e) => e.type === 'weight' && logs.some((l) => l.exercise_id === e.id));
   const [exSel, setExSel] = useState(null); const sel = exSel || weighted[0]?.id;
@@ -40,7 +40,7 @@ export function Logs() {
           <Chart points={points} lang={lang} />
         </section>
       )}
-      {!finished.length && <div className="empty"><Icon n="chart" s={36} /><p className="muted">{t('noLogs')}</p></div>}
+      {!finished.length && <div className="empty-card"><span className="empty-ic"><Icon n="chart" s={30} /></span><h3>{t('noLogs')}</h3><p className="muted small">{t('noLogsSub')}</p><button className="btn btn-primary" onClick={() => go(todayPlan ? 'workout/' + todayPlan : 'home')}><Icon n="play" s={16} />{t('startFirst')}</button></div>}
       <div className="list">
         {finished.map((s) => {
           const sl = logs.filter((l) => l.session_id === s.id); const byEx = [...new Set(sl.map((l) => l.exercise_id))];
@@ -73,7 +73,7 @@ export function Profile() {
       <section className="card">
         <div className="row-between"><div className="prof"><div className="avatar lg">{(profile?.name || '?').trim().charAt(0).toUpperCase()}</div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
           <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
-        <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : 'cm'}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
+        <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : t('cmU')}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
         <BmiGauge bmi={bmi} />
       </section>
       <p className="tiny muted pad">{t('disclaimer')}</p>
