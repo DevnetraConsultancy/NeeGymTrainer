@@ -31,7 +31,7 @@ const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id);
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
@@ -63,8 +63,12 @@ export default function Home() {
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
         </div>}
         {(restDay || guide.doneToday) && !guide.recovery && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'nextOn')} {fmtDate(month.next?.date)}</p>}
+        {comeback && <p className="ht-note"><Icon n="info" s={14} />{t(comeback.setsLess ? 'backLong' : 'backShort').replace('{n}', num(comeback.gap, lang))}</p>}
+        {ctx.youth ? <p className="ht-note"><Icon n="info" s={14} />{t('youthNote')}</p> : ctx.obese && <p className="ht-note"><Icon n="info" s={14} />{t('obeseNote')}</p>}
         <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
       </section>
+
+      {levelUp && <section className="card lvl-up"><h3>{t('levelUpT')}</h3><p className="tiny muted">{t('levelUpSub')}</p><button className="btn btn-primary" onClick={() => setPrefs({ level: 'int' })}>{t('levelUpBtn')}</button></section>}
 
       <section className="sec-tile">
       <div className="sec-h"><h3>{t('onFocus')}</h3><span className="tiny">{t('pickArea')}</span></div>
@@ -93,9 +97,9 @@ export default function Home() {
       </button>
 
       <button className="cardio-meter" onClick={() => go('list/F_CA')}>
-        <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(150, lang)} {t('min')}</span></span>
-        <span className="cm-bar"><i style={{ width: Math.min(100, (cardioWeek / 150) * 100) + '%' }} /></span>
-        <small className="muted">{cardioWeek >= 150 ? t('cardioDone') : t('cardioTip')}</small>
+        <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(cg, lang)} {t('min')}</span></span>
+        <span className="cm-bar"><i style={{ width: Math.min(100, (cardioWeek / cg) * 100) + '%' }} /></span>
+        <small className="muted">{cardioWeek >= cg ? t('cardioDone') : t('cardioTip')}</small>
       </button>
     </div>
   );

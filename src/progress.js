@@ -1,3 +1,4 @@
+import { weightFactor } from './coach.js';
 // Double progression. Works out today's target for one exercise from its past sets.
 const round = (w, step) => (step ? Math.max(0, Math.round(w / step) * step) : w);
 
@@ -8,7 +9,7 @@ export function groupSessions(logs) {
   return [...map.entries()].map(([id, sets]) => ({ id, sets: sets.sort((a, b) => a.set_no - b.set_no) }));
 }
 
-export function recommend(ex, logs = [], setsCount) {
+export function recommend(ex, logs = [], setsCount, now = Date.now()) {
   const rx = ex.rx; const [min, max] = rx.reps;
   const sets = setsCount || (ex.type === 'cardio' ? 1 : rx.sets);
   // Finisher sets (set_no >= 100) are a separate 10-minute block, not this exercise's own history
@@ -31,6 +32,30 @@ export function recommend(ex, logs = [], setsCount) {
     const tgt = last[0].target_reps || min; const held = last.every((s) => s.reps >= tgt);
     return { ...base, weight: 0, reps: held ? Math.min(tgt + 5, 120) : tgt, reason: held ? 'r_time_up' : 'r_repeat', last: lastInfo };
   }
+  // How the last session felt (post-set check). Pain: about 20% lighter, and the workout offers a swap.
+  // Hard: no weight increase yet. Easy on every set at the top of the range: the increase comes now (RPE-based
+  // autoregulation, Helms 2016; ACSM 2009 allows +2-10% when the load feels easy).
+  const feels = last.map((s) => s.feel).filter(Boolean);
+  if (feels.includes('pain')) {
+    const w = ex.type === 'assist' ? round(lastW * 1.2, rx.inc) : round(lastW * 0.8, rx.inc);
+    return { ...base, weight: w, reps: min, reason: 'r_pain', last: lastInfo, pain: true };
+  }
+  // Back after a break (Bosquet 2013): this exercise not done for 8-20 days -> -10%; 21+ days -> about 55%
+  // (assist machines: more help). Then the weight climbs back to the old level in ~3 good sessions.
+  const at = (ss) => Math.max(...ss.map((s) => new Date(s.created_at).getTime() || 0));
+  const away = Math.floor((now - at(last)) / 86400000); const f = weightFactor(away);
+  if (f < 1 && lastW > 0) {
+    const w = ex.type === 'assist' ? round(lastW * (2 - f), rx.inc) : Math.max(round(lastW * f, rx.inc), 0);
+    return { ...base, weight: w, reps: min, reason: f < 0.6 ? 'r_back_long' : 'r_back', last: lastInfo };
+  }
+  if (ex.type !== 'assist') {
+    const k = hist.findIndex((h, i) => hist[i + 1] && at(h.sets) - at(hist[i + 1].sets) >= 8 * 86400000);
+    const peak = k >= 0 && k < 3 ? Math.max(...hist[k + 1].sets.map((s) => Number(s.weight_kg) || 0)) : 0;
+    if (peak > lastW && lastReps.every((r) => r >= min)) {
+      const up = Math.max(rx.inc || 0, Math.round(peak * 0.15 / 0.5) * 0.5);
+      return { ...base, weight: Math.min(peak, round(lastW + up, 0.5)), reps: min, reason: 'r_ramp', last: lastInfo };
+    }
+  }
   // Weight goes up only after 2 sessions in a row with every set at the top of the range, at the same weight,
   // and by at most about 10% (ACSM 2009: +2-10% when 1-2 extra reps are done in 2 sessions in a row; NSCA "2-for-2").
   // When the machine's step is bigger than 10% of the weight (e.g. 15 kg -> 20 kg), use 2.5 kg if that fits,
@@ -43,6 +68,9 @@ export function recommend(ex, logs = [], setsCount) {
   const allTop = fullAt(last, top);
   const allMin = lastReps.every((r) => r >= min);
   const stepW = (w) => Math.max(0, Math.round(w / 0.5) * 0.5);
+  const easyAll = feels.length && feels.length === last.length && feels.every((f) => f === 'easy');
+  if (allTop && feels.includes('hard')) return { ...base, max: top, weight: lastW, reps: top, reason: 'r_hard', last: lastInfo };
+  if (allTop && easyAll) return { ...base, weight: stepW(lastW + dir * step), reps: min, reason: 'r_up_easy', last: lastInfo };
   if (allTop && prevW === lastW && fullAt(prev, top)) return { ...base, weight: stepW(lastW + dir * step), reps: min, reason: ex.type === 'assist' ? 'r_assist_up' : 'r_up', last: lastInfo };
   if (allTop) return { ...base, max: top, weight: lastW, reps: top, reason: 'r_up_next', last: lastInfo };
   if (allMin) return { ...base, max: top, weight: lastW, reps: Math.min(top, Math.min(...lastReps) + 1), reason: top > max ? 'r_reps_more' : 'r_reps', last: lastInfo };

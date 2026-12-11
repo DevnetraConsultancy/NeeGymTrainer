@@ -152,7 +152,7 @@ export function PlanDay({ pid }) {
 export const planTitle = (plan, t, lang) => (plan?.kind === 'full' ? t('styleFull') : pick(plan?.name, lang));
 
 export default function Plan() {
-  const { t, lang, cat, month, todayPlan, go, style } = useApp();
+  const { t, lang, cat, month, todayPlan, go, style, split } = useApp();
   const firstSlot = month.todaySlot?.train ? month.todaySlot : month.next;
   const [selKey, setSelKey] = useState(firstSlot?.key);
   const sel = month.slots.find((s) => s.key === selKey) || firstSlot;
@@ -164,7 +164,7 @@ export default function Plan() {
     <div className="page">
       <header className="top"><div><h1>{t('monthPlan')}</h1></div>
         <button className="chip" onClick={() => go('settings')}>{month.flex ? t('flex') : `${num(month.days, lang)} ${t('perWeek')}`} · {t('change')}</button></header>
-      <p className="split-note"><Icon n="info" s={15} />{t('split_' + (month.days >= 5 ? 'ppl' : month.days === 4 ? 'ul' : 'full'))}</p>
+      <p className="split-note"><Icon n="info" s={15} />{t('split_' + split)}{split === 'full' && month.days > 3 ? ' ' + t('split_full_more') : ''}</p>
       <section className="card">
         <Calendar sel={sel?.key} onPick={(s) => setSelKey(s.key)} />
         <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} /><Icon n="check" s={12} /></span></div>

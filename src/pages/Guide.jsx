@@ -13,8 +13,17 @@ const STEPS = [
     L('You see today\'s full list. Tap an exercise to learn it.', 'আজকের পুরো তালিকা আসবে। কোনো এক্সারসাইজে চাপলে শেখার পেজ খুলবে।'),
     L('Tap Start at the bottom of the list.', 'তালিকার নিচে "শুরু" চাপুন।'),
   ]],
+  ['bolt', L("How Today's plan thinks for you", 'আজকের প্ল্যান কীভাবে আপনার জন্য ঠিক হয়'), [
+    L("Only Today's plan is chosen by the app, from your profile and your history. On Focus and Custom are your own choice.", 'শুধু "আজকের প্ল্যান" অ্যাপ বেছে দেয়, আপনার প্রোফাইল আর আগের কাজ দেখে। অন ফোকাস আর কাস্টম আপনার নিজের পছন্দ।'),
+    L('Experience: New = full body, 2 sets of 10–12. Some = 3 sets; Upper / Lower at 4+ days. A lot = up to 4 sets of 6–12; Push / Pull / Legs at 5–6 days.', 'অভিজ্ঞতা: নতুন = ফুল বডি, ১০–১২ রেপের ২ সেট। কিছুটা = ৩ সেট; ৪+ দিনে উপর / নিচ। অনেক = ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।'),
+    L('Under 18: light weights, 10–15 reps, machines first, at most 2–3 sets, full body only. Train with an adult or trainer nearby.', '১৮-র কম: হালকা ওজন, ১০–১৫ রেপ, আগে মেশিন, বড়জোর ২–৩ সেট, শুধু ফুল বডি। পাশে কোনো বড় বা ট্রেনার রাখুন।'),
+    L('BMI 30 or more: machines and easy moves for the first 4 weeks, walking or bike, cardio goal 250 min a week.', 'BMI ৩০ বা বেশি: প্রথম ৪ সপ্তাহ মেশিন আর সহজ মুভ, হাঁটা বা সাইকেল, সপ্তাহে ২৫০ মিনিট কার্ডিও।'),
+    L('Missed 1–2 days: nothing is lost, the next workout in order comes. Away 8–20 days: weights −10%. Away 3+ weeks: about half the weight and 1 set less for a week, then back up in ~3 workouts.', '১–২ দিন বাদ গেলে: কিছু হারায় না, ক্রমের পরেরটা আসে। ৮–২০ দিন বিরতি: ওজন −১০%। ৩+ সপ্তাহ: এক সপ্তাহ প্রায় অর্ধেক ওজন আর ১ সেট কম, তারপর ~৩ ওয়ার্কআউটে আবার আগের জায়গায়।'),
+    L('After each set, tap how it felt. Easy at the top reps = weight up sooner. Hard = same weight. Pain = stop, swap or skip; next time 20% lighter.', 'প্রতি সেটের পর কেমন লাগলো চাপুন। ওপরের রেপে সহজ = ওজন আগে বাড়বে। কঠিন = একই ওজন। ব্যথা = থামুন, বদলান বা বাদ দিন; পরের বার ২০% হালকা।'),
+    L('After 12 steady weeks a New lifter is offered the next level.', '১২ সপ্তাহ নিয়মিত করলে "নতুন" থেকে পরের লেভেলে যাওয়ার প্রস্তাব আসে।'),
+  ]],
   ['plan', L('Days a week decide the plan', 'সপ্তাহে কদিন, সেটাই প্ল্যান ঠিক করে'), [
-    L('2–3 days: full body, a rest day between (never two days in a row).', '২–৩ দিন: ফুল বডি, মাঝে একদিন বিশ্রাম (পরপর দুদিন কখনো নয়)।'),
+    L('2–3 days: full body, a rest day between (never two days in a row). New lifters at 4–6 days: full body 3 days, light cardio between.', '২–৩ দিন: ফুল বডি, মাঝে একদিন বিশ্রাম (পরপর দুদিন কখনো নয়)। নতুনরা ৪–৬ দিন বাছলে: ৩ দিন ফুল বডি, মাঝে হালকা কার্ডিও।'),
     L('4 days: Upper / Lower body. 5–6 days: Push / Pull / Legs (for people who already train).', '৪ দিন: উপর / নিচ ভাগ। ৫–৬ দিন: পুশ / পুল / লেগস (যাঁরা আগে থেকে করছেন)।'),
     L('Every muscle works twice a week and rests about 48 h. If a muscle worked in the last 2 days, Start stays locked and shows when it is free.', 'প্রতিটা মাসল সপ্তাহে ২ বার খাটে, মাঝে প্রায় ৪৮ ঘণ্টা বিশ্রাম। গত ২ দিনে কোনো মাসল খাটলে "শুরু" বন্ধ থাকে, কবে খুলবে লেখা থাকে।'),
   ]],
@@ -95,7 +104,7 @@ export default function Guide() {
           <div key={v.en}><dt>{typeof k === 'string' ? k : pick(k, lang)}</dt><dd>{pick(v, lang)}</dd></div>
         ))}</dl>
       </section>
-      <p className="tiny muted g-src">{lang === 'bn' ? 'সূত্র: ACSM পজিশন স্ট্যান্ড ২০০৯ ও ২০২৬, NSCA, WHO ২০২০ ব্যায়াম গাইডলাইন।' : 'Sources: ACSM position stands 2009 and 2026, NSCA, WHO 2020 activity guidelines.'}</p>
+      <p className="tiny muted g-src">{lang === 'bn' ? 'সূত্র: ACSM পজিশন স্ট্যান্ড ২০০৯ ও ২০২৬, ACSM স্থূলতা ২০০৯, NSCA ও AAP কিশোর ট্রেনিং (২০০৯, ২০২০), Bosquet ২০১৩ বিরতি মেটা-অ্যানালাইসিস, WHO ২০২০।' : 'Sources: ACSM position stands 2009 and 2026, ACSM obesity 2009, NSCA and AAP youth training (2009, 2020), Bosquet 2013 detraining meta-analysis, WHO 2020.'}</p>
     </div>
   );
 }
