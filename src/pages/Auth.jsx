@@ -107,13 +107,13 @@ export function Onboarding({ edit = false, onDone }) {
     </div>,
     <div key="1" className="ob-step">
       <div className="lbl-row"><label className="lbl">{t('height')}</label>
-        <Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={hu} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
-      {hu === 'cm' ? <Stepper value={f.height_cm} onChange={(v) => setF({ ...f, height_cm: v })} min={120} max={220} unit="cm" big />
+        <Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={hu} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
+      {hu === 'cm' ? <Stepper value={f.height_cm} onChange={(v) => setF({ ...f, height_cm: v })} min={120} max={220} unit={t('cmU')} big />
         : <div className="inputs">
             <Stepper value={ftIn(f.height_cm)[0]} onChange={(v) => setF({ ...f, height_cm: toCm(v, ftIn(f.height_cm)[1]) })} min={4} max={7} unit={t('ft')} big />
             <Stepper value={ftIn(f.height_cm)[1]} onChange={(v) => setF({ ...f, height_cm: toCm(ftIn(f.height_cm)[0], v) })} min={0} max={11} unit={t('inch')} big />
           </div>}
-      <p className="tiny muted" style={{ marginTop: 8 }}>{hu === 'cm' ? `= ${num(ftIn(f.height_cm)[0], lang)} ${t('ft')} ${num(ftIn(f.height_cm)[1], lang)} ${t('inch')}` : `= ${num(f.height_cm, lang)} cm`}</p>
+      <p className="tiny muted" style={{ marginTop: 8 }}>{hu === 'cm' ? `= ${num(ftIn(f.height_cm)[0], lang)} ${t('ft')} ${num(ftIn(f.height_cm)[1], lang)} ${t('inch')}` : `= ${num(f.height_cm, lang)} ${t('cmU')}`}</p>
       <label className="lbl">{t('weight')}</label>
       <Stepper value={f.weight_kg} onChange={(v) => setF({ ...f, weight_kg: v })} step={0.5} min={30} max={200} unit={t('kg')} big />
       <BmiGauge bmi={bmi} />

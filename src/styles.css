@@ -491,3 +491,24 @@ h1, h2, h3 { text-wrap: balance; }
   h1 { font-size: 22px; }
 }
 .pmeta i { font-style: normal; white-space: nowrap; }
+
+/* Type scale + spacing (one system for every page):
+   page title 24 > section heading 16 > option title 15 > body 14 > sub-label 12.5 > note 12
+   space under a section heading 12px, between sections 24px */
+:root { --fs-title: 24px; --fs-h: 16px; --fs-opt: 15px; --fs-sub: 12.5px; --gap-h: 12px; --gap-sec: 24px; }
+h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
+.sec-h h3, .row-between h3 { margin-bottom: 0; }
+/* Onboarding: Name, Sex, Age, Height, Weight, Goal, Days per week, Rest = section headings */
+.ob .lbl, .ob .lbl-row .lbl { font-size: var(--fs-h); font-weight: 700; color: var(--text); margin: var(--gap-sec) 2px var(--gap-h); }
+.ob-step > .lbl:first-child, .ob-step > .lbl-row:first-child .lbl { margin-top: 18px; }
+.ob > p.muted { margin-top: 2px; }
+/* Inside Days per week: "Or pick" is a small sub-label, options are cards */
+.dpick { gap: 10px; }
+.dpick .lbl, .ob .dpick .lbl { font-size: var(--fs-sub); font-weight: 600; color: var(--muted); margin: 8px 2px 0; text-transform: none; }
+.dcard { gap: 8px; padding: 14px; }
+.dcard b { font-size: var(--fs-opt); font-weight: 700; }
+.dcard small { font-size: 12.5px; }
+.goal span { font-size: 14px; line-height: 1.25; text-align: center; }
+/* Settings cards: heading then content with the same gap */
+.card > h3:first-child { margin-bottom: var(--gap-h); }
+.card > .seg + p, .card > .seg + .tiny, .card > .dpick + .srow { margin-top: 10px; }
