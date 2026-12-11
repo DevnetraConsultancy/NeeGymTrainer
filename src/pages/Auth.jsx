@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db } from '../neon.js';
 import { useApp } from '../store.jsx';
-import { Logo, Viewer3D, Seg, Stepper, Icon } from '../ui.jsx';
+import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { num } from '../i18n.js';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
@@ -17,8 +17,8 @@ export function Login() {
   return (
     <div className="login">
       <div className="login-top">
-        <div className="brand"><Logo /><span>NeeAtGym</span></div>
-        <button className="chip" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })}><Icon n="globe" s={16} />{lang === 'bn' ? 'English' : 'বাংলা'}</button>
+        <div className="brand"><Logo s={40} /><span>NeeAtGym</span></div>
+        <button className="lang-btn" onClick={() => setPrefs({ lang: lang === 'bn' ? 'en' : 'bn' })} aria-label="Language"><Icon n="globe" s={12} />{lang === 'bn' ? 'EN' : 'বাং'}</button>
       </div>
       <div className="login-hero"><Viewer3D anim="goblet_squat" height={330} interactive={false} /></div>
       <div className="login-body">
@@ -27,6 +27,7 @@ export function Login() {
         <button className="btn btn-google" onClick={google} disabled={busy}>{busy ? <span className="spin" /> : <GoogleG />}{t('google')}</button>
         {err && <div className="err">{err}</div>}
         <a className="tiny muted center" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}>{t('privacy')}</a>
+        <small className="copyright-inline">{COPYRIGHT}</small>
       </div>
     </div>
   );
