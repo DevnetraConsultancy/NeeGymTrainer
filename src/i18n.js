@@ -1,7 +1,7 @@
 export const STR = {
   appTag: { en: 'Your gym, your plan', bn: 'আপনার জিম, আপনার প্ল্যান' },
-  loginTitle: { en: "Train right from day one", bn: "প্রথম দিন থেকেই সঠিক ব্যায়াম" },
-  loginSub: { en: "3D guides. A plan that grows with you.", bn: "3D গাইড। আপনার সাথে বাড়ে এমন প্ল্যান।" },
+  loginTitle: { en: "Train Right From Day One", bn: "সঠিক শুরু, প্রথম দিন থেকেই" },
+  loginSub: { en: "Guided By Standards. Shaped By You.", bn: "স্ট্যান্ডার্ডে গাইডেড। আপনার মতো করে।" },
   google: { en: 'Continue with Google', bn: 'Google দিয়ে চালিয়ে যান' },
   privacy: { en: 'Privacy policy', bn: 'গোপনীয়তা নীতি' },
   useEmail: { en: 'Use email instead', bn: 'ইমেইল দিয়ে চালিয়ে যান' },
