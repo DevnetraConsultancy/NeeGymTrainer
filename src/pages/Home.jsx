@@ -44,7 +44,7 @@ export default function Home() {
         <p className="quote">“{q}”</p>
       </header>
 
-      <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i /></button>)}</div>
+      <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
 
       <section className="hero-tile" onClick={() => go('workout/' + plan.id)} role="button">
         <span className="ht-tag">{t(restDay ? 'recNext' : 'recToday')}</span>

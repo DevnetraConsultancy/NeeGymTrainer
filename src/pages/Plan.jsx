@@ -21,7 +21,7 @@ function Row({ id, idx, flash, over }) {
       <button className="prow-main" onClick={() => go('ex/' + id)}>
         <Thumb ex={e} size={40} />
         <div><b>{pick(e.name, lang)}</b>
-          <span className="muted tiny pmeta"><i>{num(setsOf(e), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i> · <i>{pick(GROUPS[e.group], lang)}</i></span></div>
+          <span className="muted tiny pmeta"><i>{num(setsOf(e), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span></div>
       </button>
       <button className="grip" {...attributes} {...listeners} aria-label="drag"><Icon n="grip" /></button>
     </div>

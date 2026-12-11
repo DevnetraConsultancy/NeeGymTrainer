@@ -63,10 +63,10 @@ export function ExerciseDetail({ id, onBack }) {
         <span className="tag">{pick(GROUPS[e.group], lang)} · {e.compound ? t('compound') : t('isolation')}</span>
         <h1>{pick(e.name, lang)}</h1>
         <div className="rxline">
-          {!cardio && <span><b>{N(r.sets)}</b> {t('sets')}</span>}
-          <span><b>{N(e.rx.reps[0])}–{N(e.rx.reps[1])}</b> {unit}</span>
-          {!cardio && <span><b>{N(rest)}</b> {t('sec')} {t('restShort')}</span>}
-          <span><Icon n="clock" s={13} /><b>~{N(mins)}</b> {t('min')} {t('totalTime')}</span>
+          {!cardio && <span><b>{N(r.sets)}</b><small>{t('sets')}</small></span>}
+          <span><b>{N(e.rx.reps[0])}–{N(e.rx.reps[1])}</b><small>{unit}</small></span>
+          {!cardio && <span><b>{N(rest)}</b><small>{t('sec')} {t('restShort')}</small></span>}
+          <span><b>~{N(mins)}</b><small>{t('min')} {t('totalTime')}</small></span>
         </div>
       </header>
       <section className="card flush media">
