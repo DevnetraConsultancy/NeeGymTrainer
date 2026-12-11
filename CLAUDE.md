@@ -31,6 +31,7 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
     The app reads the catalog from the DB and falls back to `src/catalog.js`.
 - **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
 - Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. The user picks Full body / Focus on the Plan page or in Settings (saved as `prefs.planStyle`). The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
+- **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
 
 ## Key logic
 | File | What |
@@ -55,10 +56,9 @@ npm run build
 Neon Auth allows localhost.
 
 ## Done
-Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
+Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · fixed mannequin poses (DB bench press, T-bar row, DB row, pec fly machine arms) · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
 
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
-- Some mannequin poses need polishing: `db_bench_press`, `tbar_row`, `db_row`, `pec_fly` machine arms.
 - Google OAuth app is in "Testing" — publish/verify before opening to the public.
 - iPhone Safari cannot vibrate; only the red flash shows there.

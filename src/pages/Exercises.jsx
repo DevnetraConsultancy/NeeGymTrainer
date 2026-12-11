@@ -71,7 +71,7 @@ export function ExerciseDetail({ id, onBack }) {
         </div>
       </header>
       <section className="card flush media">
-        {media === '3d' && <Viewer3D anim={e.anim} group={e.group} height={250} />}
+        {media === '3d' && <Viewer3D anim={e.anim} group={e.group} height={250} muscles={{ primary: e.primary || [], secondary: e.secondary || [] }} />}
         {media === 'machine' && <div className="media-pane">{hasArt(e.machine) ? <MachineArt id={e.machine} size={190} /> : m?.photo ? <img className="eq-photo" src={m.photo} alt={pick(m.name, lang)} /> : <Icon n={e.group === 'cardio' ? 'flame' : 'dumbbell'} s={48} />}<span className="muted tiny">{pick(m?.name, lang)}</span></div>}
         {media === 'muscles' && <div className="media-pane"><BodyMap primary={e.primary} secondary={e.secondary} h={196} /><div className="legend"><span><i className="lp" />{t('primary')}</span><span><i className="ls" />{t('secondary')}</span></div></div>}
         <div className="media-tabs"><Seg options={[['3d', t('tab3d')], ['machine', t('tabMachine')], ['muscles', t('tabMuscles')]]} value={media} onChange={setMedia} /></div>
