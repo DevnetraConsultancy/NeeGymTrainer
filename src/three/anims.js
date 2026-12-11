@@ -371,6 +371,111 @@ export const ANIMS = {
     B: { yaw: S, pos: [0, 0.27, 0], pitch: 80, neck: -20, lHip: [2, 4], lKnee: 0, lAnk: -70, lSh: [80, 10], lEl: 90 },
     build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
   },
+  // ---- New exercises (On Focus days). Key angles follow ACE / NSCA technique notes.
+  arm_warmup: {
+    cam: 'front', cues: ['Sh'], active: ['delts'], anchor: null, cycle: 1.6,
+    pose: (t) => { const a = t * 2 * Math.PI; return { yaw: 0, pos: [0, 0.99, 0], lSh: [10 + 25 * Math.sin(a), 80 + 12 * Math.cos(a)], lEl: 6 }; },
+  },
+  incline_db_press: {
+    cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
+    // Bench at ~30 deg. Top: arms straight over the upper chest. Bottom: dumbbells beside the chest, elbows ~45 deg from the body.
+    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [96, 1], lEl: 4 },
+    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.5, 0.08, 0.3, k.C.pad), 0.2, 0.47, 0));
+      g.add(k.at(k.box(0.85, 0.08, 0.3, k.C.pad), -0.27, 0.72, 0, 0, 0, -0.52));
+      g.add(k.beam([-0.55, 0.02, 0], [-0.45, 0.62, 0], 0.07)); g.add(k.beam([0.3, 0.02, 0], [0.3, 0.43, 0], 0.07));
+      scene.add(g);
+      const d1 = k.dumbbell(0.3), d2 = k.dumbbell(0.3); [d1, d2].forEach((d) => { d.rotation.x = Math.PI / 2; scene.add(d); });
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)); d2.position.copy(fig.world(fig.joints.rHand)); };
+    },
+  },
+  cable_fly: {
+    cam: 'front3', cues: ['El'], active: ['chest', 'delts'], anchor: null,
+    // Elbows keep the same small bend (~15 deg); the hands meet in front of the chest.
+    A: { yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, -70], lEl: 16 },
+    B: { yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, 30], lEl: 16 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      [-1, 1].forEach((s) => { g.add(k.beam([-0.3, 0, 0.95 * s], [-0.3, 2.1, 0.95 * s], 0.09)); });
+      g.add(k.beam([-0.3, 2.1, -0.95], [-0.3, 2.1, 0.95], 0.08));
+      g.add(k.at(k.box(0.5, 0.05, 2.2, k.C.frame2), -0.3, 0.025, 0));
+      scene.add(g);
+      const c1 = k.cable(scene), c2 = k.cable(scene);
+      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.14, k.C.pad); scene.add(h); return h; });
+      return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); hs[0].position.copy(a); hs[1].position.copy(b); c1(V(-0.3, 1.45, 0.9), a); c2(V(-0.3, 1.45, -0.9), b); };
+    },
+  },
+  hammer_curl: {
+    cam: 'side', cues: ['El'], active: ['upperarm', 'forearm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [4, 8], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [12, 8], lEl: 132 },
+    build: (k, scene) => {
+      const d1 = k.dumbbell(0.24), d2 = k.dumbbell(0.24); scene.add(d1); scene.add(d2); // neutral grip: handle vertical
+      d1.rotation.z = Math.PI / 2; d2.rotation.z = Math.PI / 2;
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)); d2.position.copy(fig.world(fig.joints.rHand)); };
+    },
+  },
+  overhead_triceps: {
+    cam: 'side', cues: ['El'], active: ['upperarm'], anchor: null,
+    // Facing away from a low pulley, staggered stance, upper arms by the ears; only the elbows move.
+    A: { yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [160, 10], lEl: 130 },
+    B: { yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [168, 10], lEl: 8 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.beam([-0.75, 0.0, 0], [-0.75, 2.1, 0], 0.1));
+      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), -0.75, 0.025, 0));
+      scene.add(g);
+      const ropes = [0, 1].map(() => { const r = k.cyl(0.018, 0.16, k.C.pad); scene.add(r); return r; });
+      const c = k.cable(scene);
+      return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); ropes[0].position.copy(a); ropes[1].position.copy(b); c(V(-0.7, 0.15, 0), mid(a, b)); };
+    },
+  },
+  dead_bug: {
+    cam: 'side', cues: ['Hip', 'Knee'], active: ['abs'], anchor: null,
+    // On the back, low back pressed down. Start: arms up, hips and knees 90 deg. Out: one arm overhead, the opposite leg long.
+    A: { yaw: S, pos: [0, 0.11, 0], pitch: -90, neck: 8, lHip: [90, 6], lKnee: 90, rHip: [90, 6], rKnee: 90, lAnk: 0, lSh: [90, 6], rSh: [90, 6], lEl: 2, rEl: 2 },
+    B: { yaw: S, pos: [0, 0.11, 0], pitch: -90, neck: 8, lHip: [90, 6], lKnee: 90, rHip: [18, 6], rKnee: 6, lAnk: 0, lSh: [168, 6], rSh: [90, 6], lEl: 2, rEl: 2 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
+  },
+  side_plank: {
+    cam: 'front', cues: ['Hip'], active: ['abs', 'pelvis'], hold: true,
+    // Lying on the side, support hand under the shoulder, body in one straight line.
+    A: { yaw: 0, pos: [0, 0.42, 0], roll: 72, lHip: [0, 2], lKnee: 0, lSh: [0, 6], lEl: 0, rSh: [0, 90], rEl: 90 },
+    B: { yaw: 0, pos: [0, 0.43, 0], roll: 72, lHip: [0, 3], lKnee: 0, lSh: [0, 8], lEl: 0, rSh: [0, 90], rEl: 90 },
+    build: (k, scene) => { scene.add(k.at(k.box(0.7, 0.015, 1.9, k.C.pad), 0, 0.008, 0)); },
+  },
+  cable_crunch: {
+    cam: 'side', cues: ['Hip'], active: ['abs'], anchor: null,
+    // Kneeling, hips stay over the knees; the spine curls down, the rope stays beside the head.
+    A: { yaw: S, pos: [0, 0.55, 0], pitch: 20, spine: 4, neck: -10, lHip: [20, 8], lKnee: 92, lAnk: -60, lSh: [150, 18], lEl: 130 },
+    B: { yaw: S, pos: [0, 0.53, 0], pitch: 46, spine: 40, neck: 10, lHip: [46, 8], lKnee: 92, lAnk: -60, lSh: [120, 18], lEl: 130 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.beam([0.75, 0.0, 0], [0.75, 2.2, 0], 0.1));
+      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.75, 0.025, 0));
+      g.add(k.at(k.box(0.5, 0.03, 0.5, k.C.pad), -0.2, 0.015, 0));
+      scene.add(g);
+      const c = k.cable(scene);
+      return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); c(V(0.7, 2.1, 0), h); };
+    },
+  },
+  pallof_press: {
+    cam: 'front3', cues: ['El'], active: ['abs'], anchor: null,
+    // Side-on to the cable; press the hands straight out from the chest and resist the turn.
+    A: { yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [30, 4, 40], lEl: 100 },
+    B: { yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [88, 4, 22], lEl: 6 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.beam([0, 0.0, -0.95], [0, 2.1, -0.95], 0.1));
+      g.add(k.at(k.box(0.7, 0.05, 0.5, k.C.frame2), 0, 0.025, -0.95));
+      scene.add(g);
+      const hd = k.cyl(0.02, 0.14, k.C.pad); scene.add(hd);
+      const c = k.cable(scene);
+      return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); hd.position.copy(h); c(V(0, 1.3, -0.9), h); };
+    },
+  },
   tbar_row: {
     // Chest-supported: chest rests on a pad at ~45 deg, arms hang straight down, then pull the elbows back.
     cam: 'side', cues: ['El'], active: ['back', 'upperarm'],
@@ -410,4 +515,4 @@ export const ANIMS = {
 };
 
 // Machine-to-animation default for exercises added later without their own animation
-export const PATTERN_FALLBACK = { legs: 'leg_press', back: 'lat_pulldown', chest: 'pec_fly', shoulders: 'shoulder_press', arms: 'cable_curl', core: 'plank', cardio: 'treadmill_walk' };
+export const PATTERN_FALLBACK = { legs: 'leg_press', back: 'lat_pulldown', chest: 'pec_fly', shoulders: 'shoulder_press', arms: 'cable_curl', core: 'plank', cardio: 'treadmill_walk', warmup: 'arm_warmup' };

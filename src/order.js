@@ -1,8 +1,8 @@
 // Exercise order safety, based on ACSM guidance: warm up first, large multi-joint exercises before
 // small single-joint ones that tire the same muscles (a small lift's helper muscle counts when it is the big lift's main muscle), and core work after heavy compound lifts.
-const isIso = (e) => e && !e.compound && e.group !== 'cardio' && e.group !== 'core';
+const isIso = (e) => e && !e.compound && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'core';
 const isCore = (e) => e && e.group === 'core';
-const isCardio = (e) => e && e.group === 'cardio';
+const isCardio = (e) => e && (e.group === 'cardio' || e.group === 'warmup'); // warm-ups (walk, bike, arm warm-up) go first
 const overlap = (a, b) => a.filter((m) => b.includes(m));
 
 // All rule breaks in an order. Each: { kind, a (too early), b (should come first), muscle }
