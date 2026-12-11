@@ -73,6 +73,7 @@ The owner checks on **mobile only** (360–430px). Every page must follow the sa
 | Text | Short. Bangla text has no stray English words; units in Bangla (সেমি, কেজি) |
 | Header | ☰ menu left, title/logo center, nothing on the right (profile only from the menu) |
 | Machine pictures | `Thumb` drawings have no frame/box around them |
+| 3D stage | `.viewer` = deep gradient from `--accent` to near black in both themes; 3D / Machine / Muscles switch sits under the picture; pinch zoom + 2-finger pan, double-tap reset |
 | Reorder | Always the ⋮ handle (`grip` icon) with the `order.js` check; no up/down arrows |
 Check every change at 360 and 430px, dark and white theme, before merging.
 

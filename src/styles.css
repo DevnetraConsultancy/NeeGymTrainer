@@ -633,3 +633,12 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .media .media-tabs .seg button { height: 32px; font-size: 12px; }
 .media-hint { font-size: 11.5px; color: var(--muted); text-align: center; }
 .media .viewer-canvas canvas { touch-action: none; }
+/* 3D stage: a deep gradient from the app colour to near black (both themes), so the light figure stands out */
+.viewer { background: radial-gradient(130% 100% at 50% 0%, color-mix(in srgb, var(--accent) 46%, #0a0a0a) 0%, color-mix(in srgb, var(--accent) 16%, #070707) 52%, #050505 100%); }
+.login-hero .viewer { background: transparent; }
+/* Audit fixes: facts list never wider than the screen; colour dots and toggles easy to tap */
+.facts dl { grid-template-columns: minmax(84px, 36%) minmax(0, 1fr); }
+.facts dt, .facts dd { min-width: 0; overflow-wrap: anywhere; }
+.swatches { grid-template-columns: repeat(5, 1fr); row-gap: 10px; }
+.swatches .sw { max-width: 40px; }
+.toggle { position: relative; } .toggle::before { content: ''; position: absolute; inset: -8px -4px; }
