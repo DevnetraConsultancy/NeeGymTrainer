@@ -31,8 +31,21 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
     The app reads the catalog from the DB and falls back to `src/catalog.js`.
 - **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
 - On Focus plans (`kind: 'single'` in data, `'focus'` in the `plans.kind` column): one area per session, picked from Home, not in the calendar. `db/on_focus.sql` adds them and the 9 new exercises (not run yet). The store merges built-in exercises and plans the DB lacks.
-- Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. The user picks Full body / Focus on the Plan page or in Settings (saved as `prefs.planStyle`). The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
+- Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. **The split follows days/week automatically** (`styleFor`): 2–3 days = Full body A/B/C (never on two days in a row; a custom pick with adjacent days is refused), 4 = Upper/Lower, 5–6 = Push/Pull/Legs (Settings warns that 5–6 is for people who already train). `prefs.planStyle` is no longer used. The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
 - **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
+
+## Training standards (ACSM 2009/2026, NSCA, WHO 2020) — keep these when changing plans
+| Rule | Where |
+|---|---|
+| 48 h rest per muscle: a plan whose main muscles (lifts, not core/cardio) were trained today or yesterday can't start; the list shows which muscles and the free date; Home tiles get the amber dot | `planBlock` in `src/store.jsx`, `PlanList` |
+| Weight up only after 2 sessions in a row with all sets at the top reps at the same weight, at most ~10% (2.5 kg if the machine step is too big, else +2 reps first) | `recommend` in `src/progress.js` |
+| Timed mode asks "how many reps?" after the bell; only real reps are saved | `src/pages/Workout.jsx` |
+| Own rest never under 60 s (90 s for compound lifts) | `restOf` in `src/progress.js` |
+| Weekly cardio meter, goal 150 min (WHO) | Home, `cardioWeek` in store |
+| Weekly sets (3-day full body, weeks 3–4): ~6–12 per muscle; back thigh via `leg_curl` (A) + `db_rdl` (C), calves B + C | `PLANS` in `src/catalog.js` |
+| "Stop with 2 good reps left" (RIR 2) on lists and every set; 1 light warm-up set before the first big lift | `PlanList`, Workout |
+| Weeks 1–2 of the first cycle: level-2 moves swapped for easier ones (`EASY_SWAP`), saved orders keep the real ids | `src/store.jsx` |
+| On Focus session capped at 10 hard sets for its area; Custom warns if legs/push/pull is missing | store `setsOf(ex, pid)`, `Balance` in Plan.jsx |
 
 ## Design rules (keep the whole app uniform)
 The owner checks on **mobile only** (360–430px). Every page must follow the same system:
@@ -60,7 +73,7 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 | `src/pages/Custom.jsx` | User's own workout, step 1: name + pick exercises (no ordering here), saved as routine `CUSTOM` (+ `prefs.customName`); "Next" opens `#/list/CUSTOM` for ordering and Start |
 | `src/pages/Guide.jsx` | ☰ "How the app works": daily steps, Full body A/B/C (exercise names read from the catalog), 4-week sets, order rules, progression, Manual/Timed mode, On Focus/Custom, glossary of gym words (Rep, Set, RIR, 1RM, PPL…). Keep it in sync when rules change |
 | `src/theme.js` | App color presets (4 solid + 4 gradient, no custom picker) → CSS vars `--accent`, `--accent2`, `--grad`. Themes: AMOLED black (`dark`) and White (`light`) |
-| Prefs (profiles.prefs) | `accent`, `workMode` manual/timed, `setSec` 30/45/60/90, `restMode`, `warmup` (arm warm-up before A/B/C), `dayMode` rec/n/custom/flex, `customDays` (0 = Mon), `customName`, `planStyle` |
+| Prefs (profiles.prefs) | `accent`, `workMode` manual/timed, `setSec` 30/45/60/90, `restMode`, `warmup` (arm warm-up before A/B/C), `dayMode` rec/n/custom/flex, `customDays` (0 = Mon), `customName` (`planStyle` is old, ignored) |
 | `src/schedule.js` | Days/week → weekdays (or `customDays`; `flex` = no fixed days, next workout 48 h after the last full-body one), 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; full body at 4–6 days: sets × 3/days, .5 down, min 1, so weekly sets per muscle stay ~8–12, ACSM 2026) |
 | `src/progress.js` | Double progression: all sets at top of rep range → add `rx.inc`; all at minimum → +1 rep; failed twice → −10%; assist machines go the other way; plank +5 s; cardio +1 min. BMI + category (WHO; note for South Asians from 23) |
 | `src/store.jsx` | Data + offline-safe writes: per-user queue `ng_queue_<userId>` in localStorage, run in order, retried on load and on `online`. Session ids are made on the phone (uuid). Finisher sets use `set_no` ≥ 100 (`FINISHER_SET`) so they don't count as warm-up history. |
@@ -71,6 +84,7 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 ## Database changes
 SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
 `db/2026-12-11-avatars.sql` (profile photos, `avatars` table) was applied on 2026-12-11.
+`db/2026-12-11-standards.sql` (new `leg_curl` machine + exercise, plans A and C) was applied on 2026-12-11.
 **After any new table or column, refresh the Data API schema cache** (Neon Console → Data API → Refresh schema cache, or MCP `update_data_api`). Without it the app gets "table not found" and saves fail.
 
 ## Local dev

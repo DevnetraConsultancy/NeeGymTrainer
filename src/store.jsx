@@ -3,13 +3,22 @@ import { db } from './neon.js';
 import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
-import { buildMonth, setsFor } from './schedule.js';
+import { buildMonth, setsFor, styleFor, hasAdjacent } from './schedule.js';
+import { conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
 const Ctx = createContext(null);
 // DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
 const mergeById = (db, local) => [...db, ...local.filter((p) => !db.some((d) => d.id === p.id))];
 const mergePlans = (db) => mergeById(db, PLANS);
+
+// Beginner safety (ACSM 2009: start with machines and simple moves): in weeks 1-2 of the first 4-week cycle
+// the harder level-2 moves are swapped for an easier one that trains the same area. The first choice the plan
+// does not already have is used. From week 3 the real exercise comes back.
+export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'] };
+// One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
+const SINGLE_CAP = 10;
+const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup';
 export const useApp = () => useContext(Ctx);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -103,17 +112,48 @@ export function AppProvider({ children }) {
   const exById = exById0;
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
-  const style = prefs.planStyle === 'focus' ? 'focus' : 'full';
+  // Days a week decide the split (styleFor): the user only picks days.
+  const customOk = prefs.dayMode === 'custom' && Array.isArray(prefs.customDays) && prefs.customDays.length >= 2 && !(prefs.customDays.length <= 3 && hasAdjacent(prefs.customDays));
+  const daysN = customOk ? prefs.customDays.length : profile?.days_per_week || 3;
+  const style = styleFor(daysN);
   const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
-  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.setsDays, style), [month, style]);
+  const setsOf0 = useCallback((ex) => setsFor(ex, month.week, month.setsDays, style), [month, style]);
+  const easyWeeks = month.cycle === 1 && month.week <= 2;
   const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || (style === 'focus' ? 'PU' : 'A');
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 
-  const planOrder = useCallback((pid) => {
+  const planOrder0 = useCallback((pid) => {
     const plan = catX.plans.find((p) => p.id === pid); if (!plan) return [];
     const saved = (routines[pid] || []).filter((id) => plan.items.includes(id) && exById[id]);
     return [...saved, ...plan.items.filter((id) => !saved.includes(id) && exById[id])];
   }, [catX, routines, exById]);
+  // easy[pid] = { swappedInId: originalId } for the plans that get easier moves this week
+  const easyMap = useCallback((pid, ids) => {
+    const map = {}; if (!easyWeeks || pid === 'CUSTOM') return map;
+    ids.forEach((id) => { const alt = (EASY_SWAP[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
+    return map;
+  }, [easyWeeks, exById]);
+  const planOrder = useCallback((pid) => {
+    const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return ids;
+    const back = Object.fromEntries(Object.entries(map).map(([a, o]) => [o, a]));
+    let out = ids.map((id) => back[id] || id);
+    // A swapped-in small exercise that now sits before a big lift for the same muscle moves to after it
+    for (let k = 0; k < 4 && conflicts(out, exById).length; k++) {
+      const c = conflicts(out, exById).find((x) => map[x.a]); if (!c) break;
+      out = out.filter((x) => x !== c.a); out.splice(out.indexOf(c.b) + 1, 0, c.a);
+    }
+    return out;
+  }, [planOrder0, easyMap, exById]);
+  const easyFor = useCallback((pid) => easyMap(pid, planOrder0(pid)), [easyMap, planOrder0]);
+  // Sets for one exercise; an On Focus (single area) session is capped at SINGLE_CAP hard sets
+  const setsOf = useCallback((ex, pid) => {
+    const n = setsOf0(ex); const plan = pid && catX.plans.find((p) => p.id === pid);
+    if (!plan || plan.kind !== 'single' || !isLift(ex)) return n;
+    const lifts = planOrder(pid).map((id) => exById[id]).filter(isLift);
+    const per = lifts.map((e) => setsOf0(e)); let total = per.reduce((a, b) => a + b, 0);
+    for (let k = per.length - 1; total > SINGLE_CAP && k >= 0; k = k === 0 ? per.length - 1 : k - 1) { if (per[k] > 1) { per[k]--; total--; } else if (per.every((x) => x <= 1)) break; }
+    const at = lifts.findIndex((e) => e.id === ex.id); return at < 0 ? n : per[at];
+  }, [setsOf0, catX, planOrder, exById]);
   const needsFinisher = profile && (profile.goal === 'fat' || (bmi && bmi >= 25));
   const workoutItems = useCallback((pid) => {
     const items = planOrder(pid).map((id) => ({ id }));
@@ -126,11 +166,25 @@ export function AppProvider({ children }) {
     return items;
   }, [planOrder, needsFinisher, exById, prefs.warmup]);
 
-  // Body areas trained in the last 48 h (ACSM: rest a muscle group about 48 h between hard sessions)
-  const recentAreas = useMemo(() => {
-    const since = Date.now() - 48 * 3600 * 1000, out = new Set();
-    logs.forEach((l) => { if (new Date(l.created_at).getTime() < since) return; const e = exById[l.exercise_id]; if (e && e.group !== 'cardio' && e.group !== 'warmup') out.add(e.group); });
+  // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
+  // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
+  const recentMuscles = useMemo(() => {
+    const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1); const since = y.getTime(); const out = new Map();
+    logs.forEach((l) => { const at = new Date(l.created_at).getTime(); if (at < since || l.set_no >= 100) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, Math.max(out.get(m) || 0, at))); });
     return out;
+  }, [logs, exById]);
+  const recentAreas = useMemo(() => new Set([...recentMuscles.keys()]), [recentMuscles]);
+  // Why a plan can't start now: the muscles it shares with the last 2 days, and the first day it is free again
+  const planBlock = useCallback((pid) => {
+    const ms = new Set(); planOrder(pid).forEach((id) => { const e = exById[id]; if (isLift(e) && e.group !== 'core') (e.primary || []).forEach((m) => recentMuscles.has(m) && ms.add(m)); });
+    if (!ms.size) return null;
+    const last = Math.max(...[...ms].map((m) => recentMuscles.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2);
+    return { muscles: [...ms], free };
+  }, [planOrder, exById, recentMuscles]);
+  // Cardio minutes this week (Monday to today); WHO 2020: 150-300 min of moderate cardio a week
+  const cardioWeek = useMemo(() => {
+    const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    return logs.reduce((s, l) => { const e = exById[l.exercise_id]; return e && e.type === 'cardio' && new Date(l.created_at) >= mon ? s + (Number(l.reps) || 0) : s; }, 0);
   }, [logs, exById]);
 
   const saveProfile = useCallback(async (patch) => {
@@ -169,10 +223,12 @@ export function AppProvider({ children }) {
     flush(); window.addEventListener('online', flush); return () => window.removeEventListener('online', flush);
   }, [qKey, flush]);
 
-  const saveRoutine = useCallback(async (pid, order) => {
+  const saveRoutine = useCallback(async (pid, order0) => {
+    // Easy-swap weeks: save the real exercise ids, so the order still fits when the swap ends
+    const map = pid === 'CUSTOM' ? {} : easyFor(pid); const order = order0.map((id) => map[id] || id);
     setRoutines((r) => ({ ...r, [pid]: order }));
     await db.from('routines').upsert({ user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() }, { onConflict: 'user_id,plan_key' });
-  }, [user]);
+  }, [user, easyFor]);
   const resetRoutine = useCallback(async (pid) => {
     setRoutines((r) => { const n = { ...r }; delete n[pid]; return n; });
     await db.from('routines').delete().eq('plan_key', pid).eq('user_id', user.id);
@@ -228,7 +284,7 @@ export function AppProvider({ children }) {
     await signOut();
   }, [flush, qKey, signOut]);
 
-  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
+  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
     logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

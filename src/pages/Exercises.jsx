@@ -3,7 +3,7 @@ import { useApp, canGoBack } from '../store.jsx';
 import { Icon, Thumb, Viewer3D, BodyMap, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
-import { recommend } from '../progress.js';
+import { recommend, restOf } from '../progress.js';
 import { MachineArt, hasArt } from '../machines.jsx';
 
 export function Library() {
@@ -40,7 +40,7 @@ export function ExerciseDetail({ id, onBack }) {
   if (!e) return <div className="page"><button className="back" onClick={back}><Icon n="back" />{t('back')}</button></div>;
   const m = machineById[e.machine];
   const r = recommend(e, logs.filter((l) => l.exercise_id === id), setsOf(e));
-  const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
+  const rest = restOf(e, prefs, profile);
   const cardio = e.type === 'cardio', hold = e.type === 'time';
   const unit = cardio ? t('min') : hold ? t('sec') : t('reps');
   // Same estimate as the Home page: about 45 s of work per set plus rest, plus 1 min to set up

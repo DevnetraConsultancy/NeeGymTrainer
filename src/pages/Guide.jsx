@@ -13,22 +13,30 @@ const STEPS = [
     L('You see today\'s full list. Tap an exercise to learn it.', 'আজকের পুরো তালিকা আসবে। কোনো এক্সারসাইজে চাপলে শেখার পেজ খুলবে।'),
     L('Tap Start at the bottom of the list.', 'তালিকার নিচে "শুরু" চাপুন।'),
   ]],
-  ['plan', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [
+  ['plan', L('Days a week decide the plan', 'সপ্তাহে কদিন, সেটাই প্ল্যান ঠিক করে'), [
+    L('2–3 days: full body, a rest day between (never two days in a row).', '২–৩ দিন: ফুল বডি, মাঝে একদিন বিশ্রাম (পরপর দুদিন কখনো নয়)।'),
+    L('4 days: Upper / Lower body. 5–6 days: Push / Pull / Legs (for people who already train).', '৪ দিন: উপর / নিচ ভাগ। ৫–৬ দিন: পুশ / পুল / লেগস (যাঁরা আগে থেকে করছেন)।'),
+    L('Every muscle works twice a week and rests about 48 h. If a muscle worked in the last 2 days, Start stays locked and shows when it is free.', 'প্রতিটা মাসল সপ্তাহে ২ বার খাটে, মাঝে প্রায় ৪৮ ঘণ্টা বিশ্রাম। গত ২ দিনে কোনো মাসল খাটলে "শুরু" বন্ধ থাকে, কবে খুলবে লেখা থাকে।'),
+  ]],
+  ['clock', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [
     L('Weeks 1–2: 2 sets of each exercise, so the body gets used to it.', 'সপ্তাহ ১–২: প্রতিটায় ২ সেট, শরীর যাতে মানিয়ে নেয়।'),
     L('Weeks 3–4: the full sets shown in the list (e.g. 3 × 10–12).', 'সপ্তাহ ৩–৪: তালিকায় যত সেট লেখা, পুরোটা (যেমন ৩ × ১০–১২)।'),
-    L('The same muscle rests about 48 hours before its next hard session.', 'একই মাসল পরের ভারী দিনের আগে প্রায় ৪৮ ঘণ্টা বিশ্রাম পায়।'),
+    L('First 2 weeks: harder moves (e.g. hack squat) are swapped for easier ones (e.g. leg press).', 'প্রথম ২ সপ্তাহ: কঠিন মুভ (যেমন হ্যাক স্কোয়াট) বদলে সহজটা (যেমন লেগ প্রেস) দেওয়া হয়।'),
+    L('Stop each set when you could still do 2 more good reps. Rest at least 60 s.', 'প্রতি সেটে থামুন যখন আরও ২টা ভালো রেপ পারতেন। বিশ্রাম কমপক্ষে ৬০ সেকেন্ড।'),
   ]],
   ['grip', L('Changing the order', 'ক্রম বদলানো'), [
     L('Hold ⋮ and drag. Green = safe, red = not safe (it moves back).', '⋮ ধরে টানুন। সবুজ = ঠিক, লাল = ঠিক না (আগের জায়গায় ফিরে যায়)।'),
     L('Rules: warm-up first, big exercises before small ones for the same muscle, core near the end.', 'নিয়ম: ওয়ার্ম-আপ আগে, একই মাসলের বড় এক্সারসাইজ ছোটটার আগে, কোর শেষের দিকে।'),
   ]],
   ['chart', L('When the weight goes up', 'ওজন কখন বাড়বে'), [
-    L('All sets at the top of the rep range: next time the app adds a little weight.', 'সব সেটে রেপের ওপরের সংখ্যা পারলে: পরের বার অ্যাপ একটু ওজন বাড়াবে।'),
+    L('All sets at the top of the rep range, two workouts in a row: the weight goes up, by at most about 10%.', 'পরপর দুই দিন সব সেটে রেপের ওপরের সংখ্যা পারলে: ওজন বাড়বে, বড়জোর প্রায় ১০%।'),
+    L('Example: 40 kg, 3 × 12 on Monday and again on Wednesday → Friday 42.5 kg.', 'উদাহরণ: সোম আর বুধ দুদিনই ৪০ কেজিতে ৩ × ১২ → শুক্রবার ৪২.৫ কেজি।'),
     L('Missed twice: the weight drops about 10%.', 'পরপর দুবার না পারলে: ওজন প্রায় ১০% কমবে।'),
   ]],
   ['clock', L('During the workout', 'ওয়ার্কআউটের সময়'), [
     L('Settings → Workout mode. Manual: tap "Next set" after each set.', 'সেটিংস → ওয়ার্কআউট মোড। ম্যানুয়াল: প্রতি সেটের পর "পরের সেট" চাপুন।'),
-    L('Timed: each set runs on a timer, a bell rings, then the next starts.', 'টাইমড: প্রতি সেট টাইমারে চলে, ঘণ্টা বাজে, তারপর পরেরটা নিজে শুরু হয়।'),
+    L('Timed: each set runs on a timer, a bell rings, you enter how many reps you did, then rest starts.', 'টাইমড: প্রতি সেট টাইমারে চলে, ঘণ্টা বাজে, কত রেপ হলো লিখুন, তারপর বিশ্রাম শুরু।'),
+    L('Cardio: aim for 150 min a week (WHO). Home shows how much you did.', 'কার্ডিও: সপ্তাহে ১৫০ মিনিট লক্ষ্য (WHO)। হোমে কতটা হলো দেখায়।'),
   ]],
   ['dumbbell', L('On Focus and Custom', 'অন ফোকাস আর কাস্টম'), [
     L('On Focus: one body area today (e.g. chest). Pick it on Home.', 'অন ফোকাস: আজ শুধু একটা অংশ (যেমন বুক)। হোমে বেছে নিন।'),
@@ -87,7 +95,7 @@ export default function Guide() {
           <div key={v.en}><dt>{typeof k === 'string' ? k : pick(k, lang)}</dt><dd>{pick(v, lang)}</dd></div>
         ))}</dl>
       </section>
-      <p className="tiny muted g-src">{lang === 'bn' ? 'সূত্র: ACSM পজিশন স্ট্যান্ড, রেজিস্ট্যান্স ট্রেনিং (Ratamess ও অন্যান্য, ২০০৯)।' : 'Source: ACSM position stand on resistance training progression (Ratamess et al., 2009).'}</p>
+      <p className="tiny muted g-src">{lang === 'bn' ? 'সূত্র: ACSM পজিশন স্ট্যান্ড ২০০৯ ও ২০২৬, NSCA, WHO ২০২০ ব্যায়াম গাইডলাইন।' : 'Sources: ACSM position stands 2009 and 2026, NSCA, WHO 2020 activity guidelines.'}</p>
     </div>
   );
 }

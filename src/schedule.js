@@ -9,6 +9,12 @@ const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Da
 // Training weekdays (0 = Monday) for each choice, spread so rest days fall between sessions where possible
 export const WEEKDAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 const LETTERS = ['A', 'B', 'C'];
+// The split follows the days a week (ACSM 2009 progression models; NSCA): up to 3 days = full body
+// (2-3 non-touching days), 4 days = upper/lower, 5-6 days = push/pull/legs. Each muscle gets 2 sessions a week
+// (Schoenfeld 2016 meta-analysis) and about 48 h rest before its next hard session. The user does not pick this.
+export const styleFor = (days) => (days >= 4 ? 'focus' : 'full');
+// Two picked weekdays next to each other (Sunday and Monday count too)
+export const hasAdjacent = (wd) => wd.some((d) => wd.includes((d + 1) % 7));
 // Focus (split) week: the day types in order for each days/week choice. 4-6 days hit each area twice a week.
 export const FOCUS_WEEK = { 2: ['UP', 'LO'], 3: ['PU', 'PL', 'LG'], 4: ['UP', 'LO', 'UP', 'LO'], 5: ['PU', 'PL', 'LG', 'UP', 'LO'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'] };
 
@@ -30,7 +36,9 @@ export function setsFor(ex, week, days, style = 'full') {
 // (full body: 48 h, so the same muscles rest about 2 days - ACSM 2009; focus splits: next day).
 export function buildMonth(profile, finished = [], now = new Date(), style = 'full', opts = {}) {
   const flex = opts.mode === 'flex';
-  const custom = opts.mode === 'custom' && Array.isArray(opts.customDays) && opts.customDays.length >= 2 ? [...opts.customDays].sort((a, b) => a - b) : null;
+  let custom = opts.mode === 'custom' && Array.isArray(opts.customDays) && opts.customDays.length >= 2 ? [...opts.customDays].sort((a, b) => a - b) : null;
+  // Full body (2-3 days) never on two days in a row: such a pick falls back to the standard weekdays
+  if (custom && custom.length <= 3 && hasAdjacent(custom)) custom = null;
   const days = custom ? custom.length : profile?.days_per_week || 3;
   const start0 = parse(profile?.plan_start || mondayOf(now));
   const today = new Date(now); today.setHours(0, 0, 0, 0);

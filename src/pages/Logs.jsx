@@ -116,7 +116,7 @@ export function Settings() {
       <section className="card">
         <h3>{t('restTimer')}</h3>
         <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode === 'mine' ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
-        {prefs.restMode === 'mine' ? <div style={{ marginTop: 10 }}><Stepper value={restSec} step={15} min={30} max={180} unit={t('sec')} onChange={changeRest} /></div> : <p className="tiny muted" style={{ marginTop: 8 }}>{t('restRecSub')}</p>}
+        {prefs.restMode === 'mine' ? <div style={{ marginTop: 10 }}><Stepper value={Math.max(60, restSec)} step={15} min={60} max={180} unit={t('sec')} onChange={changeRest} /></div> : <p className="tiny muted" style={{ marginTop: 8 }}>{t('restRecSub')}</p>}
       </section>
       <section className="card">
         <h3>{t('workMode')}</h3>
@@ -127,8 +127,6 @@ export function Settings() {
       <section className="card">
         <h3>{t('daysQ')}</h3>
         <DaysPicker value={dv} onChange={changeDays} />
-        <div className="srow" style={{ marginTop: 8 }}><span className="srow-l">{t('planStyle')}</span><Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={prefs.planStyle === 'focus' ? 'focus' : 'full'} onChange={(v) => setPrefs({ planStyle: v })} /></div>
-        {prefs.planStyle === 'focus' && <p className="tiny muted">{t('focusNote')}</p>}
       </section>
       <section className="card">
         <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>

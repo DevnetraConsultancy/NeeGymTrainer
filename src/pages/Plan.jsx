@@ -3,17 +3,18 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor, 
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useApp } from '../store.jsx';
+import { restOf } from '../progress.js';
 import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { conflicts, newConflicts, safeSwaps, explain, buzz } from '../order.js';
 
-function Row({ id, idx, flash, over }) {
+function Row({ id, idx, flash, over, pid, easyOf }) {
   const { exById, lang, t, go, setsOf, prefs, profile } = useApp(); const e = exById[id];
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 5 : 'auto' };
   const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('reps');
-  const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
+  const rest = restOf(e, prefs, profile);
   const cls = 'prow' + (isDragging ? ' dragging' : '') + (flash ? ' flash-' + flash : '') + (isDragging && over ? ' over-' + over : '');
   return (
     <div ref={setNodeRef} style={style} className={cls}>
@@ -21,7 +22,7 @@ function Row({ id, idx, flash, over }) {
       <button className="prow-main" onClick={() => go('ex/' + id)}>
         <Thumb ex={e} size={40} />
         <div><b>{pick(e.name, lang)}</b>
-          <span className="muted tiny pmeta"><i>{num(setsOf(e), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span></div>
+          <span className="muted tiny pmeta"><i>{num(setsOf(e, pid), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span>{easyOf && <span className="easy-tag">{t('easyFor').replace('{x}', pick(exById[easyOf]?.name, lang))}</span>}</div>
       </button>
       <button className="grip" {...attributes} {...listeners} aria-label="drag"><Icon n="grip" /></button>
     </div>
@@ -53,7 +54,9 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go } = useApp();
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat } = useApp();
+  const block = planBlock(pid); const easy = easyFor(pid);
+  const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
   const lastBad = useRef(null);
@@ -106,14 +109,27 @@ export function PlanList({ pid, sub }) {
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
           <div className="plist">{order.map((id, i) => {
             const c = bad.find((x) => x.a === id);
-            return <React.Fragment key={id}><Row id={id} idx={i} flash={flash[id] || (badIds.has(id) ? 'stay-red' : undefined)} over={over} />{c && <p className="cwarn"><Icon n="info" s={14} />{explain(c, exById, t, lang, MUSCLES)}</p>}</React.Fragment>;
+            return <React.Fragment key={id}><Row id={id} idx={i} pid={pid} easyOf={easy[id]} flash={flash[id] || (badIds.has(id) ? 'stay-red' : undefined)} over={over} />{c && <p className="cwarn"><Icon n="info" s={14} />{explain(c, exById, t, lang, MUSCLES)}</p>}</React.Fragment>;
           })}</div>
         </SortableContext>
       </DndContext>
+      {pid === 'CUSTOM' && <Balance ids={order} />}
+      {plan?.kind !== 'single' || plan?.area !== 'cardio' ? <p className="rir-note"><Icon n="info" s={15} />{t('rirCue')}</p> : null}
       {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
-      <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
+      {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
+      <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
     </>
   );
+}
+
+// Custom workout: a whole-body program needs legs, a push and a pull (ACSM 2026: train all major muscles).
+// Only a warning; the user may still do it.
+function Balance({ ids }) {
+  const { t, exById } = useApp(); const es = ids.map((id) => exById[id]).filter(Boolean);
+  const has = (f) => es.some(f);
+  const miss = [['legs', (e) => e.group === 'legs'], ['push', (e) => e.group === 'chest' || (e.group === 'shoulders' && e.compound)], ['pull', (e) => e.group === 'back']].filter(([, f]) => !has(f)).map(([k]) => t('bal_' + k));
+  if (!miss.length) return null;
+  return <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('balTitle')}</b>{t('balSub').replace('{x}', miss.join(', '))}</div></div>;
 }
 
 // Opened from Home (Recommended, On Focus, Custom): the plan's full list, ready to start.
@@ -136,7 +152,7 @@ export function PlanDay({ pid }) {
 export const planTitle = (plan, t, lang) => (plan?.kind === 'full' ? t('styleFull') : pick(plan?.name, lang));
 
 export default function Plan() {
-  const { t, lang, cat, month, todayPlan, go, style, setPrefs } = useApp();
+  const { t, lang, cat, month, todayPlan, go, style } = useApp();
   const firstSlot = month.todaySlot?.train ? month.todaySlot : month.next;
   const [selKey, setSelKey] = useState(firstSlot?.key);
   const sel = month.slots.find((s) => s.key === selKey) || firstSlot;
@@ -148,8 +164,7 @@ export default function Plan() {
     <div className="page">
       <header className="top"><div><h1>{t('monthPlan')}</h1></div>
         <button className="chip" onClick={() => go('settings')}>{month.flex ? t('flex') : `${num(month.days, lang)} ${t('perWeek')}`} · {t('change')}</button></header>
-      <Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={style} onChange={(v) => setPrefs({ planStyle: v })} />
-      {style === 'focus' && <p className="tiny muted" style={{ margin: '0 2px' }}>{t('focusNote')}</p>}
+      <p className="split-note"><Icon n="info" s={15} />{t('split_' + (month.days >= 5 ? 'ppl' : month.days === 4 ? 'ul' : 'full'))}</p>
       <section className="card">
         <Calendar sel={sel?.key} onPick={(s) => setSelKey(s.key)} />
         <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} /><Icon n="check" s={12} /></span></div>
