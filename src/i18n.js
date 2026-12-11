@@ -143,6 +143,7 @@ export const STR = {
   workMode: { en: "Workout mode", bn: "ওয়ার্কআউট মোড" },
   manual: { en: "Manual", bn: "ম্যানুয়াল" },
   timed: { en: "Timed", bn: "টাইমড" },
+  skipSetup: { en: 'Skip for now', bn: 'এখন বাদ দিন' }, finishProfile: { en: 'Add your details', bn: 'আপনার তথ্য দিন' }, finishProfileSub: { en: 'For a correct BMI and plan. Takes 30 seconds.', bn: 'সঠিক BMI আর প্ল্যানের জন্য। ৩০ সেকেন্ড লাগবে।' },
   cmU: { en: 'cm', bn: 'সেমি' }, noLogsSub: { en: 'Finish your first workout to see progress here.', bn: 'প্রথম ওয়ার্কআউট শেষ করলে এখানে অগ্রগতি দেখাবে।' }, startFirst: { en: 'Start today’s workout', bn: 'আজকের ওয়ার্কআউট শুরু' },
   manualSub: { en: "Tap “Next set” after each set.", bn: "প্রতি সেটের পর “পরের সেট” চাপুন।" },
   timedSub: { en: "Each set runs on a timer. Bell, then next.", bn: "প্রতি সেট টাইমারে চলে। ঘণ্টা বাজে, তারপর পরেরটা।" },

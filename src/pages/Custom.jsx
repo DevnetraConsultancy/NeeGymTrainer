@@ -28,7 +28,7 @@ export default function Custom() {
   return (
     <div className="page custom">
       <input className="input name-in" placeholder={t('myWorkout')} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label={t('nameIt')} />
-      {!ids.length && <p className="muted small">{t('emptyCustom')}</p>}
+      {!ids.length && <div className="empty-card"><span className="empty-ic"><Icon n="dumbbell" s={28} /></span><h3>{t('customTile')}</h3><p className="muted small">{t('emptyCustom')}</p><button className="btn btn-primary" onClick={() => setAdding(true)}><Icon n="plus" s={16} />{t('addEx')}</button></div>}
       <div className="clist">
         {ids.map((id, i) => { const e = exById[id]; const c = bad.find((x) => x.a === id); return (
           <React.Fragment key={id}>
@@ -44,11 +44,11 @@ export default function Custom() {
           </React.Fragment>
         ); })}
       </div>
-      <button className="add-ex" onClick={() => setAdding(true)}><Icon n="plus" s={18} />{t('addEx')}</button>
-      <div className="row-gap sticky-actions">
+      {ids.length > 0 && <button className="add-ex" onClick={() => setAdding(true)}><Icon n="plus" s={18} />{t('addEx')}</button>}
+      {ids.length > 0 && <div className="row-gap sticky-actions">
         <button className="btn btn-ghost" disabled={busy || !ids.length} onClick={() => save(false)}>{t('savedOnly')}</button>
         <button className="btn btn-primary btn-lg" disabled={busy || !ids.length || bad.length > 0} onClick={() => save(true)}><Icon n="play" s={16} />{t('saveStart')}</button>
-      </div>
+      </div>}
       <Sheet open={adding} onClose={() => setAdding(false)}>
         <h3>{t('addEx')}</h3>
         <div className="chips scroll">{groups.map((g) => <button key={g} className={'chip sm' + (grp === g ? ' on' : '')} onClick={() => setGrp(g)}>{g === 'all' ? t('all') : pick(GROUPS[g], lang)}</button>)}</div>
