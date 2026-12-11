@@ -137,6 +137,7 @@ export const STR = {
   workMode: { en: "Workout mode", bn: "ওয়ার্কআউট মোড" },
   manual: { en: "Manual", bn: "ম্যানুয়াল" },
   timed: { en: "Timed", bn: "টাইমড" },
+  cmU: { en: 'cm', bn: 'সেমি' }, noLogsSub: { en: 'Finish your first workout to see progress here.', bn: 'প্রথম ওয়ার্কআউট শেষ করলে এখানে অগ্রগতি দেখাবে।' }, startFirst: { en: 'Start today’s workout', bn: 'আজকের ওয়ার্কআউট শুরু' },
   manualSub: { en: "Tap “Next set” after each set.", bn: "প্রতি সেটের পর “পরের সেট” চাপুন।" },
   timedSub: { en: "Each set runs on a timer. Bell, then next.", bn: "প্রতি সেট টাইমারে চলে। ঘণ্টা বাজে, তারপর পরেরটা।" },
   setTime: { en: "Set time", bn: "সেটের সময়" },
