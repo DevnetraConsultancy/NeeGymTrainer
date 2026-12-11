@@ -105,6 +105,7 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 
 /* login */
 .login { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(90% 60% at 50% 30%, var(--accent-soft), transparent 70%); }
+.lang-btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 13px; border: 1px solid var(--line2); color: var(--muted); font-size: 11.5px; font-weight: 600; background: transparent; }
 .login-top { display: flex; justify-content: space-between; align-items: center; padding: 18px 18px 0; }
 .login-hero { padding: 0 8px; }
 .login-hero .viewer { background: transparent; border: 0; }
