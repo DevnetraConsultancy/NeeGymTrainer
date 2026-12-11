@@ -51,9 +51,9 @@ export default function Home() {
 
       <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
 
-      <section className="hero-tile" onClick={() => go('workout/' + plan.id)} role="button">
+      <section className="hero-tile" onClick={() => go('list/' + plan.id)} role="button">
         <span className="ht-tag">{t(restDay ? 'recNext' : 'recToday')}</span>
-        <h2>{pick(plan.name, lang)}</h2>
+        <h2>{plan.kind === 'full' ? t('styleFull') : pick(plan.name, lang)}<Icon n="next" s={22} className="ht-chev" /></h2>
         <p>{num(lifts.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</p>
         <div className="ht-chips">
           <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
@@ -61,7 +61,7 @@ export default function Home() {
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
         </div>
         {restDay && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'restToday')} {fmtDate(month.next?.date)}</p>}
-        <button className="ht-go" onClick={(e) => { e.stopPropagation(); go('workout/' + plan.id); }}><Icon n="play" s={16} />{t('start')}</button>
+        <span className="ht-cta">{t('seeList')}</span>
       </section>
 
       <section className="sec-tile">
@@ -73,7 +73,7 @@ export default function Home() {
           const tired = areas.some((a) => recentAreas.has(a));
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (
-            <button key={id} className="ftile" onClick={() => go('workout/' + id)}>
+            <button key={id} className="ftile" onClick={() => go('list/' + id)}>
               {tired && <i className="fdot" title={t('trained1d')} />}
               <span className={'fic' + (PHOTO[ic] ? ' fimg' : ' fheart')}>{PHOTO[ic] ? <img src={`/icons/body/${PHOTO[ic]}.webp`} alt="" width="48" height="48" decoding="async" /> : <BodyIcon n={ic} s={26} />}</span>
               <b>{label}</b>
@@ -84,10 +84,10 @@ export default function Home() {
       </div>
       </section>
       
-      <button className="custom-tile sec-tile" onClick={() => go('custom')}>
+      <button className="custom-tile sec-tile" onClick={() => go(custom ? 'list/CUSTOM' : 'custom')}>
         <span className="plus"><Icon n="plus" s={22} /></span>
-        <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small>{custom ? `${num(custom.items.length, lang)} ${t('exShort')} · ${t('edit')}` : t('customSub')}</small></span>
-        {custom && <span className="ct-go" onClick={(e) => { e.stopPropagation(); go('workout/CUSTOM'); }}><Icon n="play" s={16} /></span>}
+        <span><b>{custom ? pick(custom.name, lang) : t('customTile')}</b><small>{custom ? `${num(custom.items.length, lang)} ${t('exShort')}` : t('customSub')}</small></span>
+        {custom && <span className="ct-go"><Icon n="next" s={18} /></span>}
       </button>
     </div>
   );

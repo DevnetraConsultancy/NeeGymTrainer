@@ -12,6 +12,7 @@ const pageFiles = {
   workout: () => import('./pages/Workout.jsx'),
   logs: () => import('./pages/Logs.jsx'),
   custom: () => import('./pages/Custom.jsx'),
+  guide: () => import('./pages/Guide.jsx'),
 };
 const lazyPage = (file, name) => React.lazy(() => pageFiles[file]().then((m) => ({ default: m[name] })));
 const Plan = lazyPage('plan', 'default');
@@ -22,6 +23,8 @@ const Logs = lazyPage('logs', 'Logs');
 const Settings = lazyPage('logs', 'Settings');
 const Profile = lazyPage('logs', 'Profile');
 const Custom = lazyPage('custom', 'default');
+const PlanDay = lazyPage('plan', 'PlanDay');
+const Guide = lazyPage('guide', 'default');
 let prefetched = false;
 function prefetchPages() {
   if (prefetched) return; prefetched = true;
@@ -47,10 +50,10 @@ function Shell() {
   prefetchPages();
   const [r, a] = route;
   if (r === 'workout') { const pid = a || todayPlan; return <React.Suspense fallback={<Splash />}><Workout key={pid} pid={pid} /></React.Suspense>; }
-  const pages = { plan: [Plan, 'nav_myplan'], library: [Library, 'nav_lib'], logs: [Logs, 'nav_progress'], settings: [Settings, 'nav_set'], profile: [Profile, 'nav_profile'], custom: [Custom, 'customTile'] };
+  const pages = { plan: [Plan, 'nav_myplan'], library: [Library, 'nav_lib'], logs: [Logs, 'nav_progress'], settings: [Settings, 'nav_set'], profile: [Profile, 'nav_profile'], custom: [Custom, 'customTile'], guide: [Guide, 'nav_guide'] };
   const [P, title] = pages[r] || [];
-  const page = r === 'ex' ? <ExerciseDetail id={a} key={a} /> : P ? <P /> : <Home />;
-  return <><TopBar title={r === 'ex' ? null : title} /><main className="main" key={r + (a || '')}><React.Suspense fallback={<div className="page"><div className="spin" style={{ margin: '40px auto' }} /></div>}>{page}</React.Suspense></main></>;
+  const page = r === 'ex' ? <ExerciseDetail id={a} key={a} /> : r === 'list' ? <PlanDay pid={a || todayPlan} /> : P ? <P /> : <Home />;
+  return <><TopBar title={r === 'ex' ? null : r === 'list' ? 'todayList' : title} /><main className="main" key={r + (a || '')}><React.Suspense fallback={<div className="page"><div className="spin" style={{ margin: '40px auto' }} /></div>}>{page}</React.Suspense></main></>;
 }
 
 export default function App() { return <AppProvider><Shell /></AppProvider>; }

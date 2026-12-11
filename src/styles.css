@@ -559,3 +559,35 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .sec-tile .fic.fimg, .sec-tile .fic.fheart { width: 48px; height: 48px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #cfe9f1, #b9cdea); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
 .fic.fimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sec-tile .fic.fheart { color: #e11d48; }
+
+/* Machine pictures: no frame, just the drawing */
+.thumb-art { background: none; border: 0; border-radius: 0; overflow: visible; }
+
+/* Recommended tile: whole tile opens today's list */
+.hero-tile h2 { display: flex; align-items: center; gap: 6px; }
+.ht-chev { flex: none; opacity: .9; }
+.ht-cta { align-self: flex-start; margin-top: 4px; font-size: 13px; font-weight: 700; background: rgba(0, 0, 0, .22); padding: 7px 12px; border-radius: 20px; }
+
+/* Workout list page (Full body, On Focus, Custom) */
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-head .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.day-h3 { margin: var(--gap-sec) 2px 0; font-size: var(--fs-h); }
+.list-sub { margin: 0 2px; gap: 8px; align-items: center; }
+.prow.flash-stay-red { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card)); }
+.grip { color: var(--muted); }
+.pick-note { margin: 0 2px; }
+
+/* Guide */
+.guide-sec { display: flex; flex-direction: column; gap: var(--gap-h); }
+.guide-sec h3 { display: flex; align-items: center; gap: 10px; font-size: var(--fs-h); margin: 0; }
+.g-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.guide-sec ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
+.g-p { font-size: 14px; line-height: 1.55; }
+.g-abc { display: flex; flex-direction: column; gap: 8px; }
+.g-abc div { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--card2); font-size: 13.5px; line-height: 1.45; }
+.g-abc b { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--grad); color: #fff; flex: none; }
+.g-src { margin: 0 2px; }
+.g-terms { margin: 0; display: flex; flex-direction: column; }
+.g-terms div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; }
+.g-terms div:first-child { border-top: 0; padding-top: 0; }
+.g-terms dt { font-weight: 700; } .g-terms dd { margin: 0; color: var(--muted); }

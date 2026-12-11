@@ -48,13 +48,17 @@ The owner checks on **mobile only** (360–430px). Every page must follow the sa
 | Colors | Only theme vars (`--accent`, `--grad`, `--card`, `--card2`, `--line`, `--muted`); no hard-coded colors except white/black overlays on accent sections |
 | Text | Short. Bangla text has no stray English words; units in Bangla (সেমি, কেজি) |
 | Header | ☰ menu left, title/logo center, nothing on the right (profile only from the menu) |
+| Machine pictures | `Thumb` drawings have no frame/box around them |
+| Reorder | Always the ⋮ handle (`grip` icon) with the `order.js` check; no up/down arrows |
 Check every change at 360 and 430px, dark and white theme, before merging.
 
 ## Key logic
 | File | What |
 |---|---|
 | `src/pages/Home.jsx` | Greeting + daily quote (`QUOTES` in i18n), week strip, Recommended tile (today's calendar plan), On Focus grid (`FOCUS`: F_CA, F_CH, F_BK, LG, F_AR, F_SH, F_CO, UP, LO; amber dot = area trained < 48 h, `recentAreas` in store), Custom tile |
-| `src/pages/Custom.jsx` | User's own workout, saved as routine `CUSTOM` (+ `prefs.customName`); store adds it as plan `CUSTOM`. Order checked by `order.js` |
+| `src/pages/Plan.jsx` | `PlanList` = the one list page pattern for every workout: ⋮ drag (dnd-kit), each move checked by `order.js` (green / red + reason, snaps back), sets × reps · rest under each exercise, existing bad orders shown red with Start disabled, Start at the bottom. Used by the Plan page and `PlanDay` (route `#/list/<planId>`, opened from Recommended, On Focus and Custom tiles). Full body plans are titled "Full body" without the A/B/C letter (`planTitle`) |
+| `src/pages/Custom.jsx` | User's own workout, step 1: name + pick exercises (no ordering here), saved as routine `CUSTOM` (+ `prefs.customName`); "Next" opens `#/list/CUSTOM` for ordering and Start |
+| `src/pages/Guide.jsx` | ☰ "How the app works": daily steps, Full body A/B/C (exercise names read from the catalog), 4-week sets, order rules, progression, Manual/Timed mode, On Focus/Custom, glossary of gym words (Rep, Set, RIR, 1RM, PPL…). Keep it in sync when rules change |
 | `src/theme.js` | App color presets (4 solid + 4 gradient, no custom picker) → CSS vars `--accent`, `--accent2`, `--grad`. Themes: AMOLED black (`dark`) and White (`light`) |
 | Prefs (profiles.prefs) | `accent`, `workMode` manual/timed, `setSec` 30/45/60/90, `restMode`, `warmup` (arm warm-up before A/B/C), `dayMode` rec/n/custom/flex, `customDays` (0 = Mon), `customName`, `planStyle` |
 | `src/schedule.js` | Days/week → weekdays (or `customDays`; `flex` = no fixed days, next workout 48 h after the last full-body one), 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; full body at 4–6 days: sets × 3/days, .5 down, min 1, so weekly sets per muscle stay ~8–12, ACSM 2026) |

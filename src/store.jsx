@@ -98,7 +98,7 @@ export function AppProvider({ children }) {
   const catX = useMemo(() => {
     const ids = (routines.CUSTOM || []).filter((id) => exById0[id]);
     if (!ids.length) return cat;
-    return { ...cat, plans: [...cat.plans.filter((p) => p.id !== 'CUSTOM'), { id: 'CUSTOM', short: 'Cu', kind: 'custom', name: { en: prefs.customName || 'My workout', bn: prefs.customName || 'আমার workout' }, items: ids }] };
+    return { ...cat, plans: [...cat.plans.filter((p) => p.id !== 'CUSTOM'), { id: 'CUSTOM', short: 'Cu', kind: 'custom', name: { en: prefs.customName || 'My workout', bn: prefs.customName || 'আমার ওয়ার্কআউট' }, items: ids }] };
   }, [cat, routines, exById0, prefs.customName]);
   const exById = exById0;
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
