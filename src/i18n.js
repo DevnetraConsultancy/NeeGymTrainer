@@ -140,6 +140,7 @@ export const STR = {
   area_lower: { en: "Lower", bn: "নিচের অংশ" },
   myWorkout: { en: "My workout", bn: "আমার ওয়ার্কআউট" },
   nameIt: { en: "Name", bn: "নাম" },
+  workoutName: { en: "Workout name", bn: "ওয়ার্কআউটের নাম" },
   addEx: { en: "Add exercise", bn: "এক্সারসাইজ যোগ করুন" },
   saveStart: { en: "Save & start", bn: "সেভ করে শুরু" },
   remove: { en: "Remove", bn: "বাদ" },

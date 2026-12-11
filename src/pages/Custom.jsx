@@ -27,7 +27,10 @@ export default function Custom() {
   const unit = (e) => (e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('reps'));
   return (
     <div className="page custom">
-      <input className="input name-in" placeholder={t('myWorkout')} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label={t('nameIt')} />
+      <label className="name-card">
+        <span className="name-lbl">{t('workoutName')}</span>
+        <span className="name-row"><input className="name-in" placeholder={t('myWorkout')} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} enterKeyHint="done" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><Icon n="pen" s={18} /></span>
+      </label>
       {!ids.length && <div className="empty-card"><span className="empty-ic"><Icon n="dumbbell" s={28} /></span><h3>{t('customTile')}</h3><p className="muted small">{t('emptyCustom')}</p><button className="btn btn-primary" onClick={() => setAdding(true)}><Icon n="plus" s={16} />{t('addEx')}</button></div>}
       <div className="clist">
         {ids.map((id, i) => { const e = exById[id]; const c = bad.find((x) => x.a === id); return (
