@@ -4,7 +4,7 @@ import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor } from './schedule.js';
-import { applyAccent } from './theme.js';
+import { applyAccent, accentFor } from './theme.js';
 
 const Ctx = createContext(null);
 // DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
@@ -41,13 +41,13 @@ export function AppProvider({ children }) {
   const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [ownPhoto, setOwnPhoto] = useState(null); // the user's uploaded photo (data URL) from the avatars table
-  const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', accent: 'orange', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
+  const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
 
   const lang = prefs.lang, theme = prefs.theme;
   const t = useMemo(() => tr(lang), [lang]);
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.lang = lang; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = theme === 'dark' ? '#000000' : '#f4f5f8'; }, [theme, lang]);
-  useEffect(() => { applyAccent(prefs.accent); }, [prefs.accent]);
+  useEffect(() => { applyAccent(accentFor(prefs, profile)); }, [prefs.accent, prefs.accentPicked, profile?.sex]);
 
   const setPrefs = useCallback(async (patch) => {
     // Use the latest prefs (a ref), so two quick changes don't overwrite each other in the database
