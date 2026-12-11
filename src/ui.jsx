@@ -16,13 +16,16 @@ const paths = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>, rotate: <><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v5h-5" /></>, skip: <path d="M6 5.5 15 12l-9 6.5zM18 5.5v13" />,
   sound: <><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></>, globe: <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></>,
   moon: <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" />, logout: <><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M9 8l-4 4 4 4M5 12h10" /></>, user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></>,
+  menu: <path d="M4 7h16M4 12h16M4 17h10" />, shield: <path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z" />, heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />,
+  up: <path d="M12 19V5M6 11l6-6 6 6" />, down: <path d="M12 5v14M6 13l6 6 6-6" />, core: <><rect x="7" y="4" width="10" height="16" rx="4" /><path d="M7 10h10M7 14h10M12 4v16" /></>,
+  arm: <path d="M5 18c2-1 3-3 3-6l2-5c.5-1.5 2.5-1.5 3 0l.5 2c2 0 4 1.5 4.5 4l.5 3c-3 1.5-9 2.5-13.5 2Z" />, leg: <path d="M10 3v7l-2 9h3l2-7 1 7h3l-1-9V3" />, chest: <path d="M4 9c2-3 6-3 8-1 2-2 6-2 8 1v4c-2 3-6 3-8 1-2 2-6 2-8-1z" />,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>, bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />, trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" /></>,
 };
 export const Icon = ({ n, s = 22, ...r }) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} {...r}>{paths[n]}</svg>;
 
 export function Logo({ s = 34 }) {
   return (
-    <svg width={s} height={s} viewBox="0 0 48 48" aria-label="NeeGym">
+    <svg width={s} height={s} viewBox="0 0 48 48" aria-label="NeeAtGym">
       <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff7a4d" /><stop offset="1" stopColor="#ff3d2e" /></linearGradient></defs>
       <rect width="48" height="48" rx="14" fill="url(#lg)" />
       <path d="M14 33V15l20 18V15" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
@@ -122,17 +125,42 @@ export function Thumb({ ex, size = 56 }) {
   return <div className="thumb thumb-ic" style={{ width: size, height: size }}><Icon n={ex.group === 'cardio' ? 'flame' : 'dumbbell'} s={size * 0.45} /></div>;
 }
 
-export function BottomNav() {
-  const { route, go, t } = useApp(); const cur = route[0];
-  const items = [['home', 'home', 'nav_home'], ['plan', 'plan', 'nav_plan'], ['library', 'dumbbell', 'nav_ex'], ['logs', 'chart', 'nav_logs'], ['settings', 'gear', 'nav_set']];
+// Top bar: menu button, logo, profile. Everything else lives in the side menu (no bottom tab bar).
+export function TopBar({ title }) {
+  const { go, t, profile } = useApp(); const [open, setOpen] = useState(false);
   return (
-    <nav className="bnav">
-      {items.map(([r, ic, l]) => (
-        <button key={r} className={cur === r || (r === 'library' && cur === 'ex') ? 'on' : ''} onClick={() => go(r)}>
-          <span className="bnav-ic"><Icon n={ic} /></span><span>{t(l)}</span>
+    <>
+      <header className="topbar">
+        <button className="iconbtn" aria-label={t('menu')} onClick={() => setOpen(true)}><Icon n="menu" /></button>
+        {title ? <span className="tb-title">{t(title)}</span> : <button className="wordmark" onClick={() => go('home')}>Nee<i>At</i><b>Gym</b></button>}
+        <button className="avatar sm" onClick={() => go('profile')} aria-label={t('nav_profile')}>{(profile?.name || '?').trim().charAt(0).toUpperCase()}</button>
+      </header>
+      <Drawer open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+function Drawer({ open, onClose }) {
+  const { route, go, t, profile, bmi, lang, signOut } = useApp(); const cur = route[0];
+  useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open, onClose]);
+  const items = [['home', 'home', 'nav_home'], ['profile', 'user', 'nav_profile'], ['plan', 'plan', 'nav_myplan'], ['library', 'dumbbell', 'nav_lib'], ['logs', 'chart', 'nav_progress'], ['settings', 'gear', 'nav_set']];
+  const to = (r) => { onClose(); go(r); };
+  return (
+    <div className={'drawer-wrap' + (open ? ' open' : '')} aria-hidden={!open}>
+      <div className="drawer-dim" onClick={onClose} />
+      <nav className="drawer">
+        <button className="drawer-prof" onClick={() => to('profile')}>
+          <span className="avatar">{(profile?.name || '?').trim().charAt(0).toUpperCase()}</span>
+          <span><b>{profile?.name}</b><small className="muted">{bmi ? `BMI ${num(bmi, lang)}` : ''}{profile?.goal ? ` · ${t('g_' + profile.goal)}` : ''}</small></span>
         </button>
-      ))}
-    </nav>
+        {items.map(([r, ic, l]) => (
+          <button key={r} className={'mi' + (cur === r || (r === 'library' && cur === 'ex') ? ' on' : '')} onClick={() => to(r)}><Icon n={ic} s={20} />{t(l)}</button>
+        ))}
+        <a className="mi" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}><Icon n="shield" s={20} />{t('nav_privacy')}</a>
+        <button className="mi danger-text" onClick={() => { onClose(); signOut(); }}><Icon n="logout" s={20} />{t('signOut')}</button>
+        <span className="drawer-ver muted tiny">NeeAtGym</span>
+      </nav>
+    </div>
   );
 }
 

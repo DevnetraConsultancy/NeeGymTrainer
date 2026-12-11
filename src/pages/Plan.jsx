@@ -91,7 +91,7 @@ export default function Plan() {
   return (
     <div className="page">
       <header className="top"><div><h1>{t('monthPlan')}</h1></div>
-        <button className="chip" onClick={() => go('settings')}>{num(month.days, lang)} {t('perWeek')} · {t('change')}</button></header>
+        <button className="chip" onClick={() => go('settings')}>{month.flex ? t('flex') : `${num(month.days, lang)} ${t('perWeek')}`} · {t('change')}</button></header>
       <Seg options={[['full', t('styleFull')], ['focus', t('focus')]]} value={style} onChange={(v) => setPrefs({ planStyle: v })} />
       {style === 'focus' && <p className="tiny muted" style={{ margin: '0 2px' }}>{t('focusNote')}</p>}
       <section className="card">

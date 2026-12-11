@@ -1,6 +1,6 @@
 # NeeGym — project guide for Claude Code
 
-Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: Devnetra Consultancy.
+Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.app**. Owner: Devnetra Consultancy.
 
 ## Working with the owner
 - Talk in **simple Bangla** (the owner may write Bangla or English). Give **one example**, no sugar coating.
@@ -12,7 +12,7 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
 ## Stack
 | Part | What | Notes |
 |---|---|---|
-| Frontend | React 18 + Vite, plain CSS (`src/styles.css`) | Single page, hash routes (`#/home`, `#/plan`, `#/library`, `#/ex/<id>`, `#/workout/<A|B|C>`, `#/logs`, `#/settings`) |
+| Frontend | React 18 + Vite, plain CSS (`src/styles.css`), fonts Geologica + Anek Bangla | Single page, hash routes (`#/home`, `#/plan`, `#/library`, `#/ex/<id>`, `#/workout/<planId>`, `#/logs`, `#/settings`, `#/profile`, `#/custom`). Top bar + ☰ side menu (`TopBar` in `src/ui.jsx`), no bottom tab bar |
 | 3D | three.js mannequin (`src/three/`) | `mannequin.js` body, `anims.js` per-exercise poses + flat vector machines, `viewer.js` scene/camera/loop |
 | Auth + DB | Neon (`@neon/neon-js`) — Managed Better Auth + Data API (PostgREST) with RLS | Client in `src/neon.js` |
 | Hosting | Vercel project **neegym** (team `devnetra-products`), auto-deploys `main` from GitHub `DevnetraConsultancy/NeeGymTrainer` | `vercel.json` has SPA rewrite |
@@ -30,13 +30,18 @@ Mobile-first gym trainer web app. Live at **https://neegym.vercel.app**. Owner: 
   - Catalog, read-only for users: `machines(id, data)`, `exercises(id, machine_id, data)`, `plans(id, kind 'full'|'focus', data)`.
     The app reads the catalog from the DB and falls back to `src/catalog.js`.
 - **Adding a machine/exercise later:** insert rows into `machines` / `exercises` (data = same JSON shape as `src/catalog.js`), add a matching drawing in `src/machines.jsx` (`ART[machineId]`) and an animation in `src/three/anims.js` (`ANIMS[animId]`; `PATTERN_FALLBACK` covers missing ones). Keep `src/catalog.js` in sync.
+- On Focus plans (`kind: 'single'` in data, `'focus'` in the `plans.kind` column): one area per session, picked from Home, not in the calendar. `db/on_focus.sql` adds them and the 9 new exercises (not run yet). The store merges built-in exercises and plans the DB lacks.
 - Focus plans: 8 split plans (`PU` Push, `PL` Pull, `LG` Legs, `UP` Upper, `LO` Lower, `PU2`/`PL2`/`LG2` B days) live in `src/catalog.js` with `kind: 'focus'` and a `short` calendar label. Which days get which plan is `FOCUS_WEEK` in `src/schedule.js`. The user picks Full body / Focus on the Plan page or in Settings (saved as `prefs.planStyle`). The app merges built-in plans the DB lacks, so they work before the DB insert; `db/focus_plans.sql` copies them into `plans` when the owner approves.
 - **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
 
 ## Key logic
 | File | What |
 |---|---|
-| `src/schedule.js` | Days/week → weekdays, 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; 5–6 days/week capped at 2 sets) |
+| `src/pages/Home.jsx` | Greeting + daily quote (`QUOTES` in i18n), week strip, Recommended tile (today's calendar plan), On Focus grid (`FOCUS`: F_CA, F_CH, F_BK, LG, F_AR, F_SH, F_CO, UP, LO; amber dot = area trained < 48 h, `recentAreas` in store), Custom tile |
+| `src/pages/Custom.jsx` | User's own workout, saved as routine `CUSTOM` (+ `prefs.customName`); store adds it as plan `CUSTOM`. Order checked by `order.js` |
+| `src/theme.js` | App color presets (4 solid + 4 gradient, no custom picker) → CSS vars `--accent`, `--accent2`, `--grad`. Themes: AMOLED black (`dark`) and White (`light`) |
+| Prefs (profiles.prefs) | `accent`, `workMode` manual/timed, `setSec` 30/45/60/90, `restMode`, `warmup` (arm warm-up before A/B/C), `dayMode` rec/n/custom/flex, `customDays` (0 = Mon), `customName`, `planStyle` |
+| `src/schedule.js` | Days/week → weekdays (or `customDays`; `flex` = no fixed days, next workout 48 h after the last full-body one), 4-week calendar from `plan_start`, A→B→C rotation, `setsFor` (weeks 1–2: 2 sets, weeks 3–4: full sets; 5–6 days/week capped at 2 sets) |
 | `src/progress.js` | Double progression: all sets at top of rep range → add `rx.inc`; all at minimum → +1 rep; failed twice → −10%; assist machines go the other way; plank +5 s; cardio +1 min. BMI + category (WHO; note for South Asians from 23) |
 | `src/store.jsx` | Data + offline-safe writes: per-user queue `ng_queue_<userId>` in localStorage, run in order, retried on load and on `online`. Session ids are made on the phone (uuid). Finisher sets use `set_no` ≥ 100 (`FINISHER_SET`) so they don't count as warm-up history. |
 | `src/order.js` | Exercise-order safety rules (ACSM: warm-up first; compound before isolation that tires the same muscles; core after heavy compounds). Used by Plan drag-drop (red pulse + vibrate + snap back, or green) and the workout "Machine busy" swap sheet |

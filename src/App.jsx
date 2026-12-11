@@ -1,12 +1,13 @@
 import React from 'react';
 import { AppProvider, useApp } from './store.jsx';
-import { BottomNav, Logo } from './ui.jsx';
+import { TopBar, Logo } from './ui.jsx';
 import { Login, Onboarding, DaysPrompt } from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
 import Plan from './pages/Plan.jsx';
 import { Library, ExerciseDetail } from './pages/Exercises.jsx';
 import Workout from './pages/Workout.jsx';
-import { Logs, Settings } from './pages/Logs.jsx';
+import { Logs, Settings, Profile } from './pages/Logs.jsx';
+import Custom from './pages/Custom.jsx';
 
 function Splash() { return <div className="splash"><Logo s={64} /><div className="spin" /></div>; }
 
@@ -25,8 +26,10 @@ function Shell() {
   if (!profile.days_per_week) return <DaysPrompt />;
   const [r, a] = route;
   if (r === 'workout') { const pid = a || todayPlan; return <Workout key={pid} pid={pid} />; }
-  const page = r === 'plan' ? <Plan /> : r === 'library' ? <Library /> : r === 'ex' ? <ExerciseDetail id={a} key={a} /> : r === 'logs' ? <Logs /> : r === 'settings' ? <Settings /> : <Home />;
-  return <><main className="main" key={r + (a || '')}>{page}</main><BottomNav /></>;
+  const pages = { plan: [Plan, 'nav_myplan'], library: [Library, 'nav_lib'], logs: [Logs, 'nav_progress'], settings: [Settings, 'nav_set'], profile: [Profile, 'nav_profile'], custom: [Custom, 'customTile'] };
+  const [P, title] = pages[r] || [];
+  const page = r === 'ex' ? <ExerciseDetail id={a} key={a} /> : P ? <P /> : <Home />;
+  return <><TopBar title={r === 'ex' ? null : title} /><main className="main" key={r + (a || '')}>{page}</main></>;
 }
 
 export default function App() { return <AppProvider><Shell /></AppProvider>; }

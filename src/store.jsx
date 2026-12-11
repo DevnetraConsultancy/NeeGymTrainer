@@ -4,10 +4,12 @@ import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor } from './schedule.js';
+import { applyAccent } from './theme.js';
 
 const Ctx = createContext(null);
 // DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
-const mergePlans = (db) => [...db, ...PLANS.filter((p) => !db.some((d) => d.id === p.id))];
+const mergeById = (db, local) => [...db, ...local.filter((p) => !db.some((d) => d.id === p.id))];
+const mergePlans = (db) => mergeById(db, PLANS);
 export const useApp = () => useContext(Ctx);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -38,12 +40,13 @@ export function AppProvider({ children }) {
   const [logs, setLogs] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState(false);
-  const [prefs, setPrefsState] = useState(() => LS.get('ng_prefs', { lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true }));
+  const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', accent: 'orange', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
 
   const lang = prefs.lang, theme = prefs.theme;
   const t = useMemo(() => tr(lang), [lang]);
-  useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.lang = lang; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = theme === 'dark' ? '#0c0d10' : '#f5f6f8'; }, [theme, lang]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.lang = lang; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = theme === 'dark' ? '#000000' : '#f4f5f8'; }, [theme, lang]);
+  useEffect(() => { applyAccent(prefs.accent); }, [prefs.accent]);
 
   const setPrefs = useCallback(async (patch) => {
     // Use the latest prefs (a ref), so two quick changes don't overwrite each other in the database
@@ -79,39 +82,60 @@ export function AppProvider({ children }) {
     if (p.error) { setLoadError(true); return; }
     if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
     else setProfile(false);
-    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: e.data.map((x) => x.data), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
+    // Built-in exercises the DB does not have yet (new ones) are added too, so new plans work before the DB insert
+    if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: mergeById(e.data.map((x) => x.data), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
     if (s.data) setSessions(s.data);
     if (l.data) setLogs(l.data);
   }, [user]);
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  const exById = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, e])), [cat]);
+  const exById0 = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, e])), [cat]);
+  // The user's own workout (Custom tile) is saved as the routine 'CUSTOM' and shown as one more plan
+  const catX = useMemo(() => {
+    const ids = (routines.CUSTOM || []).filter((id) => exById0[id]);
+    if (!ids.length) return cat;
+    return { ...cat, plans: [...cat.plans.filter((p) => p.id !== 'CUSTOM'), { id: 'CUSTOM', short: 'Cu', kind: 'custom', name: { en: prefs.customName || 'My workout', bn: prefs.customName || 'আমার workout' }, items: ids }] };
+  }, [cat, routines, exById0, prefs.customName]);
+  const exById = exById0;
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
   const style = prefs.planStyle === 'focus' ? 'focus' : 'full';
-  const month = useMemo(() => buildMonth(profile, finished, new Date(), style), [profile, finished, style]);
+  const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
   const setsOf = useCallback((ex) => setsFor(ex, month.week, month.days, style), [month, style]);
   const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || (style === 'focus' ? 'PU' : 'A');
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 
   const planOrder = useCallback((pid) => {
-    const plan = cat.plans.find((p) => p.id === pid); if (!plan) return [];
+    const plan = catX.plans.find((p) => p.id === pid); if (!plan) return [];
     const saved = (routines[pid] || []).filter((id) => plan.items.includes(id) && exById[id]);
     return [...saved, ...plan.items.filter((id) => !saved.includes(id) && exById[id])];
-  }, [cat, routines, exById]);
+  }, [catX, routines, exById]);
   const needsFinisher = profile && (profile.goal === 'fat' || (bmi && bmi >= 25));
   const workoutItems = useCallback((pid) => {
     const items = planOrder(pid).map((id) => ({ id }));
+    // Arm warm-up before full body: after the cardio warm-up, before the first lift (McCrary 2015 review)
+    if (['A', 'B', 'C'].includes(pid) && prefs.warmup !== false && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
+      let at = 0; while (at < items.length && exById[items[at].id]?.group === 'cardio') at++;
+      items.splice(at, 0, { id: 'arm_warmup' });
+    }
     if (needsFinisher && exById.treadmill_walk) items.push({ id: 'treadmill_walk', finisher: true });
     return items;
-  }, [planOrder, needsFinisher, exById]);
+  }, [planOrder, needsFinisher, exById, prefs.warmup]);
+
+  // Body areas trained in the last 48 h (ACSM: rest a muscle group about 48 h between hard sessions)
+  const recentAreas = useMemo(() => {
+    const since = Date.now() - 48 * 3600 * 1000, out = new Set();
+    logs.forEach((l) => { if (new Date(l.created_at).getTime() < since) return; const e = exById[l.exercise_id]; if (e && e.group !== 'cardio' && e.group !== 'warmup') out.add(e.group); });
+    return out;
+  }, [logs, exById]);
 
   const saveProfile = useCallback(async (patch) => {
-    const row = { user_id: user.id, ...patch, prefs, lang, theme, updated_at: new Date().toISOString() };
+    const pr = prefsRef.current; // latest prefs, even if setPrefs ran in the same click
+    const row = { user_id: user.id, ...patch, prefs: pr, lang: pr.lang, theme: pr.theme, updated_at: new Date().toISOString() };
     const { data, error } = await db.from('profiles').upsert(row, { onConflict: 'user_id' }).select().single();
     if (error) throw error; setProfile(data); return data;
-  }, [user, prefs, lang, theme]);
+  }, [user]);
 
   // Offline-safe writes: each user has an ordered queue in localStorage. Writes run in order
   // (a session before its sets), and the queue is retried on load and when the phone comes back online.
@@ -177,7 +201,7 @@ export function AppProvider({ children }) {
 
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); go('home'); }, [go]);
 
-  const value = { route, go, user, setUser, profile, saveProfile, cat, exById, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
+  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
     logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll, loadError, style };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

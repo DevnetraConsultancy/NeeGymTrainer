@@ -21,8 +21,13 @@ export function setsFor(ex, week, days, style = 'full') {
   return ex.rx.sets;
 }
 
-export function buildMonth(profile, finished = [], now = new Date(), style = 'full') {
-  const days = profile?.days_per_week || 3;
+// Days mode (prefs.dayMode): 'rec' / 'n' = fixed weekdays from WEEKDAYS; 'custom' = the weekdays the user picked (2-6 of them);
+// 'flex' = no fixed days: the app offers a workout once the last one is far enough back
+// (full body: 48 h, so the same muscles rest about 2 days - ACSM 2009; focus splits: next day).
+export function buildMonth(profile, finished = [], now = new Date(), style = 'full', opts = {}) {
+  const flex = opts.mode === 'flex';
+  const custom = opts.mode === 'custom' && Array.isArray(opts.customDays) && opts.customDays.length >= 2 ? [...opts.customDays].sort((a, b) => a - b) : null;
+  const days = custom ? custom.length : profile?.days_per_week || 3;
   const start0 = parse(profile?.plan_start || mondayOf(now));
   const today = new Date(now); today.setHours(0, 0, 0, 0);
   // Both dates are local midnight; round (not floor) so a 23-hour daylight-saving day still counts as one day
@@ -30,21 +35,30 @@ export function buildMonth(profile, finished = [], now = new Date(), style = 'fu
   const cycle = diff >= 0 ? Math.floor(diff / 28) : 0;
   const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
   const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
-  const wd = WEEKDAYS[days] || WEEKDAYS[3];
+  const wd = custom || WEEKDAYS[days] || WEEKDAYS[3];
   const fw = FOCUS_WEEK[days] || FOCUS_WEEK[3];
+  // Flex: is today far enough from the last finished workout?
+  const lastAt = finished.reduce((m, s) => Math.max(m, new Date(s.finished_at).getTime()), 0);
+  const gapDays = style === 'focus' ? 1 : 2;
+  const readyAt = lastAt ? new Date(lastAt) : null; if (readyAt) { readyAt.setHours(0, 0, 0, 0); readyAt.setDate(readyAt.getDate() + gapDays); }
+  const flexToday = !readyAt || readyAt <= today;
   let n = 0; const out = [];
   for (let i = 0; i < 28; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
-    const train = wd.includes(i % 7);
     const key = ymd(d);
-    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: !train ? null : style === 'focus' ? fw[wd.indexOf(i % 7)] : LETTERS[n++ % 3], done: doneDates.has(key), today: key === ymd(today), past: d < today });
+    const train = flex ? doneDates.has(key) || (key === ymd(today) && flexToday) : wd.includes(i % 7);
+    const plan = !train ? null : style === 'focus' ? (flex ? fw[n++ % fw.length] : fw[wd.indexOf(i % 7)]) : LETTERS[n++ % 3];
+    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan, done: doneDates.has(key), today: key === ymd(today), past: d < today });
   }
   const todaySlot = out.find((x) => x.today);
   let next = out.find((x) => x.train && !x.past && !x.done);
+  if (!next && flex && readyAt) {
+    next = { date: readyAt, key: ymd(readyAt), week: todaySlot?.week || 1, train: true, plan: style === 'focus' ? fw[n % fw.length] : LETTERS[n % 3], done: false, today: false, past: false };
+  }
   if (!next) {
     // Nothing left in this 4-week cycle: the next workout is the first training day of the next cycle (plan A)
     const d = new Date(start); d.setDate(start.getDate() + 28 + wd[0]);
     next = { date: d, key: ymd(d), week: 1, train: true, plan: LETTERS[0], done: false, today: false, past: false, nextCycle: true };
   }
-  return { days, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
+  return { days, flex, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
 }
