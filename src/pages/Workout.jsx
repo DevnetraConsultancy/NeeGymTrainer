@@ -4,12 +4,16 @@ import { Icon, Viewer3D, Stepper, Sheet } from '../ui.jsx';
 import { recommend } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
+import { newConflicts } from '../order.js';
+import { MUSCLES } from '../catalog.js';
+import { explain } from '../order.js';
 
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, finished, startSession, logSet, finishSession, go, prefs, profile } = useApp();
-  const items = useMemo(() => workoutItems(pid), [pid]); // eslint-disable-line
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf } = useApp();
+  const [items, setItems] = useState(() => workoutItems(pid));
+  const [busyOpen, setBusyOpen] = useState(false);
   const [i, setI] = useState(0);
   const [setNo, setSetNo] = useState(1);
   const [phase, setPhase] = useState('work'); // work | rest | summary
@@ -20,10 +24,10 @@ export default function Workout({ pid }) {
   const item = items[i]; const ex = item && exById[item.id];
   const rec = useMemo(() => {
     if (!ex) return null;
-    const r = recommend(ex, logs.filter((l) => l.exercise_id === ex.id && !done.some(() => false)), finished.length);
+    const r = recommend(ex, logs.filter((l) => l.exercise_id === ex.id), setsOf(ex));
     if (item.finisher) return { ...r, sets: 1, reps: 10, reason: 'finisher' };
     return r;
-  }, [ex, i]); // eslint-disable-line
+  }, [ex, i, items]); // eslint-disable-line
   const [w, setW] = useState(0); const [reps, setReps] = useState(10);
   useEffect(() => { if (!rec) return; setW(rec.weight ?? (ex.type === 'assist' ? 40 : 0)); setReps(rec.reps); }, [rec]); // eslint-disable-line
 
@@ -74,6 +78,13 @@ export default function Workout({ pid }) {
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   const finishAll = async (session) => { if (session || sid) await finishSession(session || sid, pid); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'workout শেষ। খুব ভালো।'); };
+  // Machine busy: which later exercises can safely be done now
+  const ids = items.map((x) => x.id);
+  const swapOptions = items.slice(i + 1).filter((x) => !x.finisher).map((x) => {
+    const n = [...ids]; const from = items.indexOf(x); n.splice(from, 1); n.splice(i, 0, x.id);
+    const bad = newConflicts(ids, n, exById); return { item: x, bad };
+  });
+  const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setRun(null); setBusyOpen(false); buzz(30); };
   const skipEx = () => { if (i >= items.length - 1) { done.length ? finishAll(sid) : go('home'); return; } setI(i + 1); setSetNo(1); setPhase('work'); setRun(null); warned.current = new Set(); };
 
   if (phase === 'summary') {
@@ -128,7 +139,7 @@ export default function Workout({ pid }) {
         )}
       </div>
       <div className="wk-actions">
-        <button className="btn btn-ghost" onClick={skipEx}><Icon n="skip" s={16} />{t('skipEx')}</button>
+        <button className="btn btn-ghost" onClick={() => (setNo === 1 && swapOptions.length ? setBusyOpen(true) : skipEx())}><Icon n="skip" s={16} />{setNo === 1 && swapOptions.length ? t('busy') : t('skipEx')}</button>
         {!isTimed && <button className="btn btn-primary btn-lg" onClick={() => completeSet()}><Icon n="check" s={18} />{t('done')}</button>}
         {isTimed && !run && <button className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); warned.current = new Set(); setRun(Date.now()); say('Go.', 'শুরু।'); }}><Icon n="play" s={18} />{t('startTimer')}</button>}
         {isTimed && run && <button className="btn btn-primary btn-lg" onClick={() => completeSet(ex.type === 'cardio' ? Math.max(1, Math.round(el / 60)) : Math.round(el))}><Icon n="check" s={18} />{t('stop')}</button>}
@@ -150,6 +161,17 @@ export default function Workout({ pid }) {
         </div>
       )}
 
+      <Sheet open={busyOpen} onClose={() => setBusyOpen(false)}>
+        <h3>{t('busyTitle')}</h3><p className="muted small">{t('busySub')}</p>
+        {swapOptions.map(({ item: x, bad }) => { const e2 = exById[x.id]; return (
+          <div key={x.id} className={'swap-row ' + (bad.length ? 'no' : 'ok')}>
+            <i className={bad.length ? 'dot-no' : 'dot-ok'} />
+            <div className="li-main"><b>{pick(e2.name, lang)}</b>{bad.length > 0 && <span className="muted">{explain(bad[0], exById, t, lang, MUSCLES)}</span>}</div>
+            {bad.length ? <button className="btn btn-ghost" onClick={() => buzz([120, 60, 120])}><Icon n="close" s={16} /></button> : <button className="btn btn-primary" onClick={() => swapTo(x)}>{t('doNow')}</button>}
+          </div>); })}
+        {!swapOptions.some((o) => !o.bad.length) && <p className="muted small" style={{ marginTop: 12 }}>{t('noSafe')}</p>}
+        <div className="row-gap"><button className="btn btn-ghost" onClick={() => { setBusyOpen(false); skipEx(); }}>{t('skipEx')}</button><button className="btn btn-ghost" onClick={() => setBusyOpen(false)}>{t('close')}</button></div>
+      </Sheet>
       <Sheet open={quit} onClose={() => setQuit(false)}>
         <h3>{t('quit')}</h3><p className="muted small">{t('quitSub')}</p>
         <div className="row-gap"><button className="btn btn-ghost" onClick={() => setQuit(false)}>{t('keepGoing')}</button>

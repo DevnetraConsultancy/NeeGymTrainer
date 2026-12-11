@@ -4,6 +4,7 @@ import { Icon, Thumb, Viewer3D, BodyMap } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { recommend } from '../progress.js';
+import { MachineArt, hasArt } from '../machines.jsx';
 
 export function Library() {
   const { t, lang, cat, go } = useApp();
@@ -31,11 +32,11 @@ export function Library() {
 }
 
 export function ExerciseDetail({ id }) {
-  const { t, lang, exById, machineById, go, logs, finished, prefs, profile } = useApp();
+  const { t, lang, exById, machineById, go, logs, prefs, profile, setsOf } = useApp();
   const e = exById[id];
   if (!e) return <div className="page"><button className="back" onClick={() => go('library')}><Icon n="back" />{t('back')}</button></div>;
   const m = machineById[e.machine];
-  const r = recommend(e, logs.filter((l) => l.exercise_id === id), finished.length);
+  const r = recommend(e, logs.filter((l) => l.exercise_id === id), setsOf(e));
   const rest = prefs.restMode === 'mine' ? profile?.rest_sec || 90 : e.rx.rest;
   const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('reps');
   const List = ({ items, ordered }) => ordered
@@ -54,7 +55,7 @@ export function ExerciseDetail({ id }) {
         </div>
       </section>
       <div className="two">
-        <section className="card mini"><h4>{t('equipment')}</h4>{m?.photo ? <img className="eq-photo" src={m.photo} alt={pick(m.name, lang)} /> : <div className="eq-ph"><Icon n={e.group === 'cardio' ? 'flame' : 'dumbbell'} s={40} /></div>}<span className="muted tiny center">{pick(m?.name, lang)}</span></section>
+        <section className="card mini"><h4>{t('equipment')}</h4>{hasArt(e.machine) ? <div className="eq-art"><MachineArt id={e.machine} size={124} /></div> : m?.photo ? <img className="eq-photo" src={m.photo} alt={pick(m.name, lang)} /> : <div className="eq-ph"><Icon n={e.group === 'cardio' ? 'flame' : 'dumbbell'} s={40} /></div>}<span className="muted tiny center">{pick(m?.name, lang)}</span></section>
         <section className="card mini"><h4>{t('muscles')}</h4><BodyMap primary={e.primary} secondary={e.secondary} h={128} />
           <div className="legend"><span><i className="lp" />{t('primary')}</span><span><i className="ls" />{t('secondary')}</span></div></section>
       </div>

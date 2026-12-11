@@ -8,9 +8,9 @@ export function groupSessions(logs) {
   return [...map.entries()].map(([id, sets]) => ({ id, sets: sets.sort((a, b) => a.set_no - b.set_no) }));
 }
 
-export function recommend(ex, logs = [], sessionsDone = 0) {
+export function recommend(ex, logs = [], setsCount) {
   const rx = ex.rx; const [min, max] = rx.reps;
-  const sets = ex.type === 'cardio' ? 1 : sessionsDone < 6 ? Math.min(2, rx.sets) : rx.sets;
+  const sets = setsCount || (ex.type === 'cardio' ? 1 : rx.sets);
   const hist = groupSessions(logs);
   const base = { sets, min, max };
   if (!hist.length) {

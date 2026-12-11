@@ -1,0 +1,40 @@
+// Height helpers and the 4-week training calendar.
+export const ftIn = (cm) => { const totalIn = Math.round(cm / 2.54); return [Math.floor(totalIn / 12), totalIn % 12]; };
+export const toCm = (ft, inch) => Math.round((ft * 12 + inch) * 2.54);
+const pad = (n) => String(n).padStart(2, '0');
+export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); };
+const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+
+// Training weekdays (0 = Monday) for each choice, spread so rest days fall between sessions where possible
+export const WEEKDAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+const LETTERS = ['A', 'B', 'C'];
+
+// Sets per exercise: weeks 1-2 learn the movement (2 sets), weeks 3-4 full sets.
+// At 5-6 days a week the same muscles are trained almost daily, so sets stay at 2 to keep weekly volume reasonable.
+export function setsFor(ex, week, days) {
+  if (ex.type === 'cardio') return 1;
+  if (days >= 5 || week <= 2) return Math.min(2, ex.rx.sets);
+  return ex.rx.sets;
+}
+
+export function buildMonth(profile, finished = [], now = new Date()) {
+  const days = profile?.days_per_week || 3;
+  const start0 = parse(profile?.plan_start || mondayOf(now));
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const diff = Math.floor((today - start0) / 86400000);
+  const cycle = diff >= 0 ? Math.floor(diff / 28) : 0;
+  const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
+  const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
+  const wd = WEEKDAYS[days] || WEEKDAYS[3];
+  let n = 0; const out = [];
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const train = wd.includes(i % 7);
+    const key = ymd(d);
+    out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan: train ? LETTERS[n++ % 3] : null, done: doneDates.has(key), today: key === ymd(today), past: d < today });
+  }
+  const todaySlot = out.find((x) => x.today);
+  const next = out.find((x) => x.train && !x.past && !x.done) || out.find((x) => x.train);
+  return { days, start, cycle: cycle + 1, slots: out, todaySlot, next, week: todaySlot?.week || 1 };
+}

@@ -4,6 +4,7 @@ import { Icon, Seg, Toggle, Stepper } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { groupSessions } from '../progress.js';
 import { BmiGauge, Onboarding } from './Auth.jsx';
+import { ftIn, mondayOf } from '../schedule.js';
 
 function Chart({ points, lang }) {
   if (points.length < 2) return null;
@@ -73,12 +74,18 @@ export function Settings() {
       <section className="card">
         <div className="row-between"><div className="prof"><div className="avatar lg"><Icon n="user" s={26} /></div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
           <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
-        <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div><b>{num(Number(profile?.height_cm) || 0, lang)}</b><span>cm</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
+        <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : 'cm'}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
         <BmiGauge bmi={bmi} />
       </section>
       <section className="card">
         <Row ic="globe" label={t('language')}><Seg options={[['bn', 'বাংলা'], ['en', 'English']]} value={lang} onChange={(v) => setPrefs({ lang: v })} /></Row>
         <Row ic="moon" label={t('theme')}><Seg options={[['dark', t('dark')], ['light', t('light')]]} value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} /></Row>
+      </section>
+      <section className="card">
+        <h3>{t('daysQ')}</h3>
+        <div className="days-pick">{[2, 3, 4, 5, 6].map((d) => <button key={d} className={profile?.days_per_week === d ? 'on' : ''} onClick={() => profile?.days_per_week !== d && saveProfile({ days_per_week: d, plan_start: mondayOf(new Date()) })}><b>{num(d, lang)}</b><span>{t('daysShort')}</span></button>)}</div>
+        <p className="tiny muted" style={{ marginTop: 8 }}>{t('daysNote' + ((profile?.days_per_week || 3) >= 5 ? 'Hi' : ''))}</p>
+        <div className="srow" style={{ marginTop: 6 }}><span className="srow-l">{t('height')}</span><Seg options={[['cm', 'cm'], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
       </section>
       <section className="card">
         <h3>{t('restTimer')}</h3>

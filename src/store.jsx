@@ -3,6 +3,7 @@ import { db } from './neon.js';
 import { MACHINES, EXERCISES, PLANS } from './catalog.js';
 import { tr } from './i18n.js';
 import { bmiOf } from './progress.js';
+import { buildMonth, setsFor } from './schedule.js';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -55,10 +56,6 @@ export function AppProvider({ children }) {
     ]);
     if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
     else setProfile(false);
-    if (e.data && !e.data.length && !e.error) { // first run: put the bundled catalog into the database
-      const { data: res } = await db.rpc('seed_catalog', { payload: { machines: MACHINES, exercises: EXERCISES, plans: PLANS } });
-      if (res === 'seeded') return loadAll();
-    }
     if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => x.data), exercises: e.data.map((x) => x.data), plans: pl.data?.length ? pl.data.map((x) => x.data) : PLANS });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
     if (s.data) setSessions(s.data);
@@ -69,6 +66,9 @@ export function AppProvider({ children }) {
   const exById = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, e])), [cat]);
   const machineById = useMemo(() => Object.fromEntries(cat.machines.map((m) => [m.id, m])), [cat]);
   const finished = useMemo(() => sessions.filter((s) => s && s.finished_at), [sessions]);
+  const month = useMemo(() => buildMonth(profile, finished), [profile, finished]);
+  const setsOf = useCallback((ex) => setsFor(ex, month.week, month.days), [month]);
+  const todayPlan = month.todaySlot?.train ? month.todaySlot.plan : month.next?.plan || 'A';
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
 
   const planOrder = useCallback((pid) => {
@@ -125,6 +125,6 @@ export function AppProvider({ children }) {
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); go('home'); }, [go]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat, exById, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine,
-    logs, sessions, finished, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll };
+    logs, sessions, finished, month, setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, reload: loadAll };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

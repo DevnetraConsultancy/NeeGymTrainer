@@ -18,23 +18,20 @@ export function estMinutes(items, exById, prefs, profile) {
 }
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, logs, finished, go, bmi, prefs, needsFinisher } = useApp();
-  const pid = profile?.next_plan || 'A';
+  const { t, lang, profile, cat, exById, workoutItems, logs, finished, go, bmi, prefs, needsFinisher, month, todayPlan, setsOf } = useApp();
+  const pid = todayPlan;
   const plan = cat.plans.find((p) => p.id === pid) || cat.plans[0];
   const items = workoutItems(plan.id);
   const mins = estMinutes(items, exById, prefs, profile);
   const groups = [...new Set(items.map((i) => exById[i.id]?.group).filter((g) => g && g !== 'cardio'))];
-  const lastDone = finished[0]?.finished_at ? new Date(finished[0].finished_at) : null;
-  const restDay = lastDone && Date.now() - lastDone.getTime() < 20 * 3600 * 1000;
+  const restDay = !month.todaySlot?.train;
+  const nextDate = month.next?.date?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
 
-  const week = useMemo(() => {
-    const now = new Date(); const day = (now.getDay() + 6) % 7; const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(now.getDate() - day);
-    return Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const done = finished.some((s) => new Date(s.finished_at).toDateString() === d.toDateString()); return { done, today: i === day }; });
-  }, [finished]);
+  const week = useMemo(() => { const w = month.week; return month.slots.filter((x) => x.week === w); }, [month]);
 
   const changes = useMemo(() => items.filter((i) => !i.finisher).map(({ id }) => {
     const e = exById[id]; if (!e) return null;
-    const r = recommend(e, logs.filter((l) => l.exercise_id === id), finished.length);
+    const r = recommend(e, logs.filter((l) => l.exercise_id === id), setsOf(e));
     if (!r.last) return null;
     const d = (r.weight ?? 0) - (r.last.weight ?? 0);
     const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('kg');
@@ -60,14 +57,14 @@ export default function Home() {
           <h2>{pick(plan.name, lang)}</h2>
           <div className="meta"><span><Icon n="dumbbell" s={16} />{num(items.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}</span><span><Icon n="clock" s={16} />~{num(mins, lang)} {t('min')}</span></div>
           <div className="chips">{groups.map((g) => <span key={g} className="chip sm">{pick(GROUPS[g], lang)}</span>)}</div>
-          {restDay && <div className="note"><Icon n="info" s={16} />{t('restDay')}</div>}
-          <button className="btn btn-primary btn-lg" onClick={() => go('workout/' + plan.id)}><Icon n="play" s={18} />{t('start')}</button>
+          {restDay && <div className="note"><Icon n="info" s={16} />{t('restToday')} {nextDate}</div>}
+          <button className="btn btn-primary btn-lg" onClick={() => go('workout/' + plan.id)}><Icon n="play" s={18} />{restDay ? t('startAnyway') : t('start')}</button>
         </div>
       </section>
 
       <section className="card">
-        <div className="row-between"><h3>{t('thisWeek')}</h3><span className="muted tiny">{num(week.filter((d) => d.done).length, lang)}/{num(3, lang)}</span></div>
-        <div className="week">{week.map((d, i) => <div key={i} className={'wd' + (d.done ? ' done' : '') + (d.today ? ' today' : '')}><span>{t('days')[i]}</span><i>{d.done && <Icon n="check" s={14} />}</i></div>)}</div>
+        <div className="row-between"><h3>{t('thisWeek')} · {t('week')} {num(month.week, lang)}/{num(4, lang)}</h3><span className="muted tiny">{num(week.filter((d) => d.done).length, lang)}/{num(month.days, lang)}</span></div>
+        <div className="week">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={'wd' + (d.done ? ' done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><i>{d.done ? <Icon n="check" s={14} /> : d.plan || ''}</i></button>)}</div>
       </section>
 
       <section className="card">

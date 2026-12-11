@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from './store.jsx';
 import { num } from './i18n.js';
+import { MachineArt, hasArt } from './machines.jsx';
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const paths = {
@@ -114,6 +115,7 @@ export function Toggle({ on, onChange }) { return <button className={'toggle' + 
 
 export function Thumb({ ex, size = 56 }) {
   const { machineById } = useApp(); const m = machineById[ex.machine];
+  if (hasArt(ex.machine)) { const px = typeof size === 'number' ? size : 128; return <div className="thumb thumb-art" style={{ width: size, height: size }}><MachineArt id={ex.machine} size={px * 0.92} /></div>; }
   if (m?.photo) return <img className="thumb" src={m.photo} alt="" style={{ width: size, height: size }} loading="lazy" />;
   return <div className="thumb thumb-ic" style={{ width: size, height: size }}><Icon n={ex.group === 'cardio' ? 'flame' : 'dumbbell'} s={size * 0.45} /></div>;
 }

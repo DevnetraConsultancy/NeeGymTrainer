@@ -1,0 +1,38 @@
+import React from 'react';
+
+// One consistent flat vector style for every machine: light frame, dark pads, orange weight parts.
+// f = frame line, p = pad, a = accent (weights), m = metal line, c = cable
+const F = (d, w = 4.2) => <path className="ma-f" d={d} strokeWidth={w} />;
+const M = (d, w = 2.2) => <path className="ma-m" d={d} strokeWidth={w} />;
+const C = (d) => <path className="ma-c" d={d} />;
+const Pad = (x, y, w, h, r = 2.5, rot) => <rect className="ma-p" x={x} y={y} width={w} height={h} rx={r} transform={rot ? `rotate(${rot[0]} ${rot[1]} ${rot[2]})` : undefined} />;
+const Stack = (x, y, h = 34, w = 9) => (
+  <g>{Array.from({ length: 6 }, (_, i) => <rect key={i} className={i === 0 ? 'ma-a' : 'ma-s'} x={x} y={y + (i * h) / 6} width={w} height={h / 6 - 1.2} rx="1" />)}</g>
+);
+const Plate = (cx, cy, r = 8) => <g><circle className="ma-a" cx={cx} cy={cy} r={r} /><circle className="ma-hole" cx={cx} cy={cy} r={r * 0.28} /></g>;
+const Base = (x1 = 12, x2 = 88) => <><ellipse className="ma-sh" cx="50" cy="90" rx="42" ry="3" />{F(`M${x1} 86 H${x2}`, 4.6)}</>;
+
+const ART = {
+  treadmill: <>{Base(14, 84)}{Pad(16, 76, 62, 6, 3)}{F('M16 82 H80')}{F('M78 80 L86 36')}{Pad(74, 26, 22, 9, 2.5, [-18, 85, 30])}{M('M70 46 L86 41', 3)}</>,
+  spin_bike: <>{Base(18, 82)}{F('M30 86 L44 50')}{F('M44 52 L70 58')}{F('M72 86 L64 38')}<circle className="ma-p" cx="66" cy="70" r="13" /><circle className="ma-a" cx="66" cy="70" r="4" />{Pad(32, 45, 18, 5)}{M('M56 37 L76 34', 3.4)}{M('M46 68 L52 76', 2.4)}</>,
+  leg_press: <>{Base(10, 90)}{F('M48 84 L86 26')}{F('M56 86 L90 34')}{Pad(12, 44, 8, 30, 3, [-48, 16, 59])}{Pad(26, 62, 22, 6)}{F('M30 68 L34 86')}{Pad(58, 42, 6, 26, 2, [34, 61, 55])}{Plate(75, 46, 8)}</>,
+  leg_extension: <>{Base(8, 86)}{Stack(10, 46, 36)}{F('M24 86 V30')}{Pad(30, 28, 7, 32)}{Pad(34, 58, 30, 7)}{F('M48 65 V86')}{M('M62 60 L68 79', 3)}<circle className="ma-p" cx="69" cy="81" r="5" /></>,
+  calf_raise: <>{Base(10, 88)}{Stack(12, 40, 42)}{F('M28 86 V16')}{F('M28 20 H62')}{Pad(40, 32, 26, 7)}{M('M44 24 V32', 3)}{Pad(42, 77, 26, 8)}</>,
+  hack_squat: <>{Base(10, 90)}{F('M20 86 L52 18')}{F('M28 86 L60 18')}{Pad(30, 30, 8, 38, 3, [25, 34, 49])}{Pad(44, 26, 12, 6, 2, [25, 50, 29])}{Pad(56, 78, 30, 5, 2, [-12, 71, 80])}{Plate(66, 30, 7)}</>,
+  dumbbells: <>{Base(12, 88)}{F('M16 86 L22 44')}{F('M84 86 L78 44')}{F('M20 52 H80')}{F('M18 68 H82')}
+    {[28, 44, 60, 74].map((x) => <g key={'u' + x}><rect className="ma-p" x={x - 5} y={44} width={4} height={9} rx="1.4" /><rect className="ma-p" x={x + 2} y={44} width={4} height={9} rx="1.4" />{M(`M${x - 2} 48.5 H${x + 3}`, 1.6)}</g>)}
+    {[26, 42, 58, 74].map((x) => <g key={'d' + x}><rect className="ma-a" x={x - 6} y={59} width={5} height={10} rx="1.6" /><rect className="ma-a" x={x + 2} y={59} width={5} height={10} rx="1.6" />{M(`M${x - 2} 64 H${x + 3}`, 1.6)}</g>)}</>,
+  lat_pulldown: <>{Base(8, 90)}{Stack(10, 46, 36)}{F('M24 86 V12')}{F('M24 14 H70')}{C('M66 15 V38')}{M('M46 40 Q66 34 86 40', 3.6)}{Pad(50, 64, 24, 6)}{F('M62 70 V86')}<circle className="ma-p" cx="70" cy="56" r="5" />{M('M62 64 L68 58', 2)}</>,
+  assisted_pullup: <>{Base(8, 90)}{Stack(10, 46, 36)}{F('M26 86 V10')}{F('M26 14 H66')}{M('M58 14 V22 M66 14 V22', 3.4)}{F('M26 64 L44 62')}{Pad(42, 58, 26, 6)}{Pad(34, 74, 16, 4, 1.5)}{F('M26 76 L36 76', 3)}</>,
+  tbar_row: <>{Base(8, 92)}{F('M52 86 L44 56')}{Pad(30, 30, 10, 34, 3, [42, 35, 47])}{Pad(14, 79, 22, 5)}{M('M24 84 L80 62', 3.4)}{Plate(82, 61, 10)}{M('M58 70 V60 M64 68 V58', 3)}</>,
+  pec_deck: <>{Base(14, 86)}{Pad(42, 24, 16, 36, 3)}{Pad(37, 62, 26, 6)}{F('M50 68 V86')}{F('M50 18 V24')}{M('M50 18 Q70 14 78 28', 3.6)}{M('M50 18 Q30 14 22 28', 3.6)}{M('M78 28 V44 M22 28 V44', 4)}<rect className="ma-a" x="45" y="76" width="10" height="7" rx="1.5" /></>,
+  shoulder_press: <>{Base(12, 88)}{Pad(28, 26, 8, 40, 3)}{Pad(32, 62, 26, 6)}{F('M44 68 V86')}{F('M26 86 V22')}{M('M26 22 L66 30', 3.6)}{M('M64 24 V38', 4)}{Plate(24, 22, 7)}</>,
+  cable_station: <>{Base(10, 90)}{F('M18 86 V12')}{F('M82 86 V12')}{F('M18 14 H82')}<circle className="ma-a" cx="23" cy="34" r="4" /><circle className="ma-a" cx="77" cy="34" r="4" />{C('M24 37 L46 58 M76 37 L54 58')}{M('M44 58 H56', 3.6)}{Stack(14, 50, 32, 8)}{Stack(78, 50, 32, 8)}</>,
+  floor: <>{Base(10, 90)}{Pad(14, 74, 66, 9, 4.5)}<circle className="ma-p" cx="82" cy="72" r="8" /><circle className="ma-hole" cx="82" cy="72" r="3" />{M('M30 66 H44', 2.6)}<rect className="ma-a" x="26" y="61" width="5" height="10" rx="1.5" /><rect className="ma-a" x="43" y="61" width="5" height="10" rx="1.5" /></>,
+};
+
+export const hasArt = (id) => !!ART[id];
+export function MachineArt({ id, size = 56, className = '' }) {
+  const art = ART[id]; if (!art) return null;
+  return <svg className={'ma ' + className} viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={id}>{art}</svg>;
+}
