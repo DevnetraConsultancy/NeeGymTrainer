@@ -1,0 +1,98 @@
+import React, { useMemo, useState } from 'react';
+import { useApp } from '../store.jsx';
+import { Icon, Seg, Toggle, Stepper } from '../ui.jsx';
+import { num, pick } from '../i18n.js';
+import { groupSessions } from '../progress.js';
+import { BmiGauge, Onboarding } from './Auth.jsx';
+
+function Chart({ points, lang }) {
+  if (points.length < 2) return null;
+  const W = 320, H = 130, pad = 24; const ys = points.map((p) => p.y); const lo = Math.min(...ys), hi = Math.max(...ys); const span = hi - lo || 1;
+  const xy = points.map((p, i) => [pad + (i * (W - pad * 2)) / (points.length - 1), H - pad - ((p.y - lo) / span) * (H - pad * 2)]);
+  const d = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart">
+      <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".28" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
+      <path d={d + ` L${xy.at(-1)[0]} ${H - pad} L${xy[0][0]} ${H - pad} Z`} fill="url(#cg)" />
+      <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      {xy.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="3.5" fill="var(--card)" stroke="var(--accent)" strokeWidth="2" />)}
+      <text x={pad} y={14} className="chart-t">{num(hi, lang)}</text><text x={pad} y={H - 6} className="chart-t">{num(lo, lang)}</text>
+    </svg>
+  );
+}
+
+export function Logs() {
+  const { t, lang, finished, logs, exById, cat } = useApp();
+  const [open, setOpen] = useState(null);
+  const weighted = cat.exercises.filter((e) => e.type === 'weight' && logs.some((l) => l.exercise_id === e.id));
+  const [exSel, setExSel] = useState(null); const sel = exSel || weighted[0]?.id;
+  const points = useMemo(() => groupSessions(logs.filter((l) => l.exercise_id === sel)).reverse().map((s) => ({ y: Math.max(...s.sets.map((x) => Number(x.weight_kg) || 0)) })), [logs, sel]);
+  const dateFmt = (d) => new Date(d).toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  return (
+    <div className="page">
+      <header className="top"><h1>{t('logsTitle')}</h1></header>
+      {weighted.length > 0 && (
+        <section className="card">
+          <h3>{t('progress')}</h3><p className="muted tiny">{t('bestSet')}</p>
+          <div className="chips scroll">{weighted.map((e) => <button key={e.id} className={'chip sm' + (sel === e.id ? ' on' : '')} onClick={() => setExSel(e.id)}>{pick(e.name, lang)}</button>)}</div>
+          <Chart points={points} lang={lang} />
+        </section>
+      )}
+      {!finished.length && <div className="empty"><Icon n="chart" s={36} /><p className="muted">{t('noLogs')}</p></div>}
+      <div className="list">
+        {finished.map((s) => {
+          const sl = logs.filter((l) => l.session_id === s.id); const byEx = [...new Set(sl.map((l) => l.exercise_id))];
+          const mins = Math.max(1, Math.round((new Date(s.finished_at) - new Date(s.started_at)) / 60000));
+          return (
+            <div key={s.id} className="card sess">
+              <button className="sess-head" onClick={() => setOpen(open === s.id ? null : s.id)}>
+                <div className="sess-badge">{s.plan_key}</div>
+                <div className="li-main"><b>{dateFmt(s.started_at)}</b><span className="muted tiny">{num(mins, lang)} {t('min')} · {num(sl.length, lang)} {t('totalSets')}</span></div>
+                <Icon n="back" s={18} style={{ transform: open === s.id ? 'rotate(90deg)' : 'rotate(-90deg)' }} />
+              </button>
+              {open === s.id && <div className="sess-body">{byEx.map((id) => (
+                <div key={id} className="sess-ex"><b>{pick(exById[id]?.name, lang)}</b>
+                  <span className="muted small">{sl.filter((l) => l.exercise_id === id).sort((a, b) => a.set_no - b.set_no).map((l) => exById[id]?.type === 'weight' || exById[id]?.type === 'assist' ? `${num(Number(l.weight_kg), lang)}×${num(l.reps, lang)}` : num(l.reps, lang)).join('  ·  ')}</span></div>
+              ))}</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function Settings() {
+  const { t, lang, prefs, setPrefs, profile, saveProfile, bmi, signOut, user } = useApp();
+  const [editing, setEditing] = useState(false);
+  if (editing) return <Onboarding edit onDone={() => setEditing(false)} />;
+  const Row = ({ ic, label, children }) => <div className="srow"><span className="srow-ic"><Icon n={ic} s={18} /></span><span className="srow-l">{label}</span><div>{children}</div></div>;
+  return (
+    <div className="page">
+      <header className="top"><h1>{t('nav_set')}</h1></header>
+      <section className="card">
+        <div className="row-between"><div className="prof"><div className="avatar lg"><Icon n="user" s={26} /></div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
+          <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
+        <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div><b>{num(Number(profile?.height_cm) || 0, lang)}</b><span>cm</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
+        <BmiGauge bmi={bmi} />
+      </section>
+      <section className="card">
+        <Row ic="globe" label={t('language')}><Seg options={[['bn', 'বাংলা'], ['en', 'English']]} value={lang} onChange={(v) => setPrefs({ lang: v })} /></Row>
+        <Row ic="moon" label={t('theme')}><Seg options={[['dark', t('dark')], ['light', t('light')]]} value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} /></Row>
+      </section>
+      <section className="card">
+        <h3>{t('restTimer')}</h3>
+        <div className="srow"><span className="srow-l">{t('restAuto')}</span><Toggle on={prefs.restMode === 'auto'} onChange={(v) => setPrefs({ restMode: v ? 'auto' : 'mine' })} /></div>
+        {prefs.restMode === 'mine' && <div className="srow col"><span className="srow-l">{t('restMine')}</span><Stepper value={profile?.rest_sec || 90} step={15} min={30} max={300} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} /></div>}
+      </section>
+      <section className="card">
+        <h3>{t('audio')}</h3>
+        <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
+        <button className="btn btn-ghost sm" onClick={async () => { const a = await import('../audio.js'); a.unlockAudio(); a.chime(); if (prefs.voice) { const ok = a.speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) a.speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
+      </section>
+      <p className="tiny muted pad">{t('disclaimer')}</p>
+      <button className="btn btn-ghost danger-text" onClick={signOut}><Icon n="logout" s={18} />{t('signOut')}</button>
+    </div>
+  );
+}

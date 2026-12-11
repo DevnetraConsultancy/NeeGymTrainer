@@ -1,0 +1,372 @@
+import * as THREE from 'three';
+
+// Each exercise animation: two key poses (A = start, B = end of the effort) or a cyclic pose function,
+// the segments that glow, an anchor that keeps hands/feet planted, and a flat vector machine.
+const S = 90; // yaw: face +X (side view)
+const sitArms = { lSh: [10, 12, 0], lEl: 20 };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+
+// 2-bone leg IK in the sagittal plane. Returns [hipFlex, kneeFlex]; a forward body pitch swings the legs back, so it is added.
+export function legIK(hip, target, pitch = 0, a = 0.43, b = 0.41 + 0.02) {
+  const fwd = target.x - hip.x, up = target.y - hip.y;
+  let d = Math.hypot(fwd, up); d = Math.min(d, a + b - 0.001);
+  const knee = 180 - Math.acos((a * a + b * b - d * d) / (2 * a * b)) * 180 / Math.PI;
+  const alpha = Math.acos((a * a + d * d - b * b) / (2 * a * d)) * 180 / Math.PI;
+  const phi = Math.atan2(fwd, -up) * 180 / Math.PI;
+  return [phi + alpha + pitch, knee];
+}
+
+export const ANIMS = {
+  treadmill_walk: {
+    cam: 'side', active: ['thigh', 'calf', 'pelvis'], cycle: 1.15,
+    pose: (t) => {
+      const s = Math.sin(t * 2 * Math.PI);
+      const kn = (ph) => 6 + 38 * Math.max(0, Math.sin(t * 2 * Math.PI + ph));
+      return { yaw: S, pos: [0, 1.11 - 0.012 * Math.abs(Math.cos(t * 2 * Math.PI)), 0], spine: 4,
+        lHip: [22 * s, 3], rHip: [-22 * s, 3], lKnee: kn(1.9), rKnee: kn(1.9 + Math.PI), lAnk: 5 * s, rAnk: -5 * s,
+        lSh: [-20 * s, 6], rSh: [20 * s, 6], lEl: 35, rEl: 35 };
+    },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.75, 0.1, 0.78, k.C.frame2), 0, 0.05, 0));
+      g.add(k.at(k.box(1.55, 0.02, 0.56, k.C.pad), 0, 0.11, 0));
+      [-1, 1].forEach((s) => g.add(k.beam([0.78, 0.1, 0.36 * s], [0.95, 1.3, 0.36 * s], 0.06)));
+      g.add(k.at(k.box(0.22, 0.32, 0.8, k.C.frame), 1.0, 1.36, 0, 0, 0, 0.5));
+      g.add(k.at(k.box(0.05, 0.2, 0.62, k.C.pad), 0.9, 1.33, 0, 0, 0, 0.5));
+      scene.add(g);
+    },
+  },
+  bike: {
+    cam: 'side', active: ['thigh', 'calf', 'pelvis'], cycle: 1.0,
+    pose: (t, fig) => {
+      const pitch = 28, base = { yaw: S, pos: [-0.12, 0.98, 0], pitch, spine: 10, neck: -25, lSh: [62, 8], lEl: 18 };
+      fig.apply({ ...base });
+      const hipL = fig.world(fig.joints.lHip), hipR = fig.world(fig.joints.rHip);
+      const a = t * 2 * Math.PI, c = V(0.2, 0.33, 0), r = 0.17;
+      const pl = V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), 0), pr = V(c.x - r * Math.cos(a), c.y - r * Math.sin(a), 0);
+      const [lh, lk] = legIK(hipL, pl.clone().add(V(0, 0.06, 0)), pitch);
+      const [rh, rk] = legIK(hipR, pr.clone().add(V(0, 0.06, 0)), pitch);
+      return { ...base, lHip: [lh, 2], rHip: [rh, 2], lKnee: lk, rKnee: rk, lAnk: -5, rAnk: -5, _pedals: [pl, pr] };
+    },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.1, 0.06, 0.5, k.C.frame2), 0.05, 0.03, 0));
+      g.add(k.beam([-0.15, 0.05, 0], [-0.05, 0.75, 0], 0.07));
+      g.add(k.beam([0.42, 0.05, 0], [0.32, 0.95, 0], 0.07));
+      g.add(k.beam([-0.05, 0.6, 0], [0.32, 0.6, 0], 0.06));
+      g.add(k.at(k.box(0.26, 0.05, 0.16, k.C.pad), -0.1, 0.8, 0));
+      g.add(k.beam([-0.1, 0.72, 0], [-0.1, 0.8, 0], 0.04, k.C.metal));
+      g.add(k.at(k.box(0.06, 0.06, 0.5, k.C.pad), 0.42, 1.0, 0));
+      const fw = k.disc(0.24, 0.06, k.C.frame2); fw.rotation.x = Math.PI / 2; fw.position.set(0.3, 0.33, -0.12); g.add(fw);
+      const crank = k.disc(0.05, 0.08, k.C.metal); crank.rotation.x = Math.PI / 2; crank.position.set(0.2, 0.33, 0); g.add(crank);
+      scene.add(g);
+      const pedals = [k.box(0.1, 0.02, 0.08, k.C.pad), k.box(0.1, 0.02, 0.08, k.C.pad)];
+      pedals.forEach((p) => scene.add(p));
+      return (fig, ph, pose) => { pose._pedals.forEach((p, i) => { pedals[i].position.copy(p); pedals[i].position.z = i ? -0.09 : 0.09; }); };
+    },
+  },
+  leg_press: {
+    cam: 'side', active: ['thigh', 'pelvis'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [58, 6], lKnee: 12, lAnk: 22, lSh: [25, 8], lEl: 35 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [128, 8], lKnee: 100, lAnk: 30, lSh: [25, 8], lEl: 35 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.9, 0.08, 0.6, k.C.frame2), 0.3, 0.04, 0));
+      g.add(k.at(k.box(0.5, 0.08, 0.5, k.C.pad), 0.02, 0.43, 0, 0, 0, 0.1));
+      const back = k.box(0.08, 0.8, 0.5, k.C.pad); back.position.set(-0.34, 0.75, 0); back.rotation.z = 0.84; g.add(back);
+      g.add(k.beam([-0.2, 0.08, 0], [0.05, 0.38, 0], 0.08));
+      [-1, 1].forEach((s) => g.add(k.beam([0.55, 0.3, 0.28 * s], [1.35, 1.25, 0.28 * s], 0.06)));
+      [-1, 1].forEach((s) => g.add(k.beam([1.25, 0.08, 0.28 * s], [1.25, 1.15, 0.28 * s], 0.06, k.C.frame2)));
+      scene.add(g);
+      const sled = new THREE.Group();
+      const plate = k.box(0.05, 0.5, 0.66, k.C.pad); sled.add(plate);
+      const frame = k.box(0.08, 0.56, 0.12, k.C.frame); frame.position.set(0.07, 0, 0); sled.add(frame);
+      const weights = k.cyl(0.03, 0.5, k.C.metal); weights.rotation.x = Math.PI / 2; weights.position.set(0.12, -0.15, 0); sled.add(weights);
+      sled.rotation.z = 0.86; scene.add(sled);
+      return (fig) => {
+        const a = fig.world(fig.joints.lAnk), b = fig.world(fig.joints.rAnk);
+        const m = mid(a, b); const dir = V(Math.cos(0.86), Math.sin(0.86), 0);
+        sled.position.copy(m).add(dir.multiplyScalar(0.06)); sled.position.z = 0;
+      };
+    },
+  },
+  leg_extension: {
+    cam: 'side', active: ['thigh'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 92, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [98, 4], lKnee: 6, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
+      g.add(k.at(k.box(0.08, 0.62, 0.46, k.C.pad), -0.2, 0.82, 0, 0, 0, 0.12));
+      g.add(k.beam([-0.15, 0.04, 0], [0.12, 0.38, 0], 0.08));
+      g.add(k.at(k.box(1.0, 0.06, 0.5, k.C.frame2), 0.1, 0.03, 0));
+      g.add(k.beam([-0.45, 0.04, 0], [-0.45, 1.25, 0], 0.08));
+      const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
+      scene.add(g);
+      const arm = new THREE.Group();
+      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.y = -0.25; arm.add(lever);
+      const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
+      scene.add(arm);
+      return (fig) => {
+        const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
+        const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
+        arm.position.set(kn.x, kn.y, 0);
+        const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
+        lever.scale.y = 1; roller.position.y = -(d.length() + 0.02);
+      };
+    },
+  },
+  calf_raise: {
+    cam: 'side', active: ['calf'], anchor: null,
+    A: { yaw: S, pos: [0, 1.04, 0], lAnk: 15, lSh: [18, 30], lEl: 120 },
+    B: { yaw: S, pos: [0, 1.12, 0], lAnk: -28, lSh: [18, 30], lEl: 120 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.9, 0.05, 0.7, k.C.frame2), 0, 0.025, 0));
+      g.add(k.at(k.box(0.18, 0.06, 0.5, k.C.pad), 0.06, 0.08, 0));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.32, 0.05, 0.3 * s], [-0.32, 1.9, 0.3 * s], 0.07)));
+      const st = k.stack(0.7); st.position.set(-0.42, 0.12, 0); g.add(st);
+      scene.add(g);
+      const pads = new THREE.Group();
+      [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); pads.add(p); });
+      pads.add(k.at(k.box(0.06, 0.06, 0.6, k.C.frame), -0.12, 0.0, 0));
+      scene.add(pads);
+      return (fig) => { const c = fig.world(fig.joints.neck); pads.position.set(c.x - 0.02, c.y + 0.0, 0); };
+    },
+  },
+  goblet_squat: {
+    cam: 'side', active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [32, 12], lEl: 140 },
+    B: { yaw: S, pos: [0, 0.5, 0], pitch: 22, spine: 6, neck: -18, lHip: [92, 14], lKnee: 118, lAnk: 32, lSh: [10, 12], lEl: 140 },
+    build: (k, scene) => {
+      const db = k.dumbbell(0.3); scene.add(db);
+      return (fig) => { db.position.copy(mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand))).add(V(0.03, -0.04, 0)); };
+    },
+  },
+  hack_squat: {
+    cam: 'side', active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 1.0, 0], pitch: -18, lHip: [18, 8], lKnee: 4, lAnk: 0, lSh: [20, 30], lEl: 120 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: -18, lHip: [108, 12], lKnee: 108, lAnk: 22, lSh: [20, 30], lEl: 120 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.6, 0.06, 0.8, k.C.frame2), -0.1, 0.03, 0));
+      g.add(k.at(k.box(0.5, 0.06, 0.6, k.C.pad), 0.15, 0.12, 0, 0, 0, 0.2));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.75, 0.05, 0.3 * s], [-0.2, 1.9, 0.3 * s], 0.08)));
+      scene.add(g);
+      const pad = new THREE.Group(); const b = k.box(0.08, 0.75, 0.42, k.C.pad); pad.add(b); pad.rotation.z = -0.31; scene.add(pad);
+      return (fig) => { const c = fig.world(fig.joints.chest); pad.position.set(c.x - 0.15, c.y + 0.05, 0); };
+    },
+  },
+  db_rdl: {
+    cam: 'side', active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lSh: [4, 6], lEl: 2 },
+    B: { yaw: S, pos: [0, 0.95, 0], pitch: 72, neck: -30, lHip: [64, 6], lKnee: 18, lAnk: 6, lSh: [72, 6], lEl: 2 },
+    build: (k, scene) => {
+      const d1 = k.dumbbell(0.28), d2 = k.dumbbell(0.28); [d1, d2].forEach((d) => { d.rotation.x = Math.PI / 2; scene.add(d); });
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)).add(V(0, -0.06, 0)); d2.position.copy(fig.world(fig.joints.rHand)).add(V(0, -0.06, 0)); };
+    },
+  },
+  lat_pulldown: {
+    cam: 'side', active: ['back', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -6, lHip: [94, 6], lKnee: 92, lSh: [172, 26], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -16, neck: 10, lHip: [104, 6], lKnee: 92, lSh: [18, 50, -10], lEl: 120 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.42, 0.07, 0.44, k.C.pad), 0.02, 0.43, 0));
+      g.add(k.beam([0.0, 0.04, 0], [0.02, 0.4, 0], 0.08));
+      g.add(k.at(k.box(1.1, 0.06, 0.6, k.C.frame2), -0.05, 0.03, 0));
+      g.add(k.beam([-0.42, 0.04, 0], [-0.42, 2.35, 0], 0.09));
+      g.add(k.beam([-0.42, 2.32, 0], [0.12, 2.32, 0], 0.08));
+      const pad = k.cyl(0.05, 0.44, k.C.pad); pad.rotation.x = Math.PI / 2; pad.position.set(0.3, 0.72, 0); g.add(pad);
+      g.add(k.beam([0.3, 0.72, 0], [0.12, 0.42, 0], 0.04, k.C.frame));
+      const st = k.stack(0.7); st.position.set(-0.56, 0.12, 0); g.add(st);
+      scene.add(g);
+      const bar = new THREE.Group();
+      const b = k.cyl(0.016, 1.15, k.C.metal); b.rotation.x = Math.PI / 2; bar.add(b);
+      [-1, 1].forEach((s) => { const e = k.cyl(0.02, 0.2, k.C.pad); e.rotation.x = Math.PI / 2; e.position.z = 0.48 * s; bar.add(e); });
+      scene.add(bar);
+      const c = k.cable(scene);
+      return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); bar.position.set(h.x, h.y - 0.05, 0); c(V(0.12, 2.3, 0), bar.position); };
+    },
+  },
+  seated_row: {
+    cam: 'side', active: ['back', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.5, 0], pitch: 18, neck: -10, lHip: [72, 6], lKnee: 24, lAnk: 8, lSh: [78, 6], lEl: 4 },
+    B: { yaw: S, pos: [0, 0.5, 0], pitch: -4, lHip: [94, 6], lKnee: 24, lAnk: 8, lSh: [-30, 14], lEl: 104 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.3, 0.08, 0.36, k.C.pad), 0.15, 0.37, 0));
+      g.add(k.beam([-0.4, 0.04, 0], [-0.4, 0.33, 0], 0.08)); g.add(k.beam([0.7, 0.04, 0], [0.7, 0.33, 0], 0.08));
+      g.add(k.at(k.box(0.06, 0.32, 0.46, k.C.pad), 0.97, 0.26, 0, 0, 0, 0.35));
+      g.add(k.beam([1.25, 0.04, 0], [1.25, 1.2, 0], 0.09));
+      g.add(k.at(k.box(2.0, 0.06, 0.6, k.C.frame2), 0.4, 0.03, 0));
+      scene.add(g);
+      const h = k.box(0.05, 0.05, 0.22, k.C.metal); scene.add(h);
+      const c = k.cable(scene);
+      return (fig) => { const p = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); h.position.copy(p).add(V(0, -0.04, 0)); h.position.z = 0; c(V(1.2, 0.5, 0), h.position); };
+    },
+  },
+  assisted_pullup: {
+    cam: 'side', active: ['back', 'upperarm'], anchor: 'hands',
+    A: { yaw: S, pos: [0, 1.02, 0], lHip: [-5, 6], lKnee: 95, lAnk: -20, lSh: [168, 22], lEl: 8 },
+    B: { yaw: S, pos: [0, 1.32, 0], pitch: -6, lHip: [5, 6], lKnee: 95, lAnk: -20, lSh: [40, 52, -10], lEl: 118 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.2, 0.06, 0.8, k.C.frame2), -0.1, 0.03, 0));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 0.04, 0.34 * s], [-0.4, 2.45, 0.34 * s], 0.08)));
+      g.add(k.beam([-0.4, 2.42, -0.4], [-0.4, 2.42, 0.4], 0.07));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 2.42, 0.34 * s], [0.12, 2.42, 0.34 * s], 0.06)));
+      const st = k.stack(0.7); st.position.set(-0.55, 0.12, 0); g.add(st);
+      scene.add(g);
+      const pad = k.box(0.42, 0.07, 0.36, k.C.pad); scene.add(pad);
+      const arm = k.box(0.05, 0.05, 0.05, k.C.frame); scene.add(arm);
+      return (fig) => { const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee)); pad.position.set(kn.x - 0.12, kn.y - 0.09, 0); arm.position.set(-0.35, kn.y - 0.12, 0); arm.scale.x = 2; };
+    },
+  },
+  db_row: {
+    cam: 'side', active: ['back', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.9, 0], pitch: 78, neck: -40, lHip: [78, 0], lKnee: 92, lAnk: -30, rHip: [62, 8], rKnee: 14, rAnk: 10, lSh: [80, 4], lEl: 0, rSh: [80, 6], rEl: 0 },
+    B: { yaw: S, pos: [0, 0.9, 0], pitch: 78, neck: -40, lHip: [78, 0], lKnee: 92, lAnk: -30, rHip: [62, 8], rKnee: 14, rAnk: 10, lSh: [80, 4], lEl: 0, rSh: [-8, 18], rEl: 96 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.15, 0.08, 0.32, k.C.pad), 0.02, 0.46, 0.12));
+      g.add(k.beam([-0.4, 0.02, 0.12], [-0.4, 0.42, 0.12], 0.07)); g.add(k.beam([0.45, 0.02, 0.12], [0.45, 0.42, 0.12], 0.07));
+      scene.add(g);
+      const d = k.dumbbell(0.28); d.rotation.x = Math.PI / 2; scene.add(d);
+      return (fig) => { d.position.copy(fig.world(fig.joints.rHand)).add(V(0, -0.06, 0)); };
+    },
+  },
+  pec_fly: {
+    cam: 'front', active: ['chest', 'delts'],
+    A: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, -12], lEl: 18 },
+    B: { yaw: 0, pos: [0, 0.56, 0], lHip: [90, 10], lKnee: 90, lSh: [0, 84, 78], lEl: 18 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.44, 0.07, 0.42, k.C.pad), 0, 0.43, 0.04));
+      g.add(k.at(k.box(0.3, 0.75, 0.08, k.C.pad), 0, 0.98, -0.17));
+      g.add(k.beam([0, 0.04, -0.25], [0, 1.95, -0.25], 0.1));
+      g.add(k.beam([-0.55, 1.75, -0.25], [0.55, 1.75, -0.25], 0.07));
+      g.add(k.beam([0, 0.04, 0], [0, 0.4, 0], 0.08));
+      g.add(k.at(k.box(0.8, 0.06, 0.9, k.C.frame2), 0, 0.03, -0.1));
+      scene.add(g);
+      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.2, k.C.pad); scene.add(h); return h; });
+      const arms = [0, 1].map(() => { const a = new THREE.Group(); const bm = k.box(0.04, 0.04, 1, k.C.frame); bm.position.z = 0.5; a.add(bm); scene.add(a); return { a, bm }; });
+      return (fig) => {
+        [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => {
+          const p = fig.world(j).add(V(0, -0.04, 0)); hs[i].position.copy(p);
+          const piv = V(i ? -0.42 : 0.42, 1.75, -0.22); const top = V(p.x, 1.75, p.z);
+          arms[i].a.position.copy(piv); const d = top.clone().sub(piv); arms[i].a.rotation.y = Math.atan2(d.x, d.z); arms[i].bm.scale.z = d.length(); arms[i].bm.position.z = d.length() / 2;
+          hs[i].scale.y = 1; hs[i].userData.top = top;
+        });
+      };
+    },
+  },
+  db_bench_press: {
+    cam: 'side', active: ['chest', 'delts', 'upperarm'],
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [12, 14], lKnee: 96, lAnk: 6, lSh: [90, 14], lEl: 4 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [12, 14], lKnee: 96, lAnk: 6, lSh: [18, 74], lEl: 96 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.2, 0.08, 0.3, k.C.pad), -0.25, 0.45, 0));
+      g.add(k.beam([-0.7, 0.02, 0], [-0.7, 0.41, 0], 0.07)); g.add(k.beam([0.2, 0.02, 0], [0.2, 0.41, 0], 0.07));
+      scene.add(g);
+      const d1 = k.dumbbell(0.3), d2 = k.dumbbell(0.3); [d1, d2].forEach((d) => { d.rotation.x = Math.PI / 2; scene.add(d); });
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)); d2.position.copy(fig.world(fig.joints.rHand)); };
+    },
+  },
+  shoulder_press: {
+    cam: 'front3', active: ['delts', 'upperarm'],
+    A: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [92, 12], lKnee: 90, lSh: [92, 0, -62], lEl: 96 },
+    B: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [92, 12], lKnee: 90, lSh: [168, 0, -18], lEl: 10 },
+    build: (k, scene) => {
+      const g = new THREE.Group(); g.rotation.y = 20 * Math.PI / 180;
+      g.add(k.at(k.box(0.44, 0.07, 0.44, k.C.pad), 0, 0.43, 0.02));
+      g.add(k.at(k.box(0.36, 0.8, 0.08, k.C.pad), 0, 0.95, -0.2, -0.1));
+      g.add(k.beam([0, 0.04, -0.3], [0, 1.5, -0.32], 0.09));
+      g.add(k.beam([0, 0.04, 0], [0, 0.4, 0], 0.08));
+      g.add(k.at(k.box(0.9, 0.06, 1.0, k.C.frame2), 0, 0.03, -0.1));
+      scene.add(g);
+      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.18, k.C.pad); h.rotation.x = Math.PI / 2; scene.add(h); return h; });
+      return (fig) => { [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => hs[i].position.copy(fig.world(j))); };
+    },
+  },
+  lateral_raise: {
+    cam: 'front', active: ['delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.99, 0], lSh: [6, 10], lEl: 14 },
+    B: { yaw: 0, pos: [0, 0.99, 0], lSh: [10, 84], lEl: 14 },
+    build: (k, scene) => {
+      const d1 = k.dumbbell(0.24), d2 = k.dumbbell(0.24); [d1, d2].forEach((d) => { d.rotation.x = Math.PI / 2; scene.add(d); });
+      return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)).add(V(0, -0.05, 0)); d2.position.copy(fig.world(fig.joints.rHand)).add(V(0, -0.05, 0)); };
+    },
+  },
+  rear_delt_fly: {
+    cam: 'back', active: ['delts', 'back'],
+    A: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [90, 10], lKnee: 90, lSh: [88, 0, 10], lEl: 8 },
+    B: { yaw: 180, pos: [0, 0.56, 0], pitch: 8, lHip: [90, 10], lKnee: 90, lSh: [88, 0, -78], lEl: 8 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(0.44, 0.07, 0.42, k.C.pad), 0, 0.43, 0));
+      g.add(k.at(k.box(0.3, 0.6, 0.08, k.C.pad), 0, 1.0, -0.26));
+      g.add(k.beam([0, 0.04, -0.36], [0, 1.95, -0.36], 0.1));
+      g.add(k.beam([0, 0.04, 0], [0, 0.4, 0], 0.08));
+      g.add(k.at(k.box(0.8, 0.06, 0.9, k.C.frame2), 0, 0.03, -0.1));
+      scene.add(g);
+      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.2, k.C.pad); scene.add(h); return h; });
+      return (fig) => { [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => hs[i].position.copy(fig.world(j)).add(V(0, -0.04, 0))); };
+    },
+  },
+  cable_curl: {
+    cam: 'side', active: ['upperarm', 'forearm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [6, 8], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [14, 8], lEl: 138 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.beam([0.75, 0.0, 0], [0.75, 2.1, 0], 0.1));
+      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.75, 0.025, 0));
+      scene.add(g);
+      const bar = k.cyl(0.015, 0.5, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
+      const c = k.cable(scene);
+      return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); bar.position.set(h.x, h.y - 0.05, 0); c(V(0.7, 0.12, 0), bar.position); };
+    },
+  },
+  rope_pushdown: {
+    cam: 'side', active: ['upperarm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [-8, 10], lEl: 108 },
+    B: { yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [-14, 14], lEl: 4 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.beam([0.6, 0.0, 0], [0.6, 2.2, 0], 0.1));
+      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.6, 0.025, 0));
+      scene.add(g);
+      const ropes = [0, 1].map(() => { const r = k.cyl(0.018, 0.16, k.C.pad); scene.add(r); return r; });
+      const c = k.cable(scene);
+      return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); ropes[0].position.copy(a); ropes[1].position.copy(b); c(V(0.55, 2.1, 0), mid(a, b).add(V(0, 0.08, 0))); };
+    },
+  },
+  plank: {
+    cam: 'side', active: ['abs', 'delts'], hold: true,
+    A: { yaw: S, pos: [0, 0.3, 0], pitch: 98, neck: -20, lHip: [0, 4], lKnee: 0, lAnk: -70, lSh: [72, 10], lEl: 92 },
+    B: { yaw: S, pos: [0, 0.31, 0], pitch: 98, neck: -20, lHip: [2, 4], lKnee: 0, lAnk: -70, lSh: [72, 10], lEl: 92 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
+  },
+  tbar_row: {
+    cam: 'side', active: ['back', 'upperarm'],
+    A: { yaw: S, pos: [0, 1.0, 0], pitch: 48, neck: -20, lHip: [56, 8], lKnee: 30, lAnk: 14, lSh: [48, 10], lEl: 2 },
+    B: { yaw: S, pos: [0, 1.0, 0], pitch: 48, neck: -20, lHip: [56, 8], lKnee: 30, lAnk: 14, lSh: [-28, 26], lEl: 100 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      const pad = k.box(0.1, 0.5, 0.4, k.C.pad); pad.position.set(0.3, 1.1, 0); pad.rotation.z = 0.8; g.add(pad);
+      g.add(k.beam([0.55, 0.0, 0], [0.38, 0.95, 0], 0.08));
+      g.add(k.at(k.box(0.3, 0.06, 0.5, k.C.pad), -0.25, 0.1, 0));
+      g.add(k.beam([-0.4, 0.04, 0], [0.6, 0.04, 0], 0.08));
+      scene.add(g);
+      const h = k.cyl(0.018, 0.5, k.C.metal); h.rotation.x = Math.PI / 2; scene.add(h);
+      const plate = k.disc(0.16, 0.05, k.C.plate); plate.rotation.x = Math.PI / 2; scene.add(plate);
+      return (fig) => { const p = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); h.position.set(p.x, p.y - 0.03, 0); plate.position.set(p.x + 0.35, p.y - 0.05, 0.3); };
+    },
+  },
+};
+
+// Machine-to-animation default for exercises added later without their own animation
+export const PATTERN_FALLBACK = { legs: 'leg_press', back: 'lat_pulldown', chest: 'pec_fly', shoulders: 'shoulder_press', arms: 'cable_curl', core: 'plank', cardio: 'treadmill_walk' };
