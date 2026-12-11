@@ -70,11 +70,12 @@ export function Profile() {
   if (editing) return <Onboarding edit onDone={() => setEditing(false)} />;
   return (
     <div className="page">
+      {prefs.setupSkipped && <button className="nudge" onClick={() => setEditing(true)}><span className="empty-ic sm"><Icon n="user" s={18} /></span><span><b>{t('finishProfile')}</b><small className="muted">{t('finishProfileSub')}</small></span><span className="chev"><Icon n="back" s={16} /></span></button>}
       <section className="card">
         <div className="row-between"><div className="prof"><div className="avatar lg">{(profile?.name || '?').trim().charAt(0).toUpperCase()}</div><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
           <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
         <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : t('cmU')}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
-        <BmiGauge bmi={bmi} />
+        {!prefs.setupSkipped && <BmiGauge bmi={bmi} />}
       </section>
       <p className="tiny muted pad">{t('disclaimer')}</p>
     </div>

@@ -91,8 +91,17 @@ export function Onboarding({ edit = false, onDone }) {
     setBusy(true);
     try {
       const restart = !p0.days_per_week || p0.days_per_week !== dv.days || (prefs.dayMode || 'n') !== dv.mode;
-      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays });
+      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, setupSkipped: false });
       await saveProfile({ ...f, days_per_week: dv.days, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
+    } catch { alert(t('error')); }
+    setBusy(false);
+  };
+  // Skip: start with the recommended plan (3 days, full body) and default body values; the profile can be filled later
+  const skip = async () => {
+    setBusy(true);
+    try {
+      await setPrefs({ dayMode: 'rec', setupSkipped: true });
+      await saveProfile({ ...f, name: f.name.trim() || user?.name || '', days_per_week: 3, plan_start: mondayOf(new Date()) });
     } catch { alert(t('error')); }
     setBusy(false);
   };
@@ -147,6 +156,7 @@ export function Onboarding({ edit = false, onDone }) {
         {step < 2 ? <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={step === 0 && !f.name.trim()}>{t('next')}</button>
           : <button className="btn btn-primary" onClick={save} disabled={busy || !daysOk(dv)}>{edit ? t('save') : t('finishSetup')}</button>}
       </div>
+      {!edit && <button className="ob-skip" onClick={skip} disabled={busy}>{t('skipSetup')}<Icon n="skip" s={14} /></button>}
       <span hidden>{num(1, lang)}</span>
     </div>
   );
