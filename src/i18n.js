@@ -90,6 +90,17 @@ export const STR = {
   notFound: { en: 'This workout was not found.', bn: 'এই workout পাওয়া যায়নি।' }, no3d: { en: '3D view is not available on this device.', bn: 'এই ফোনে 3D দেখা যাচ্ছে না।' }, wkShort: { en: 'W', bn: 'স' },
  error: { en: 'Something went wrong. Try again.', bn: 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।' },
   days: { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], bn: ['সো', 'ম', 'বু', 'বৃ', 'শু', 'শ', 'র'] },
+  // exercise how-to (ACSM 2026 position stand; WHO 2020; talk test = ACSM moderate intensity)
+  howTo: { en: 'How to train', bn: 'কীভাবে করবেন' }, tab3d: { en: '3D', bn: '3D' }, tabMachine: { en: 'Machine', bn: 'যন্ত্র' }, tabMuscles: { en: 'Muscles', bn: 'পেশী' },
+  steps: { en: 'Steps', bn: 'ধাপ' }, mistakesShort: { en: 'Mistakes', bn: 'ভুল' }, totalTime: { en: 'total', bn: 'মোট' }, restShort: { en: 'rest', bn: 'বিশ্রাম' },
+  speed: { en: 'Speed', bn: 'গতি' }, speedVal: { en: '2 s down · 1 s up · no bouncing', bn: '২ সেকেন্ডে নামান · ১ সেকেন্ডে তুলুন · ঝাঁকুনি নয়' },
+  holdVal: { en: 'Hold still in one straight line', bn: 'এক সরল রেখায় স্থির থাকুন' },
+  effort: { en: 'Effort', bn: 'কতটা জোর' }, effortVal: { en: 'Stop with 1–3 good reps still left in you', bn: 'আরও ১–৩টা ঠিকঠাক রেপ করার শক্তি রেখে থামুন' },
+  effortHold: { en: 'Stop when your hips sag or shake', bn: 'কোমর ঝুলে পড়লে বা কাঁপলে থামুন' },
+  effortCardio: { en: 'Talk test: you can talk, but not sing', bn: 'কথা বলতে পারবেন, কিন্তু গান গাইতে পারবেন না' },
+  warmSet: { en: 'Warm-up set', bn: 'ওয়ার্ম-আপ সেট' }, warmSetVal: { en: 'If this is your first big lift today: 1 light set of 10 at about half weight', bn: 'আজকের প্রথম বড় এক্সারসাইজ হলে: অর্ধেক ওজনে ১০ রেপের ১টা হালকা সেট' },
+  noHold: { en: 'Never hold your breath.', bn: 'কখনো শ্বাস আটকে রাখবেন না।' },
+  stopIf: { en: 'Stop at once if you feel chest pain, dizziness, short breath or sharp joint pain.', bn: 'বুকে ব্যথা, মাথা ঘোরা, শ্বাসকষ্ট বা জোড়ায় তীক্ষ্ণ ব্যথা হলে সঙ্গে সঙ্গে থামুন।' },
 };
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';

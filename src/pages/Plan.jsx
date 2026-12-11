@@ -19,10 +19,9 @@ function Row({ id, idx, flash, over }) {
     <div ref={setNodeRef} style={style} className={cls}>
       <span className="pnum">{num(idx + 1, lang)}</span>
       <button className="prow-main" onClick={() => go('ex/' + id)}>
-        <Thumb ex={e} size={48} />
+        <Thumb ex={e} size={40} />
         <div><b>{pick(e.name, lang)}</b>
-          <span className="muted tiny">{num(setsOf(e), lang)} {t('setsWord')} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit} · {t('rest')} {num(rest, lang)} {t('sec')}</span>
-          <span className="muted tiny">{pick(GROUPS[e.group], lang)}</span></div>
+          <span className="muted tiny">{num(setsOf(e), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit} · {num(rest, lang)} {t('sec')} {t('restShort')} · {pick(GROUPS[e.group], lang)}</span></div>
       </button>
       <button className="grip" {...attributes} {...listeners} aria-label="drag"><Icon n="grip" /></button>
     </div>
@@ -100,11 +99,10 @@ export default function Plan() {
         <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} />✓</span></div>
         <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
-      <div className="row-between" style={{ margin: '4px 2px 0' }}>
-        <div><h3 style={{ margin: 0 }}>{pick(plan?.name, lang)}</h3><span className="muted tiny">{dateTxt} · {t('week')} {num(sel?.week || 1, lang)}</span></div>
+      <div className="row-between" style={{ margin: '2px 2px 0' }}>
+        <div><h3 style={{ margin: 0 }}>{pick(plan?.name, lang)}</h3><span className="muted tiny">{dateTxt} · {t('week')} {num(sel?.week || 1, lang)} · {t('dragHint')}</span></div>
         {routines[tab] && <button className="link" onClick={() => resetRoutine(tab)}>{t('reset')}</button>}
       </div>
-      <p className="tiny muted" style={{ margin: '0 2px' }}>{t('dragHint')}</p>
       {msg && (
         <div className={'banner ' + msg.kind}>
           <Icon n={msg.kind === 'bad' ? 'close' : 'check'} s={18} />

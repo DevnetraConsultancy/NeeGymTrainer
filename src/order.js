@@ -1,5 +1,5 @@
 // Exercise order safety, based on ACSM guidance: warm up first, large multi-joint exercises before
-// small single-joint ones that tire the same muscles, and core work after heavy compound lifts.
+// small single-joint ones that tire the same muscles (a small lift's helper muscle counts when it is the big lift's main muscle), and core work after heavy compound lifts.
 const isIso = (e) => e && !e.compound && e.group !== 'cardio' && e.group !== 'core';
 const isCore = (e) => e && e.group === 'core';
 const isCardio = (e) => e && e.group === 'cardio';
@@ -15,7 +15,7 @@ export function conflicts(ids, exById) {
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
     const a = exById[ids[i]], b = exById[ids[j]]; if (!a || !b || !b.compound) continue;
     if (isCore(a)) { out.push({ kind: 'core', a: a.id, b: b.id }); continue; }
-    if (isIso(a)) { const m = overlap(a.primary, [...b.primary, ...b.secondary]); if (m.length) out.push({ kind: 'fatigue', a: a.id, b: b.id, muscle: m[0] }); }
+    if (isIso(a)) { const m = [...overlap(a.primary, [...b.primary, ...b.secondary]), ...overlap(a.secondary, b.primary)]; if (m.length) out.push({ kind: 'fatigue', a: a.id, b: b.id, muscle: m[0] }); }
   }
   return out;
 }

@@ -257,9 +257,12 @@ export const EXERCISES = [
 
 // Full-body plans: each day trains legs, a pull, a push, shoulders and arms or core.
 export const PLANS = [
-  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'pec_fly', 'shoulder_press', 'leg_extension', 'rope_pushdown', 'plank'] },
+  // Full body A/B/C. Order follows ACSM (2009, 2026) and NSCA: warm-up cardio first, big multi-joint lifts next,
+  // small single-joint lifts after, core last. Each plan covers legs (front + back), a push, a pull and core,
+  // so 3 days a week trains every major muscle 2-3 times (WHO 2020, ACSM 2026: at least 2 days a week).
+  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'shoulder_press', 'pec_fly', 'leg_extension', 'rope_pushdown', 'plank'] },
   { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'goblet_squat', 'seated_row', 'db_bench_press', 'lateral_raise', 'calf_raise', 'cable_curl', 'plank'] },
-  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'assisted_pullup', 'db_row', 'pec_fly', 'rear_delt_fly', 'leg_extension', 'calf_raise'] },
+  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'assisted_pullup', 'db_bench_press', 'db_row', 'rear_delt_fly', 'plank'] },
   // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
   // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
