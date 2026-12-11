@@ -669,3 +669,11 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .login .login-body { margin-top: auto; }
 .login .login-foot, .login .login-foot a { color: rgba(255, 255, 255, .75); }
 .login .login-foot { margin-top: 10px; padding-top: 12px; }
+/* Login layout v2: video lifted so the wall above the frame sits at the top; title right above the Google button */
+.gw-video { top: -17%; height: 117%; object-position: center top; }
+.gw-scrim { background: linear-gradient(180deg, rgba(0, 0, 0, .45) 0%, transparent 12%, transparent 50%, rgba(0, 0, 0, .6) 66%, rgba(0, 0, 0, .94) 100%); }
+.login .login-head { padding: 0 0 14px; }
+.login .login-head h1 { font-size: clamp(24px, 6.6vw, 28px); margin: 0 0 6px; text-wrap: balance; }
+.login .login-foot { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; font-weight: 500; color: rgba(255, 255, 255, .55); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.login .login-foot a { color: rgba(255, 255, 255, .7); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .25); padding-bottom: 1px; }
+.login .login-foot i { width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, .4); }
