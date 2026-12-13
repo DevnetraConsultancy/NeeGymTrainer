@@ -101,7 +101,7 @@ export const STR = {
   c_core: { en: "A tired core can’t guard your back in {b}. Do {a} after {b}.", bn: "ক্লান্ত পেট {b}-এ কোমর বাঁচাতে পারে না। {a} করুন {b}-এর পরে।" },
   busy: { en: 'Machine busy', bn: 'মেশিন খালি নেই' }, busyTitle: { en: "Machine busy?", bn: "মেশিন খালি নেই?" },
   busySub: { en: "Green = safe now. Red = breaks the order.", bn: "সবুজ = এখন নিরাপদ। লাল = ক্রম ভাঙবে।" },
-  doNow: { en: 'Do now', bn: 'এখন করুন' }, close: { en: 'Close', bn: 'বন্ধ করুন' }, noSafe: { en: "No safe swap. Wait or skip.", bn: "নিরাপদ বদল নেই। অপেক্ষা করুন বা বাদ দিন।" },
+  doNow: { en: 'Do now', bn: 'এখন করুন' }, altTitle: { en: 'Or the same muscles, another machine', bn: 'অথবা একই পেশি, অন্য মেশিনে' }, altSub: { en: 'Swaps only this exercise for today.', bn: 'শুধু আজকের জন্য এই এক্সারসাইজটা বদলাবে।' }, doThis: { en: 'Do this', bn: 'এটা করুন' }, notNow: { en: 'Not now (breaks the order)', bn: 'এখন নয় (ক্রম ভাঙবে)' }, close: { en: 'Close', bn: 'বন্ধ করুন' }, noSafe: { en: "No safe swap. Wait or skip.", bn: "নিরাপদ বদল নেই। অপেক্ষা করুন বা বাদ দিন।" },
   setsWord: { en: 'sets', bn: 'সেট' },
   loading: { en: 'Loading…', bn: 'লোড হচ্ছে…' }, loadFail: { en: "Could not load. Check internet.", bn: "লোড হয়নি। ইন্টারনেট দেখুন।" }, retry: { en: 'Try again', bn: 'আবার চেষ্টা' },
   notFound: { en: "Workout not found.", bn: "ওয়ার্কআউট পাওয়া যায়নি।" }, no3d: { en: "No 3D on this phone.", bn: "এই ফোনে 3D নেই।" }, wkShort: { en: 'W', bn: 'স' },

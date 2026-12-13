@@ -197,6 +197,59 @@ function cableLeg(k, scene, side) {
   return (fig) => { const a = fig.world(fig.joints.lAnk).add(V(0, 0.04, 0)); cuff.position.copy(a); line(p, a); };
 }
 
+// Functional trainer rig: tower + cables to the hands. f = direction from the tower to the user (xz). pts = pulleys.
+// how: 'pair' (each hand to its nearest pulley, D-handles), 'bar' (short bar at the hands' midpoint), 'rope' (rope ends
+// in each hand), 'grip' (both hands on one handle), 'r' / 'l' (one hand only).
+function ftRig(k, scene, f, pts, how = 'pair') {
+  ftTower(k, scene, f, pts);
+  const lines = pts.map(() => k.cable(scene));
+  const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.13, k.C.pad); scene.add(h); return h; });
+  const bar = k.cyl(0.015, 0.46, k.C.metal); bar.rotation.x = Math.PI / 2; bar.visible = how === 'bar'; scene.add(bar);
+  if (!['pair', 'cross', 'rope'].includes(how)) hs[1].visible = false;
+  return (fig) => {
+    const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand), m = mid(a, b);
+    if (how === 'pair' || how === 'cross') {
+      const far = how === 'cross' ? -1 : 1; // cross: each hand holds the cable from the far side
+      [a, b].forEach((h, i) => { hs[i].position.copy(h); const p = pts.reduce((best, q) => (far * (q.distanceTo(h) - best.distanceTo(h)) < 0 ? q : best), pts[0]); lines[i](p, h); });
+    } else if (how === 'bar') { bar.position.copy(m).add(V(0, -0.03, 0)); hs[0].visible = false; lines[0](pts[0], bar.position); }
+    else if (how === 'rope') { hs[0].position.copy(a); hs[1].position.copy(b); lines[0](pts[0], m.clone().add(V(0, 0.07, 0))); }
+    else { const h = how === 'r' ? b : how === 'l' ? a : m; hs[0].position.copy(h); lines[0](pts[0], h); }
+  };
+}
+// Two arms swung out to the sides behind a user facing +Z (yaw 0); pulleys at height y.
+const ftPair = (k, scene, y, how = 'pair', back = -0.3, w = 0.8) => ftRig(k, scene, V(0, 0, 1), [V(w, y, back), V(-w, y, back)], how);
+
+// Flat bench along x (seat top at y 0.49), as on the Olympic flat bench / dumbbell bench.
+function flatBench(k, g, x = -0.25, len = 1.2) {
+  g.add(k.at(k.box(len, 0.08, 0.3, k.C.pad), x, 0.45, 0));
+  g.add(k.beam([x - len / 2 + 0.15, 0.02, 0], [x - len / 2 + 0.15, 0.41, 0], 0.07)); g.add(k.beam([x + len / 2 - 0.15, 0.02, 0], [x + len / 2 - 0.15, 0.41, 0], 0.07));
+}
+// Barbell held in both hands (centre between the hands). len = bar length, r = plate radius (0 = no plates), guided = Smith.
+function handBar(k, scene, len = 1.9, r = 0.2, guided = false) {
+  const bar = k.cyl(0.016, len, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
+  const pl = r ? [-1, 1].map((s) => { const d = k.disc(r, 0.05); d.rotation.x = Math.PI / 2; scene.add(d); return [d, s]; }) : [];
+  let x0 = null;
+  return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); if (x0 === null) x0 = h.x; const x = guided ? x0 : h.x;
+    bar.position.set(x, h.y, 0); pl.forEach(([d, s]) => d.position.set(x, h.y, (len / 2 - 0.16) * s)); };
+}
+// Dumbbells in the hands. turn: 'x' handle points across the body (side views), 'z' handle points front to back.
+function handDbs(k, scene, turn = 'x', which = [0, 1], size = 0.26) {
+  const ds = which.map(() => { const d = k.dumbbell(size); if (turn === 'x') d.rotation.x = Math.PI / 2; else d.rotation.z = Math.PI / 2; scene.add(d); return d; });
+  return (fig) => which.forEach((w, i) => ds[i].position.copy(fig.world(w ? fig.joints.rHand : fig.joints.lHand)));
+}
+// Half rack (Jerai sticker 444): two tall uprights at the back, two short ones in front, safety bars, J-hooks.
+function halfRack(k, g) {
+  g.add(k.at(k.box(1.3, 0.05, 1.6, k.C.frame2), -0.1, 0.025, 0));
+  [-1, 1].forEach((s) => { g.add(k.beam([-0.45, 0.05, 0.62 * s], [-0.45, 2.15, 0.62 * s], 0.08)); g.add(k.beam([0.25, 0.05, 0.62 * s], [0.25, 1.75, 0.62 * s], 0.08));
+    g.add(k.beam([-0.45, 0.55, 0.62 * s], [0.45, 0.55, 0.62 * s], 0.05, k.C.metal)); g.add(k.at(k.box(0.12, 0.05, 0.06, k.C.metal), 0.3, 1.42, 0.62 * s)); });
+  g.add(k.beam([-0.45, 2.15, -0.66], [-0.45, 2.15, 0.66], 0.08));
+}
+const sceneWith = (k, scene, ...fns) => { const g = new THREE.Group(); fns.forEach((f) => f(k, g)); scene.add(g); return g; };
+const both = (...fs) => (fig, ph) => fs.forEach((f) => f && f(fig, ph));
+// Shrug: the mannequin has no shoulder-blade joint, so both shoulders are lifted ~4 cm at the top of the move.
+function shrugLift(fig) { const sh = [fig.joints.lSh, fig.joints.rSh]; const y0 = sh.map((j) => j.position.y);
+  return (f, ph) => { sh.forEach((j, i) => { j.position.y = y0[i] + 0.04 * (ph || 0); }); f.root.updateMatrixWorld(true); }; }
+
 export const ANIMS = {
   // ---- Jerai stickers, batch 2+ (plate-loaded presses, racks, new machines). Key angles: ACE / NSCA.
   smith_squat: {
@@ -920,17 +973,11 @@ export const ANIMS = {
     },
   },
   cable_fly: {
-    cam: 'front3', cues: ['El'], active: ['chest', 'delts'], anchor: null,
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['chest', 'delts'], anchor: null,
     // Elbows keep the same small bend (~15 deg); the hands meet in front of the chest.
     A: { lAnk: 10, yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, -70], lEl: 16 },
     B: { lAnk: 10, yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, 30], lEl: 16 },
-    build: (k, scene) => {
-      const g = new THREE.Group();
-      ftTower(k, scene, V(1, 0, 0), [V(-0.3, 1.45, 0.9), V(-0.3, 1.45, -0.9)]);
-      const c1 = k.cable(scene), c2 = k.cable(scene);
-      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.14, k.C.pad); scene.add(h); return h; });
-      return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); hs[0].position.copy(a); hs[1].position.copy(b); c1(V(-0.3, 1.45, 0.9), a); c2(V(-0.3, 1.45, -0.9), b); };
-    },
+    build: (k, scene) => ftPair(k, scene, 1.45),
   },
   // Login page mascot: standing dumbbell curl, palms up. Elbows stay at the sides (~10 deg forward), elbow ~140 deg at the top,
   // soft (not locked) at the bottom (ACE: biceps curl). The biceps bulge swells and glows at the top (pump).
@@ -1043,6 +1090,288 @@ export const ANIMS = {
         plates.forEach((pl, i) => pl.position.set(hp.x, hp.y, i ? 0.2 : -0.2));
       };
     },
+  },
+  // ---- Jerai Functional Trainer chart (sticker 436): 24 moves, Start / Finish pictures. Key angles: ACE / NSCA.
+  ft_kneel_pulldown: {
+    // Kneel facing the tower, a handle in each hand from the two high pulleys; pull the elbows down to the sides.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['back', 'upperarm'], anchor: null,
+    A: { yaw: 180, pos: [0, 0.57, 0], pitch: -6, lHip: [0, 8], lKnee: 90, lAnk: -60, lSh: [0, 150], lEl: 10 },
+    B: { yaw: 180, pos: [0, 0.57, 0], pitch: -10, lHip: [0, 8], lKnee: 90, lAnk: -60, lSh: [0, 35, -10], lEl: 120 },
+    build: (k, scene) => { scene.add(k.at(k.box(0.5, 0.03, 0.5, k.C.pad), 0, 0.015, 0.2)); return ftRig(k, scene, V(0, 0, 1), [V(0.55, 2.05, -0.6), V(-0.55, 2.05, -0.6)]); },
+  },
+  ft_crossover: {
+    // Pectoral crossover: high pulleys, small step forward, slight lean; hands sweep down and meet in front of the hips.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['chest', 'delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0.1], pitch: 14, lHip: [10, 6], rHip: [-12, 6], lKnee: 10, lAnk: 6, lSh: [110, 0, -70], lEl: 18 },
+    B: { yaw: 0, pos: [0, 0.98, 0.1], pitch: 14, lHip: [10, 6], rHip: [-12, 6], lKnee: 10, lAnk: 6, lSh: [48, 0, 28], lEl: 18 },
+    build: (k, scene) => ftPair(k, scene, 2.0),
+  },
+  ft_incline_crossover: {
+    // Low-to-high crossover: low pulleys, hands start low beside the hips and sweep up to meet at chin height.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['chest', 'delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0.1], pitch: 4, lHip: [10, 6], rHip: [-12, 6], lKnee: 10, lAnk: 6, lSh: [10, 0, -40], lEl: 18 },
+    B: { yaw: 0, pos: [0, 0.98, 0.1], pitch: 4, lHip: [10, 6], rHip: [-12, 6], lKnee: 10, lAnk: 6, lSh: [112, 0, 26], lEl: 18 },
+    build: (k, scene) => ftPair(k, scene, 0.15),
+  },
+  ft_chest_press: {
+    // Standing chest press: facing away from the tower, handles at chest height, press forward until the arms are long.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['chest', 'upperarm'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0.15], pitch: 10, lHip: [14, 6], rHip: [-12, 6], lKnee: 12, lAnk: 6, lSh: [70, 0, -50], lEl: 100 },
+    B: { yaw: 0, pos: [0, 0.98, 0.15], pitch: 10, lHip: [14, 6], rHip: [-12, 6], lKnee: 12, lAnk: 6, lSh: [82, 0, 14], lEl: 10 },
+    build: (k, scene) => ftPair(k, scene, 1.35),
+  },
+  ft_rear_delt_fly: {
+    // Facing the tower, cables crossed at shoulder height (left hand holds the right cable); open the arms wide.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['delts', 'back'], anchor: null,
+    A: { yaw: 180, pos: [0, 0.98, 0.35], lKnee: 6, lSh: [86, 0, 26], lEl: 10 },
+    B: { yaw: 180, pos: [0, 0.98, 0.35], lKnee: 6, lSh: [86, 0, -80], lEl: 10 },
+    build: (k, scene) => ftRig(k, scene, V(0, 0, 1), [V(0.55, 1.55, -0.3), V(-0.55, 1.55, -0.3)], 'cross'),
+  },
+  ft_shoulder_press: {
+    // Facing away from the tower, low pulleys, handles at the shoulders; press straight up, elbows soft at the top.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['delts', 'upperarm'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0], lHip: [6, 8], rHip: [-6, 8], lKnee: 6, lSh: [10, 88, -20], lEl: 100 },
+    B: { yaw: 0, pos: [0, 0.98, 0], lHip: [6, 8], rHip: [-6, 8], lKnee: 6, lSh: [10, 165, -10], lEl: 12 },
+    build: (k, scene) => ftPair(k, scene, 0.15, 'pair', -0.25, 0.6),
+  },
+  ft_lateral_raise: {
+    // Side-on, low pulley, the far hand holds the handle across the front of the body; raise it out to shoulder height.
+    cam: 'front', cues: ['El'], side: 'r', active: ['delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0], lKnee: 4, lSh: [10, 30], lEl: 20, rSh: [14, -10, 18], rEl: 14 },
+    B: { yaw: 0, pos: [0, 0.98, 0], lKnee: 4, lSh: [10, 30], lEl: 20, rSh: [10, 86], rEl: 14 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.7, 0.15, 0.05)], 'r'),
+  },
+  ft_upright_row: {
+    // Facing the tower, short bar from the low pulley; lift the elbows out to shoulder height, not higher (NSCA).
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: ['El'], active: ['delts', 'back'], anchor: null,
+    A: { yaw: 180, pos: [0, 0.98, 0.45], lKnee: 6, lSh: [6, 10, 20], lEl: 6 },
+    B: { yaw: 180, pos: [0, 0.98, 0.45], lKnee: 6, lSh: [20, 80, 10], lEl: 120 },
+    build: (k, scene) => ftRig(k, scene, V(0, 0, 1), [V(0, 0.15, -0.25)], 'bar'),
+  },
+  ft_shrug: {
+    // Handles from the low pulleys in each hand, arms long; lift the shoulders straight up toward the ears.
+    cam: 'front3', camDir: [0.35, 0.22, 1], cues: [], active: ['back', 'delts'], anchor: null, shrug: true,
+    A: { yaw: 0, pos: [0, 0.98, 0], lKnee: 4, lSh: [4, 10], lEl: 4 },
+    B: { yaw: 0, pos: [0, 0.98, 0], lKnee: 4, lSh: [4, 10], lEl: 4 },
+    build: (k, scene, fig) => {
+      const up = ftPair(k, scene, 0.15, 'pair', -0.2, 0.55); const sh = [fig.joints.lSh, fig.joints.rSh]; const y0 = sh.map((j) => j.position.y);
+      // the mannequin has no shoulder-blade joint: lift both shoulders straight up by ~4 cm at the top
+      return (f, ph) => { sh.forEach((j, i) => { j.position.y = y0[i] + 0.04 * (ph || 0); }); f.root.updateMatrixWorld(true); up(f); };
+    },
+  },
+  ft_kickback: {
+    // Bent over facing the tower, one handle from the low pulley, upper arm along the body; straighten the elbow back.
+    cam: 'side', cues: ['El'], side: 'r', active: ['upperarm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.94, 0], pitch: 50, neck: -25, lHip: [70, 6], rHip: [40, 6], lKnee: 30, rKnee: 12, lAnk: 16, lSh: [50, 10], lEl: 40, rSh: [-38, 8], rEl: 95 },
+    B: { yaw: S, pos: [0, 0.94, 0], pitch: 50, neck: -25, lHip: [70, 6], rHip: [40, 6], lKnee: 30, rKnee: 12, lAnk: 16, lSh: [50, 10], lEl: 40, rSh: [-42, 8], rEl: 4 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.75, 0.15, 0)], 'r'),
+  },
+  ft_bent_row: {
+    // Facing the tower, hips back, flat back at ~45 deg, short bar from the low pulley; pull the bar to the belly.
+    cam: 'side', cues: ['El', 'Hip'], active: ['back', 'upperarm'], anchor: null,
+    A: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [62, 8], lEl: 4 },
+    B: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [-22, 18], lEl: 100 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.8, 0.15, 0)], 'bar'),
+  },
+  ft_wood_chop: {
+    // Side-on, both hands on one handle from the HIGH pulley; chop down across the body to the far knee, turning
+    // through the trunk and pivoting the back foot. Arms stay long.
+    cam: 'front', cues: [], active: ['abs', 'delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0], twist: 60, lHip: [0, 14], lKnee: 6, lSh: [135, 0, 22], lEl: 8 },
+    B: { yaw: 0, pos: [0, 0.9, 0], pitch: 18, twist: -45, lHip: [34, 14], lKnee: 40, lAnk: 20, lSh: [40, 0, 20], lEl: 8 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.8, 2.05, 0)], 'grip'),
+  },
+  ft_reverse_chop: {
+    // The same move from the LOW pulley: start low beside the near knee, lift across to above the far shoulder.
+    cam: 'front', cues: [], active: ['abs', 'delts'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.9, 0], pitch: 18, twist: 45, lHip: [34, 14], lKnee: 40, lAnk: 20, lSh: [40, 0, 20], lEl: 8 },
+    B: { yaw: 0, pos: [0, 0.98, 0], twist: -60, lHip: [0, 14], lKnee: 6, lSh: [135, 0, 22], lEl: 8 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.8, 0.15, 0)], 'grip'),
+  },
+  ft_torso_rotation: {
+    // Side-on, handle at chest height held with straight arms in front of the chest; turn the trunk away, hips still.
+    cam: 'front', cues: [], active: ['abs'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.97, 0], twist: 40, lHip: [4, 12], lKnee: 12, lSh: [86, 0, 30], lEl: 6 },
+    B: { yaw: 0, pos: [0, 0.97, 0], twist: -40, lHip: [4, 12], lKnee: 12, lSh: [86, 0, 30], lEl: 6 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.8, 1.3, 0)], 'grip'),
+  },
+  ft_calf_raise: {
+    // Handles from the low pulleys in each hand; rise straight up onto the toes, pause, lower the heels slowly.
+    cam: 'side', cues: ['Knee'], active: ['calf'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.98, 0], lKnee: 4, lAnk: 0, lSh: [4, 10], lEl: 6 },
+    B: { yaw: 0, pos: [0, 1.07, 0], lKnee: 4, lAnk: -32, lSh: [4, 10], lEl: 6 },
+    camDir: [1, 0.2, 0.45],
+    build: (k, scene) => ftPair(k, scene, 0.15, 'pair', -0.2, 0.55),
+  },
+  ft_squat: {
+    // Facing the tower, both hands on one handle from the low pulley held at the chest; squat to about parallel.
+    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [30, 12], lEl: 130 },
+    B: { yaw: S, pos: [0, 0.52, 0], pitch: 22, spine: 6, neck: -18, lHip: [90, 14], lKnee: 115, lAnk: 45, lSh: [40, 12], lEl: 120 },
+    build: (k, scene) => ftRig(k, scene, V(-1, 0, 0), [V(0.8, 0.15, 0)], 'grip'),
+  },
+  ft_glute_kick: {
+    // Facing the tower, ankle strap on the left leg from the low pulley; kick the straight leg back from the hip,
+    // no arch in the low back (ACE cable kickback).
+    cam: 'side', cues: ['Hip'], active: ['pelvis'], anchor: null,
+    A: { yaw: S, pos: [0, 0.98, 0], pitch: 10, lHip: [8, 4], rHip: [10, 4], lKnee: 8, rKnee: 8, lSh: [60, 12], lEl: 20 },
+    B: { yaw: S, pos: [0, 0.98, 0], pitch: 10, lHip: [-28, 4], rHip: [10, 4], lKnee: 8, rKnee: 8, lSh: [60, 12], lEl: 20 },
+    build: (k, scene) => {
+      const p = V(0.75, 0.12, 0.08); ftTower(k, scene, V(-1, 0, 0), [p]);
+      const line = k.cable(scene); const cuff = k.box(0.1, 0.06, 0.1, k.C.pad); scene.add(cuff);
+      return (fig) => { const a = fig.world(fig.joints.lAnk).add(V(0, 0.04, 0)); cuff.position.copy(a); line(p, a); };
+    },
+  },
+  // ---- Smith machine, half rack, barbell / EZ and dumbbell moves. Key angles: NSCA Essentials (4th ed.), ACE library.
+  smith_bench: {
+    // Flat bench under the Smith bar: bar over the lower chest, elbows ~45-60 deg from the body; the bar runs on rails.
+    cam: 'front3', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [86, 22], lEl: 10 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [-5, 58, -6], lEl: 98 },
+    build: (k, scene) => { sceneWith(k, scene, smithFrame, (k2, g) => flatBench(k2, g)); return handBar(k, scene, 1.5, 0.2, true); },
+  },
+  smith_row: {
+    // Bent-over row on the Smith: hips back, flat back ~45 deg, pull the bar to the belly; the rails keep the bar path.
+    cam: 'front3', cues: ['El', 'Hip'], active: ['back', 'upperarm'], anchor: 'feet',
+    A: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [62, 14], lEl: 4 },
+    B: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [-22, 22], lEl: 100 },
+    build: (k, scene) => { sceneWith(k, scene, smithFrame); return handBar(k, scene, 1.5, 0.2, true); },
+  },
+  smith_split_squat: {
+    // Split stance under the bar, front shin near vertical; drop the back knee toward the floor, both knees ~90 deg.
+    cam: 'front3', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.95, 0], lHip: [22, 6], rHip: [-24, 6], lKnee: 8, rKnee: 10, lAnk: 6, rAnk: -20, lSh: [-10, 62], lEl: 118 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: 4, lHip: [82, 6], rHip: [-8, 6], lKnee: 90, rKnee: 96, lAnk: 14, rAnk: -35, lSh: [-10, 62], lEl: 118 },
+    build: (k, scene) => { sceneWith(k, scene, smithFrame); return backBar(k, scene, 1.5, true); },
+  },
+  smith_rdl: {
+    // Romanian deadlift on the Smith: knees soft, push the hips back with a flat back until the bar is just below the knees.
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lAnk: 8, lSh: [4, 10], lEl: 2 },
+    B: { yaw: S, pos: [-0.31, 0.87, 0], pitch: 65, neck: -30, lHip: [99, 6], lKnee: 18, lAnk: -16, lSh: [64, 10], lEl: 2 },
+    build: (k, scene) => { sceneWith(k, scene, smithFrame); return handBar(k, scene, 1.5, 0.2, false); },
+  },
+  smith_ohp: {
+    // Seated Smith shoulder press: bar in front of the chin, elbows under the wrists; press up to soft elbows.
+    cam: 'front3', cues: ['El'], active: ['delts', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -4, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [48, 48, -5], lEl: 140 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -4, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [168, 0, -18], lEl: 10 },
+    build: (k, scene) => { sceneWith(k, scene, smithFrame, (k2, g) => { g.add(k2.at(k2.box(0.42, 0.07, 0.4, k2.C.pad), -0.02, 0.43, 0)); g.add(k2.beam([-0.02, 0.04, 0], [-0.02, 0.4, 0], 0.08)); }); return handBar(k, scene, 1.5, 0.2, true); },
+  },
+  bb_ohp: {
+    // Standing barbell overhead press in the half rack: bar on the front of the shoulders, glutes and stomach tight,
+    // press straight up past the face, finish with the bar over the mid-foot (NSCA).
+    cam: 'front3', cues: ['El'], active: ['delts', 'upperarm', 'abs'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 4, lSh: [48, 48, -5], lEl: 140 },
+    B: { yaw: S, pos: [0, 0.99, 0], lKnee: 4, lSh: [168, 0, -18], lEl: 10 },
+    build: (k, scene) => { sceneWith(k, scene, halfRack); return handBar(k, scene, 1.9); },
+  },
+  bb_row: {
+    // Barbell bent-over row: hips back, flat back ~45 deg, bar hangs under the shoulders; pull to the belly.
+    cam: 'front3', cues: ['El', 'Hip'], active: ['back', 'upperarm'], anchor: 'feet',
+    A: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [62, 14], lEl: 4 },
+    B: { yaw: S, pos: [-0.05, 0.94, 0], pitch: 45, neck: -25, lHip: [62, 8], lKnee: 26, lAnk: 14, lSh: [-22, 22], lEl: 100 },
+    build: (k, scene) => handBar(k, scene, 1.9),
+  },
+  bb_rdl: {
+    // Barbell Romanian deadlift: start standing, knees soft, push the hips back with a flat back, bar slides down the thighs
+    // to just below the knees, then drive the hips forward (NSCA).
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lAnk: 8, lSh: [4, 10], lEl: 2 },
+    B: { yaw: S, pos: [-0.31, 0.87, 0], pitch: 65, neck: -30, lHip: [99, 6], lKnee: 18, lAnk: -16, lSh: [64, 10], lEl: 2 },
+    build: (k, scene) => handBar(k, scene, 1.9),
+  },
+  bb_deadlift: {
+    // Conventional deadlift from the floor: bar over the mid-foot, shins near the bar, hips above the knees, flat back;
+    // push the floor away and stand tall without leaning back (NSCA). Learn it with a coach.
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [-0.283, 0.659, 0], pitch: 70, neck: -25, lHip: [140, 10], lKnee: 80, lAnk: 10, lSh: [65, 10], lEl: 2 },
+    B: { yaw: S, pos: [0, 0.99, 0], lKnee: 4, lAnk: 4, lSh: [4, 10], lEl: 2 },
+    build: (k, scene) => handBar(k, scene, 1.9, 0.225),
+  },
+  ez_curl: {
+    // Standing EZ-bar curl: angled grip is easier on the wrists; elbows stay at the sides (ACE).
+    cam: 'side', cues: ['El'], active: ['upperarm', 'forearm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [6, 10], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [14, 10], lEl: 138 },
+    build: (k, scene) => handBar(k, scene, 1.2, 0.12),
+  },
+  ez_skull: {
+    // Lying EZ-bar triceps extension on the flat bench: upper arms angled slightly back from vertical and still;
+    // bend only the elbows to bring the bar toward the forehead, then straighten (NSCA).
+    cam: 'side', cues: ['El'], active: ['upperarm'],
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [100, 12], lEl: 10 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [108, 12], lEl: 108 },
+    build: (k, scene) => { sceneWith(k, scene, (k2, g) => flatBench(k2, g)); return handBar(k, scene, 1.2, 0.12); },
+  },
+  db_curl: {
+    // Standing dumbbell curl, palms up; elbows at the sides, no swinging (ACE).
+    cam: 'side', cues: ['El'], active: ['upperarm', 'forearm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [4, 10], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [12, 10], lEl: 136 },
+    build: (k, scene) => handDbs(k, scene, 'x'),
+  },
+  db_split_squat: {
+    // Static split squat with dumbbells at the sides: both feet stay put; drop the back knee toward the floor.
+    cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.95, 0], lHip: [22, 6], rHip: [-24, 6], lKnee: 8, rKnee: 10, lAnk: 6, rAnk: -20, lSh: [2, 8], lEl: 4 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: 4, lHip: [82, 6], rHip: [-8, 6], lKnee: 90, rKnee: 96, lAnk: 14, rAnk: -35, lSh: [2, 8], lEl: 4 },
+    build: (k, scene) => handDbs(k, scene, 'z'),
+  },
+  db_bulgarian: {
+    // Rear foot on the flat bench, front foot about one stride ahead; lower straight down until the front thigh is
+    // about parallel, front knee over the foot (NSCA single-leg squat).
+    cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.96, 0], pitch: 4, lHip: [16, 6], rHip: [-30, 6], lKnee: 6, rKnee: 54, lAnk: 6, rAnk: -40, lSh: [2, 8], lEl: 4 },
+    B: { yaw: S, pos: [0, 0.62, 0], pitch: 10, lHip: [86, 6], rHip: [-26, 6], lKnee: 96, rKnee: 105, lAnk: 20, rAnk: -40, lSh: [2, 8], lEl: 4 },
+    build: (k, scene) => { sceneWith(k, scene, (k2, g) => flatBench(k2, g, -0.95, 1.0)); return handDbs(k, scene, 'z'); },
+  },
+  db_fly: {
+    // Flat dumbbell fly: arms up over the chest with a small fixed elbow bend; open wide until the hands are about level
+    // with the chest, then hug back up. Light weight (NSCA).
+    cam: 'front3', cues: ['El'], active: ['chest', 'delts'],
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [86, 8], lEl: 18 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [14, 80], lEl: 24 },
+    build: (k, scene) => { sceneWith(k, scene, (k2, g) => flatBench(k2, g)); return handDbs(k, scene, 'z'); },
+  },
+  db_front_raise: {
+    // Standing front raise: arms long, raise the dumbbells in front to shoulder height, lower slowly (ACE).
+    cam: 'side', cues: ['El'], active: ['delts'], anchor: null,
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [4, 8], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [88, 8], lEl: 8 },
+    build: (k, scene) => handDbs(k, scene, 'x'),
+  },
+  db_rear_fly: {
+    // Bent-over rear delt fly: hinge to ~60 deg with a flat back, arms hang; open the arms out to the sides (ACE).
+    cam: 'front3', cues: ['El'], active: ['delts', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [-0.2, 0.92, 0], pitch: 60, neck: -30, lHip: [85, 8], lKnee: 22, lAnk: -6, lSh: [62, 4, 10], lEl: 14 },
+    B: { yaw: S, pos: [-0.2, 0.92, 0], pitch: 60, neck: -30, lHip: [85, 8], lKnee: 22, lAnk: -6, lSh: [62, 4, -78], lEl: 14 },
+    build: (k, scene) => handDbs(k, scene, 'z'),
+  },
+  db_shrug: {
+    // Dumbbells at the sides, arms long; lift the shoulders straight up, pause, lower.
+    cam: 'front3', cues: [], active: ['back', 'delts'], anchor: null,
+    A: { yaw: S, pos: [0, 0.98, 0], lSh: [2, 10], lEl: 4 },
+    B: { yaw: S, pos: [0, 0.98, 0], lSh: [2, 10], lEl: 4 },
+    build: (k, scene, fig) => both(shrugLift(fig), handDbs(k, scene, 'z')),
+  },
+  db_overhead_ext: {
+    // Seated overhead triceps extension: one dumbbell in both hands behind the head, upper arms by the ears and still.
+    cam: 'side', cues: ['El'], active: ['upperarm'],
+    A: { yaw: S, pos: [0, 0.56, 0], pitch: -2, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [165, 12], lEl: 130 },
+    B: { yaw: S, pos: [0, 0.56, 0], pitch: -2, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [170, 12], lEl: 10 },
+    build: (k, scene) => {
+      sceneWith(k, scene, (k2, g) => { g.add(k2.at(k2.box(0.42, 0.07, 0.4, k2.C.pad), -0.02, 0.43, 0)); g.add(k2.beam([-0.02, 0.04, 0], [-0.02, 0.4, 0], 0.08)); });
+      const d = k.dumbbell(0.28); d.rotation.z = Math.PI / 2; scene.add(d);
+      return (fig) => d.position.copy(mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)));
+    },
+  },
+  db_kickback: {
+    // Dumbbell kickback: hinge with a flat back, free hand on the knee, upper arm along the body; straighten the elbow.
+    cam: 'side', cues: ['El'], side: 'r', active: ['upperarm'], anchor: null,
+    A: { yaw: S, pos: [0, 0.94, 0], pitch: 50, neck: -25, lHip: [70, 6], rHip: [40, 6], lKnee: 30, rKnee: 12, lAnk: 16, lSh: [50, 10], lEl: 40, rSh: [-38, 8], rEl: 95 },
+    B: { yaw: S, pos: [0, 0.94, 0], pitch: 50, neck: -25, lHip: [70, 6], rHip: [40, 6], lKnee: 30, rKnee: 12, lAnk: 16, lSh: [50, 10], lEl: 40, rSh: [-42, 8], rEl: 4 },
+    build: (k, scene) => handDbs(k, scene, 'x', [1]),
   },
 };
 
