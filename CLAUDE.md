@@ -78,6 +78,7 @@ The owner checks on **mobile only** (360–430px). Every page must follow the sa
 | Login video | Only the login page ("Train right from Day 1") has a full-page looping gym video (`GymWall.jsx`, files `public/anim/login-{720,1080}.{webm,mp4}` + `login-poster.webp`; Gemini mark removed with ffmpeg delogo). Title on top, Google button + footer on the dark bottom. Reduced motion = poster only |
 | Machine pictures | `Thumb` drawings have no frame/box around them |
 | 3D stage | `.viewer` = deep gradient from `--accent` to near black in both themes; 3D / Machine / Muscles switch sits under the picture; pinch zoom + 2-finger pan, double-tap reset |
+| Workout screen | Minimal (like a home-workout timer app): top = close, progress, count, gear (workout settings sheet: sound, voice, Auto/Manual, set time, rest). Big 3D demo, name (tap = exercise page), one pill "Set 1/3 · 20 kg × 12" (tap = weight/reps sheet with the reason line), one tip line, a huge timer, then only 3 buttons: Previous, Start/Pause, Next ("Skip" before the set). "Machine busy?" is a small link under them before set 1. Rest = full-screen `--grad` page: big countdown, +20 s, Skip, next exercise card, the last set (tap to edit reps/weight) and feel chips. Day page (`PlanList`) starts with minutes + exercise count + one big Start |
 | Reorder | Always the ⋮ handle (`grip` icon) with the `order.js` check; no up/down arrows |
 Check every change at 360 and 430px, dark and white theme, before merging.
 

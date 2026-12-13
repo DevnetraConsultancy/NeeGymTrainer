@@ -260,6 +260,11 @@ export const STR = {
   flexSub: { en: "Train any day. The app keeps 48 h rest per muscle.", bn: "যেকোনো দিন। প্রতিটা পেশীতে ৪৮ ঘণ্টা বিশ্রাম রাখা হবে।" },
   flexReady: { en: "Ready today", bn: "আজ করা যাবে" },
   flexWait: { en: "Rest first. Ready:", bn: "আগে বিশ্রাম। পারবেন:" },
+  // Minimal workout screen
+  wkSettings: { en: 'Workout settings', bn: 'ওয়ার্কআউট সেটিংস' }, editSet: { en: 'Change weight and reps', bn: 'ওজন আর রেপ বদলান' },
+  readyQ: { en: 'Ready?', bn: 'তৈরি?' }, prevEx: { en: 'Previous', bn: 'আগের' }, secS: { en: 's', bn: 'সে' },
+  nextOf: { en: 'Next', bn: 'পরের' }, lastSet: { en: 'Last set', bn: 'এইমাত্র করা সেট' }, doneBtn: { en: 'Done', bn: 'ঠিক আছে' },
+  totalMin: { en: 'min', bn: 'মিনিট' }, exN: { en: 'exercises', bn: 'টি ব্যায়াম' },
 };
 
 // Short daily lines (our own text). One per day, same for everyone that day.
