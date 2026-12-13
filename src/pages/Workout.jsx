@@ -152,6 +152,7 @@ export default function Workout({ pid }) {
   const doneBox = pendEx && !(pendEx.type === 'time' || pendEx.type === 'cardio') && (
     <div className="done-box"><span className="tiny muted">{t('howMany')} · {pick(pendEx.name, lang)}</span>
       <Stepper value={pending.reps} onChange={(v) => setPend({ ...pendRef.current, reps: v })} min={0} max={60} unit={t('reps')} />
+      {!pendEx.body && !item.finisher && <Stepper value={Number(pending.weight_kg) || 0} onChange={(v) => { setPend({ ...pendRef.current, weight_kg: v }); if (pendEx.id === ex.id) setW(v); }} step={pendEx.rx.inc || 1} max={400} unit={pendEx.type === 'assist' ? t('helpKg') : t('kg')} />}
     </div>);
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);

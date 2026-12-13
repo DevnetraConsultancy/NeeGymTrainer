@@ -34,9 +34,10 @@ const LIMB = new Set(['Sh', 'El', 'Hip', 'Knee']);
 // Joint-angle labels: [a, vertex, b] -> the angle at the vertex (180 = straight)
 const ANGLES = {
   El: ['Sh', 'El', 'Hand'], Knee: ['Hip', 'Knee', 'Ank'], Hip: ['neck', 'Hip', 'Knee'], Sh: ['Hip', 'Sh', 'El'],
+  Gap: ['lKnee', 'pelvis', 'rKnee'], // angle between the two thighs (inner / outer thigh machine)
 };
 const NAMES = {
-  El: { en: 'Elbow', bn: 'কনুই' }, Knee: { en: 'Knee', bn: 'হাঁটু' }, Hip: { en: 'Hip', bn: 'কোমর' }, Sh: { en: 'Shoulder', bn: 'কাঁধ' },
+  El: { en: 'Elbow', bn: 'কনুই' }, Knee: { en: 'Knee', bn: 'হাঁটু' }, Hip: { en: 'Hip', bn: 'কোমর' }, Sh: { en: 'Shoulder', bn: 'কাঁধ' }, Gap: { en: 'Thighs apart', bn: 'উরুর ফাঁক' },
 };
 const STRAIGHT = { en: 'straight', bn: 'সোজা' };
 const ARC = 16, ARM = 0.3, RAD = 0.1; // arc points, guide length and arc radius (m)
@@ -92,8 +93,8 @@ export function createOverlay({ scene, fig, container, spec, muscles, lang = 'en
     cues.forEach((c) => {
       const [jn, ideal] = Array.isArray(c) ? c : [c];
       const el = document.createElement('div'); el.className = 'joint-tag';
-      const o = new CSS2DObject(el); o.center.set(-0.15, 1.15); jointOf(jn, side).add(o);
-      const [a, , b] = ANGLES[jn];
+      const [a, , b] = ANGLES[jn]; const fixed = jn === 'Gap'; const jo = (n) => (fixed ? J[n] : jointOf(n, side));
+      const o = new CSS2DObject(el); o.center.set(-0.15, 1.15); (fixed ? J.pelvis : jointOf(jn, side)).add(o);
       // Dotted guide: a dashed line along both bones of the angle and an arc at the joint
       const line = (n, color, width, dash) => {
         const g = new LineGeometry(); g.setPositions(new Array(n * 3).fill(0));
@@ -101,7 +102,7 @@ export function createOverlay({ scene, fig, container, spec, muscles, lang = 'en
         m.resolution.set(container.clientWidth || 320, container.clientHeight || 320); mats.push(m);
         const l = new Line2(g, m); l.renderOrder = 7; l.frustumCulled = false; scene.add(l); return l;
       };
-      tags.push({ el, jn, ideal, a: jointOf(a, side), v: jointOf(jn, side), b: jointOf(b, side), last: '', arms: line(3, guide, 3, 0.035), arc: line(ARC, guide, 3.5, 0.02) });
+      tags.push({ el, jn, ideal, a: jo(a), v: fixed ? J.pelvis : jointOf(jn, side), b: jo(b), last: '', arms: line(3, guide, 3, 0.035), arc: line(ARC, guide, 3.5, 0.02) });
     });
   }
   const va = new THREE.Vector3(), vv = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
