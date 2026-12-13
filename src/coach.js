@@ -68,7 +68,7 @@ export const learnCap = (ctx, cycle) => (ctx.level === 'beg' || ctx.youth) && cy
 export const easyOn = (ctx, cycle, week) => (cycle === 1 && week <= 2) || (ctx.obese && cycle === 1) || ctx.youth;
 // Under 18: machines in place of free-weight moves wherever the gym has a machine for it (safer path, light loads).
 // Light dumbbell bench press and lateral raise stay: there is no chest-press or lateral-raise machine in the catalog.
-export const YOUTH_SWAP = { goblet_squat: ['leg_press'], db_rdl: ['leg_curl'], hack_squat: ['leg_press'], tbar_row: ['seated_row'], db_row: ['seated_row', 'lat_pulldown'], incline_db_press: ['pec_fly'], hammer_curl: ['cable_curl'] };
+export const YOUTH_SWAP = { goblet_squat: ['leg_press'], db_rdl: ['leg_curl'], hack_squat: ['leg_press'], pendulum_squat: ['leg_press'], tbar_row: ['seated_row'], db_row: ['seated_row', 'lat_pulldown'], incline_db_press: ['pec_fly'], hammer_curl: ['cable_curl'] };
 // Advanced lifter on 2-3 days: fine to keep fit, but 4-5 days (more weekly sets) gives better progress (ACSM 2009/2026)
 export const fewDaysNote = (ctx, days) => ctx.level === 'adv' && !ctx.youth && days <= 3;
 

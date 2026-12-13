@@ -36,7 +36,7 @@ export default function Custom() {
   const nameRef = useRef(null); const [askDel, setAskDel] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const groups = ['all', ...Object.keys(GROUPS)];
-  const pool = cat.exercises.filter((e) => !ids.includes(e.id) && (grp === 'all' || e.group === grp));
+  const pool = cat.exercises.filter((e) => !e.retired && !ids.includes(e.id) && (grp === 'all' || e.group === grp));
   const bad = conflicts(ids, exById);
   const onEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return;
