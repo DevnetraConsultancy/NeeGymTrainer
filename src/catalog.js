@@ -12,7 +12,7 @@ export const MACHINES = [
   { id: 'hack_squat', name: L('Hack Squat', 'হ্যাক স্কোয়াট'), photo: null },
   { id: 'dumbbells', name: L('Dumbbells and Bench', 'ডাম্বেল ও বেঞ্চ'), photo: null },
   { id: 'lat_pulldown', name: L('Lat Pulldown / Low Row', 'ল্যাট পুলডাউন / লো রো'), photo: null },
-  { id: 'assisted_pullup', name: L('Assisted Pull-Up', 'অ্যাসিস্টেড পুল-আপ'), photo: null },
+  { id: 'assisted_pullup', name: L('Assisted Dip / Chin-Up', 'অ্যাসিস্টেড ডিপ / চিন-আপ'), photo: null },
   { id: 'tbar_row', name: L('Chest-Supported T-Bar Row', 'চেস্ট-সাপোর্টেড টি-বার রো'), photo: null },
   { id: 'pec_deck', name: L('Pec Deck', 'পেক ডেক'), photo: null },
   { id: 'shoulder_press', name: L('Shoulder Press Machine', 'শোল্ডার প্রেস মেশিন'), photo: null },
@@ -279,6 +279,42 @@ export const EXERCISES = [
     mistakes: L(['Fast, jerky swings.', 'Shrugging the shoulders.'], ['জোরে ঝাঁকিয়ে ঘোরানো।', 'কাঁধ কানের দিকে তোলা।']),
     safety: L('Move inside a pain-free range.', 'ব্যথা না লাগা পর্যন্ত নড়ান।'),
   },
+  // ---- Free-hand (body weight) warm-up moves. NSCA: a 5-10 min general warm-up (cardio), then a specific warm-up with
+  // movements like the session's lifts, at an easy effort. They come before every machine and are never taken to failure.
+  // Push-up vs bench press at the same effort gives similar strength gains (Calatayud 2015, J Strength Cond Res 29:246).
+  {
+    id: 'bw_squat', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'bw_squat',
+    name: L('Body-Weight Squat', 'ফ্রি-হ্যান্ড স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'abs'],
+    rx: { sets: 2, reps: [12, 20], rest: 45, inc: 0, start: L('No weight. Easy pace, stop with 4–5 reps left.', 'ওজন ছাড়া। সহজ গতিতে, আরও ৪–৫টা পারবেন এমন অবস্থায় থামুন।') },
+    setup: L(['Feet shoulder-width, toes turned out a little.', 'Arms straight in front for balance.'], ['পা কাঁধের সমান ফাঁক, আঙুল সামান্য বাইরে।', 'ভারসাম্যের জন্য দুই হাত সামনে সোজা।']),
+    steps: L(['Push the hips back and bend the knees, like sitting on a chair.', 'Go down until the thighs are about level with the floor.', 'Knees move in the line of the toes.', 'Stand up by pushing the whole foot into the floor.'], ['চেয়ারে বসার মতো কোমর পেছনে ঠেলে হাঁটু ভাঁজ করুন।', 'উরু মেঝের প্রায় সমান হওয়া পর্যন্ত নামুন।', 'হাঁটু পায়ের আঙুলের দিকেই যাবে।', 'পুরো পায়ের পাতা দিয়ে মেঝে ঠেলে উঠে দাঁড়ান।']),
+    feel: L('Front of the thighs and the glutes.', 'উরুর সামনে আর নিতম্বে।'),
+    breathe: L('In going down, out standing up.', 'নামার সময় শ্বাস নিন, ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Heels lifting off the floor.', 'Knees falling inward.', 'Rounding the back.'], ['গোড়ালি মেঝে থেকে উঠে যাওয়া।', 'হাঁটু ভেতরের দিকে ঢুকে যাওয়া।', 'পিঠ গোল করা।']),
+    safety: L('Go only as deep as you can with a flat back and no knee pain. This is a warm-up: do not go to failure.', 'পিঠ সোজা রেখে, হাঁটুতে ব্যথা ছাড়া যতটা পারেন ততটাই নামুন। এটা ওয়ার্ম-আপ: একদম শেষ শক্তি পর্যন্ত করবেন না।'),
+  },
+  {
+    id: 'push_up', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'push_up',
+    name: L('Push-Up', 'পুশ-আপ'), primary: ['chest', 'triceps'], secondary: ['front_delts', 'abs'],
+    rx: { sets: 2, reps: [8, 15], rest: 45, inc: 0, start: L('If 8 full push-ups are too hard, put the knees on the mat. Stop with 3–4 reps left.', 'পুরো ৮টা কঠিন হলে হাঁটু ম্যাটে রেখে করুন। আরও ৩–৪টা পারবেন এমন অবস্থায় থামুন।') },
+    setup: L(['Hands on the floor a little wider than the shoulders.', 'Legs straight back, on the toes (or on the knees).'], ['কাঁধের চেয়ে একটু চওড়া করে হাত মেঝেতে।', 'পা পেছনে সোজা, আঙুলের উপর (বা হাঁটুর উপর)।']),
+    steps: L(['Make one straight line from head to heels.', 'Bend the elbows to lower the chest near the floor; elbows about 45° from the body.', 'Push the floor away until the arms are straight but not locked.'], ['মাথা থেকে গোড়ালি এক সরল রেখা করুন।', 'কনুই ভাঁজ করে বুক মেঝের কাছে নামান; কনুই শরীর থেকে প্রায় ৪৫°।', 'মেঝে ঠেলে উঠুন, হাত সোজা হবে কিন্তু কনুই লক করবেন না।']),
+    feel: L('Chest, back of the arms and front of the shoulders.', 'বুক, হাতের পেছন আর কাঁধের সামনে।'),
+    breathe: L('In going down, out pushing up.', 'নামার সময় শ্বাস নিন, ঠেলে ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Hips sagging or sticking up.', 'Elbows flared straight out to the sides.', 'Only the head moving down.'], ['কোমর ঝুলে পড়া বা উঁচু হয়ে থাকা।', 'কনুই একদম দুই পাশে ছড়িয়ে দেওয়া।', 'শুধু মাথা নিচে নামানো।']),
+    safety: L('Stop if the wrists or shoulders hurt. This is a warm-up: do not go to failure.', 'কব্জি বা কাঁধে ব্যথা হলে থামুন। এটা ওয়ার্ম-আপ: একদম শেষ শক্তি পর্যন্ত করবেন না।'),
+  },
+  {
+    id: 'assisted_dip', machine: 'assisted_pullup', group: 'chest', type: 'assist', level: 1, anim: 'assisted_dip', compound: true,
+    name: L('Assisted Dip', 'অ্যাসিস্টেড ডিপ'), primary: ['chest', 'triceps'], secondary: ['front_delts'],
+    rx: { sets: 3, reps: [6, 12], rest: 90, inc: 5, start: L('More weight = more help. Start with 40–50 kg of help.', 'বেশি ওজন = বেশি সাহায্য। ৪০–৫০ কেজি সাহায্য দিয়ে শুরু করুন।') },
+    setup: L(['Set the help weight on the stack.', 'Step up, hold the dip handles, kneel on the pad.'], ['স্ট্যাকে সাহায্যের ওজন সেট করুন।', 'উঠে ডিপ হ্যান্ডেল ধরুন, প্যাডে হাঁটু রাখুন।']),
+    steps: L(['Start with the arms straight, shoulders down.', 'Bend the elbows and lower until the upper arms are about level with the floor.', 'Lean the chest slightly forward.', 'Push back up until the arms are straight.'], ['হাত সোজা, কাঁধ নিচে রেখে শুরু করুন।', 'কনুই ভাঁজ করে নামুন, যতক্ষণ না বাহু মেঝের প্রায় সমান হয়।', 'বুক সামান্য সামনে ঝোঁকান।', 'হাত সোজা হওয়া পর্যন্ত ঠেলে উঠুন।']),
+    feel: L('Lower chest and the back of the arms.', 'বুকের নিচের অংশে আর হাতের পেছনে।'),
+    breathe: L('In going down, out pushing up.', 'নামার সময় শ্বাস নিন, ঠেলে ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Going too deep, shoulders rolling forward.', 'Shrugging the shoulders up.', 'Dropping fast.'], ['খুব বেশি নিচে নামা, কাঁধ সামনে গড়িয়ে যাওয়া।', 'কাঁধ কানের দিকে তোলা।', 'ধপ করে নেমে পড়া।']),
+    safety: L('Do not go lower than upper arms level with the floor. Stop if the front of the shoulder hurts.', 'বাহু মেঝের সমান হওয়ার চেয়ে নিচে নামবেন না। কাঁধের সামনে ব্যথা হলে থামুন।'),
+  },
   {
     id: 'incline_db_press', machine: 'dumbbells', group: 'chest', type: 'weight', level: 1, anim: 'incline_db_press', compound: true,
     name: L('Incline Dumbbell Press', 'ইনক্লাইন ডাম্বেল প্রেস'), primary: ['chest', 'front_delts'], secondary: ['triceps'],
@@ -381,7 +417,7 @@ export const PLANS = [
   // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
   // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
-  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'pec_fly', 'lateral_raise', 'rope_pushdown'] },
+  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'assisted_dip', 'lateral_raise', 'rope_pushdown'] },
   { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull (back, biceps)', 'পুল (পিঠ, বাইসেপস)'), items: ['bike', 'lat_pulldown', 'seated_row', 'db_row', 'rear_delt_fly', 'cable_curl', 'plank'] },
   { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'goblet_squat', 'leg_extension', 'calf_raise', 'plank'] },
   { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'seated_row', 'cable_curl', 'rope_pushdown'] },
@@ -392,7 +428,7 @@ export const PLANS = [
   // On Focus (one area per session, picked from Home). Not part of the calendar rotation.
   // One-area days are fine when every muscle still gets 2 sessions a week (ACSM 2026); Home shows a dot when an area was trained < 48 h ago.
   { id: 'F_CA', short: 'Ca', kind: 'single', area: 'cardio', name: L('Cardio', 'কার্ডিও'), items: ['treadmill_walk', 'bike'] },
-  { id: 'F_CH', short: 'Ch', kind: 'single', area: 'chest', name: L('Chest', 'বুক'), items: ['bike', 'arm_warmup', 'db_bench_press', 'incline_db_press', 'pec_fly', 'cable_fly', 'rope_pushdown'] },
+  { id: 'F_CH', short: 'Ch', kind: 'single', area: 'chest', name: L('Chest', 'বুক'), items: ['bike', 'arm_warmup', 'db_bench_press', 'incline_db_press', 'assisted_dip', 'pec_fly', 'cable_fly', 'rope_pushdown'] },
   { id: 'F_BK', short: 'Bk', kind: 'single', area: 'back', name: L('Back', 'পিঠ'), items: ['treadmill_walk', 'arm_warmup', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'seated_row', 'rear_delt_fly'] },
   { id: 'F_AR', short: 'Ar', kind: 'single', area: 'arms', name: L('Arms', 'হাত'), items: ['bike', 'arm_warmup', 'cable_curl', 'rope_pushdown', 'hammer_curl', 'overhead_triceps'] },
   { id: 'F_SH', short: 'Sh', kind: 'single', area: 'shoulders', name: L('Shoulders', 'কাঁধ'), items: ['bike', 'arm_warmup', 'shoulder_press', 'lateral_raise', 'rear_delt_fly'] },

@@ -108,7 +108,7 @@ export default function Workout({ pid }) {
     unlockAudio();
     let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); }
     const repsDone = value ?? reps;
-    const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed ? 0 : w, reps: repsDone, target_reps: isTimed ? reps : rec.reps, ...(feel && !isTimed ? { feel } : {}) };
+    const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed || ex.body ? 0 : w, reps: repsDone, target_reps: isTimed ? reps : rec.reps, ...(feel && !isTimed ? { feel } : {}) };
     setFeel(null);
     logSet(row);
     setDone((d) => [...d, row]); warned.current = new Set(); setRun(null); setTt({ end: 0, paused: null });
@@ -185,7 +185,7 @@ export default function Workout({ pid }) {
         <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
         <div className="wk-set">{t('set')} {num(setNo, lang)} {t('of')} {num(totalSets, lang)}</div>
         <div className="reason"><Icon n="bolt" s={14} />{reasonTxt}{rec.reason === 'r_first' && <> · {pick(ex.rx.start, lang)}</>}</div>
-        {!isTimed && !item.finisher && <div className="rir-line">{t('rirCue')}</div>}
+        {!isTimed && !item.finisher && <div className="rir-line">{t(ex.body ? 'rirWarm' : 'rirCue')}</div>}
         {firstBig && setNo === 1 && <div className="warm-set"><Icon n="flame" s={14} />{t('warmSet')}</div>}
 
         {liftTimed && armed && (
@@ -197,7 +197,7 @@ export default function Workout({ pid }) {
         {liftTimed && armed && <div className="tempo"><i /><span>{t('tempo')}</span></div>}
         {!isTimed && (
           <div className="inputs">
-            <div><label className="lbl">{unitW}</label><Stepper value={w} onChange={setW} step={ex.rx.inc || 1} max={400} /></div>
+            {ex.body ? <div className="bodyw"><label className="lbl">{t('bodyW')}</label><b>{t('bodyW')}</b></div> : <div><label className="lbl">{unitW}</label><Stepper value={w} onChange={setW} step={ex.rx.inc || 1} max={400} /></div>}
             <div><label className="lbl">{t('reps')} <span className="muted">({num(rec.min, lang)}–{num(rec.max, lang)})</span></label><Stepper value={reps} onChange={setReps} min={0} max={50} /></div>
           </div>
         )}

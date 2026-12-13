@@ -36,6 +36,7 @@ const STEPS = [
   ['grip', L('Changing the order', 'ক্রম বদলানো'), [
     L('Hold ⋮ and drag. Green = safe, red = not safe (it moves back).', '⋮ ধরে টানুন। সবুজ = ঠিক, লাল = ঠিক না (আগের জায়গায় ফিরে যায়)।'),
     L('Rules: warm-up first, big exercises before small ones for the same muscle, core near the end.', 'নিয়ম: ওয়ার্ম-আপ আগে, একই মাসলের বড় এক্সারসাইজ ছোটটার আগে, কোর শেষের দিকে।'),
+    L('One rule for every list (As per Standard, On Focus, My Own): cardio 5–10 min, then free-hand moves (body-weight squat before leg lifts, push-up before chest or shoulder presses), then machines. The app adds missing free-hand moves itself.', 'সব তালিকায় একই নিয়ম (স্ট্যান্ডার্ড, অন ফোকাস, মাই ওন): আগে কার্ডিও ৫–১০ মিনিট, তারপর ফ্রি-হ্যান্ড (পায়ের মেশিনের আগে ফ্রি-হ্যান্ড স্কোয়াট, বুক বা কাঁধের প্রেসের আগে পুশ-আপ), তারপর মেশিন। না থাকলে অ্যাপ নিজেই যোগ করে।'),
   ]],
   ['chart', L('When the weight goes up', 'ওজন কখন বাড়বে'), [
     L('All sets at the top of the rep range, two workouts in a row: the weight goes up, by at most about 10%.', 'পরপর দুই দিন সব সেটে রেপের ওপরের সংখ্যা পারলে: ওজন বাড়বে, বড়জোর প্রায় ১০%।'),

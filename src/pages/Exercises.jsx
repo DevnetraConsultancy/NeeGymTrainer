@@ -52,9 +52,9 @@ export function ExerciseDetail({ id, onBack }) {
     : <ul className="bul">{items.map((s, i) => <li key={i}>{s}</li>)}</ul>;
   const facts = [
     [t('startWith'), pick(e.rx.start, lang)],
-    r.last && [t('last'), cardio || hold ? `${r.last.reps.map(N).join(' / ')} ${unit}` : `${N(r.last.weight)} ${e.type === 'assist' ? t('helpKg') : t('kg')} · ${r.last.reps.map(N).join(' / ')} ${t('reps')}`],
+    r.last && [t('last'), cardio || hold || e.body ? `${r.last.reps.map(N).join(' / ')} ${unit}` : `${N(r.last.weight)} ${e.type === 'assist' ? t('helpKg') : t('kg')} · ${r.last.reps.map(N).join(' / ')} ${t('reps')}`],
     !cardio && [t('speed'), hold ? t('holdVal') : t('speedVal')],
-    [t('effort'), cardio ? t('effortCardio') : hold ? t('effortHold') : t('effortVal')],
+    [t('effort'), cardio ? t('effortCardio') : hold ? t('effortHold') : e.body ? t('rirWarm') : t('effortVal')],
     e.compound && e.type === 'weight' && [t('warmSet'), t('warmSetVal')],
   ].filter(Boolean);
   return (

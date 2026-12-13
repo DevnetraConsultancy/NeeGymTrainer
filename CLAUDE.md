@@ -46,6 +46,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | "Stop with 2 good reps left" (RIR 2) on lists and every set; 1 light warm-up set before the first big lift | `PlanList`, Workout |
 | Weeks 1–2 of the first cycle: level-2 moves swapped for easier ones (`EASY_SWAP`), saved orders keep the real ids | `src/store.jsx` |
 | On Focus session capped at 10 hard sets for its area; Custom warns if legs/push/pull is missing | store `setsOf(ex, pid)`, `Balance` in Plan.jsx |
+| One order rule for every list (Standard, On Focus, My Own): cardio first, then free-hand warm-up moves (`bw_squat` before leg compounds, `push_up` before chest/shoulder presses; `body: true`, group `warmup`, rank 2, easy, +1 rep progression), then machines. Missing ones are added automatically (`warmFirst`); a free-hand move after a machine is red (`c_free`). NSCA warm-up; Calatayud 2015 (push-up ≈ bench press) | `warmFirst` in `src/order.js`, `planOrder` in store |
 
 ## Adaptive Today's plan (`src/coach.js`) — only the Home "Today's plan" is history-based; On Focus / Custom stay user-picked
 | Input | Effect |

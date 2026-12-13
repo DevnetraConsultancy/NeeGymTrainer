@@ -18,6 +18,7 @@ export function recommend(ex, logs = [], setsCount, now = Date.now()) {
   if (!hist.length) {
     if (ex.type === 'time') return { ...base, weight: 0, reps: min, reason: 'r_first' };
     if (ex.type === 'cardio') return { ...base, weight: 0, reps: min, reason: 'r_first' };
+    if (ex.body) return { ...base, weight: 0, reps: min, reason: 'r_first' };
     return { ...base, weight: null, reps: min, reason: 'r_first' };
   }
   const last = hist[0].sets, prev = hist[1]?.sets;
@@ -27,6 +28,12 @@ export function recommend(ex, logs = [], setsCount, now = Date.now()) {
   if (ex.type === 'cardio') {
     const done = Math.max(...lastReps);
     return { ...base, weight: lastW, reps: Math.min(done + 1, max), reason: done < max ? 'r_cardio_up' : 'r_repeat', last: lastInfo };
+  }
+  // Free-hand warm-up moves (no weight): +1 rep when every set reached the target, up to the top of the range.
+  // They stay easy (a specific warm-up, NSCA), so there is no weight step and no push to failure.
+  if (ex.body) {
+    const tgt = last[0].target_reps || min; const ok = lastReps.every((r) => r >= tgt);
+    return { ...base, weight: 0, reps: ok ? Math.min(tgt + 1, max) : tgt, reason: ok && tgt < max ? 'r_body_up' : 'r_body_same', last: lastInfo };
   }
   if (ex.type === 'time') {
     const tgt = last[0].target_reps || min; const held = last.every((s) => s.reps >= tgt);

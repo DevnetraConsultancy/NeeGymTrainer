@@ -10,7 +10,7 @@ export function conflicts(ids, exById) {
   const out = [];
   ids.forEach((id, i) => {
     const e = exById[id];
-    if (isCardio(e) && i > 0 && ids.slice(0, i).some((x) => !isCardio(exById[x]))) out.push({ kind: 'warmup', a: ids[0], b: id });
+    if (isCardio(e) && i > 0 && ids.slice(0, i).some((x) => !isCardio(exById[x]))) out.push({ kind: e.body ? 'free' : 'warmup', a: ids[0], b: id });
   });
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
     const a = exById[ids[i]], b = exById[ids[j]]; if (!a || !b || !b.compound) continue;
@@ -42,7 +42,8 @@ export function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pat
 // Standard order (NSCA / ACSM 2026): cardio warm-up first, then warm-up drills, big multi-joint lifts
 // (legs, back, chest, shoulders) before single-joint ones (large muscles before small), core last.
 const GRANK = { legs: 0, back: 1, chest: 2, shoulders: 3, arms: 4 };
-const rankOf = (e) => (!e ? 99 : isCardio(e) ? (e.group === 'warmup' ? 1 : 0) : isCore(e) ? 40 : (e.compound ? 10 : 20) + (GRANK[e.group] ?? 5));
+// Free-hand warm-up moves (push-up, body-weight squat) come after the cardio and arm warm-up, before every machine.
+const rankOf = (e) => (!e ? 99 : isCardio(e) ? (e.group === 'warmup' ? (e.body ? 2 : 1) : 0) : isCore(e) ? 40 : (e.compound ? 10 : 20) + (GRANK[e.group] ?? 5));
 export function stdOrder(ids, exById) {
   return ids.map((id, i) => [id, i]).sort((a, b) => rankOf(exById[a[0]]) - rankOf(exById[b[0]]) || a[1] - b[1]).map(([id]) => id);
 }
@@ -50,4 +51,19 @@ export function stdOrder(ids, exById) {
 export function insertStd(ids, id, exById) {
   const r = rankOf(exById[id]); const at = ids.findIndex((x) => rankOf(exById[x]) > r);
   return at < 0 ? [...ids, id] : [...ids.slice(0, at), id, ...ids.slice(at)];
+}
+
+// One rule for every list (As per Standard, On Focus, My Own): a cardio warm-up first (NSCA: 5-10 min general
+// warm-up), then free-hand moves like the session's big lifts (specific warm-up), then the machines.
+// Body-weight squat before leg lifts, push-up before chest or shoulder presses. Added only when missing.
+export function warmFirst(ids, exById) {
+  const ex = ids.map((id) => exById[id]).filter(Boolean);
+  const lifts = ex.filter((e) => !isCardio(e) && !isCore(e) && e.type !== 'cardio');
+  if (!lifts.length) return ids;
+  let out = [...ids];
+  const add = (id) => { if (exById[id] && !out.includes(id)) out = insertStd(out, id, exById); };
+  if (!ex.some((e) => e.group === 'cardio')) add('treadmill_walk');
+  if (lifts.some((e) => e.compound && e.group === 'legs')) add('bw_squat');
+  if (lifts.some((e) => e.compound && (e.group === 'chest' || e.group === 'shoulders'))) add('push_up');
+  return out;
 }
