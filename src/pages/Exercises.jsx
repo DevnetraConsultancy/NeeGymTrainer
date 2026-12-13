@@ -43,8 +43,8 @@ export function ExerciseDetail({ id, onBack }) {
   const rest = restOf(e, prefs, profile);
   const cardio = e.type === 'cardio', hold = e.type === 'time';
   const unit = cardio ? t('min') : hold ? t('sec') : t('reps');
-  // Same estimate as the Home page: about 45 s of work per set plus rest, plus 1 min to set up
-  const mins = cardio ? e.rx.reps[0] : Math.max(1, Math.round((r.sets * (45 + rest) + 60) / 60));
+  // Same estimate as the Home page: countdown + time per set + rest for each set
+  const mins = cardio ? e.rx.reps[0] : Math.max(1, Math.round((r.sets * (3 + (hold ? e.rx.reps[0] : prefs.setSec || 45) + rest) + 30) / 60));
   const N = (x) => num(x, lang);
   const fw = fwSteps(e, lang);
   const List = ({ items, ordered }) => ordered

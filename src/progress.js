@@ -99,3 +99,7 @@ export function restOf(e, prefs, profile) {
   if (prefs?.restMode !== 'mine' || e.type === 'cardio' || e.group === 'warmup') return e.rx.rest;
   return Math.max(e.compound ? 90 : 60, Number(profile?.rest_sec) || 90);
 }
+
+// Workout mode: 'auto' (timer ends -> rest by itself) or 'manual' (timer ends -> Complete, then Next).
+// Old settings ('timed' / 'manual' from before the timer flow) start on Auto until the user picks again (modeV2).
+export const workModeOf = (prefs) => (prefs?.modeV2 && prefs.workMode === 'manual' ? 'manual' : 'auto');

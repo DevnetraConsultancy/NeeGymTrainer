@@ -12,8 +12,9 @@ export function estMinutes(items, exById, prefs, profile, setsOf) {
     if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
     if (e.group === 'warmup' && e.type === 'time') { s += e.rx.reps[0]; return; }
     const sets = setsOf ? setsOf(e) : Math.min(2, e.rx.sets); const rest = restOf(e, prefs, profile);
-    const work = prefs.workMode === 'timed' && e.type !== 'time' ? prefs.setSec || 45 : 45;
-    s += sets * (work + rest) + 60;
+    // Each set: 3 s countdown + the set timer (time per set from Settings; holds use their target) + rest
+    const work = e.type === 'time' ? e.rx.reps[0] : prefs.setSec || 45;
+    s += sets * (3 + work + rest) + 30;
   });
   return Math.round(s / 60);
 }
