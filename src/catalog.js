@@ -2,21 +2,22 @@
 // this file is the starting data and the offline fallback.
 const L = (en, bn) => ({ en, bn });
 
+// jerai = model number on jeraifitness.com that matches the owner's gym (checked 2026-12-13, /mnt/project-files/jerai/machines.md)
 export const MACHINES = [
   { id: 'treadmill', name: L('Treadmill', 'ট্রেডমিল'), photo: null },
   { id: 'spin_bike', name: L('Spin Bike', 'স্পিন বাইক'), photo: null },
-  { id: 'leg_press', name: L('45° Leg Press', '৪৫° লেগ প্রেস'), photo: null },
-  { id: 'leg_extension', name: L('Leg Extension', 'লেগ এক্সটেনশন'), photo: null },
-  { id: 'leg_curl', name: L('Seated Leg Curl', 'সিটেড লেগ কার্ল'), photo: null },
+  { id: 'leg_press', name: L('Seated Leg Press', 'সিটেড লেগ প্রেস'), photo: null, jerai: 'JPL-128' },
+  { id: 'leg_extension', name: L('Leg Extension', 'লেগ এক্সটেনশন'), photo: null, jerai: 'JPL-509' },
+  { id: 'leg_curl', name: L('Seated Leg Curl', 'সিটেড লেগ কার্ল'), photo: null, jerai: 'JPL-509' },
   { id: 'calf_raise', name: L('Standing Calf Raise', 'স্ট্যান্ডিং কাফ রেইজ'), photo: null },
-  { id: 'hack_squat', name: L('Hack Squat', 'হ্যাক স্কোয়াট'), photo: null },
+  { id: 'hack_squat', name: L('Hack Squat', 'হ্যাক স্কোয়াট'), photo: null, jerai: 'JPL-131' },
   { id: 'dumbbells', name: L('Dumbbells and Bench', 'ডাম্বেল ও বেঞ্চ'), photo: null },
-  { id: 'lat_pulldown', name: L('Lat Pulldown / Low Row', 'ল্যাট পুলডাউন / লো রো'), photo: null },
-  { id: 'assisted_pullup', name: L('Assisted Dip / Chin-Up', 'অ্যাসিস্টেড ডিপ / চিন-আপ'), photo: null },
-  { id: 'tbar_row', name: L('Chest-Supported T-Bar Row', 'চেস্ট-সাপোর্টেড টি-বার রো'), photo: null },
-  { id: 'pec_deck', name: L('Pec Deck', 'পেক ডেক'), photo: null },
+  { id: 'lat_pulldown', name: L('Lat Pulldown / Low Row', 'ল্যাট পুলডাউন / লো রো'), photo: null, jerai: 'JB-207' },
+  { id: 'assisted_pullup', name: L('Assisted Dip / Chin-Up', 'অ্যাসিস্টেড ডিপ / চিন-আপ'), photo: null, jerai: 'JPB-203' },
+  { id: 'tbar_row', name: L('Chest-Supported T-Bar Row', 'চেস্ট-সাপোর্টেড টি-বার রো'), photo: null, jerai: 'JPL-116' },
+  { id: 'pec_deck', name: L('Pec Fly / Rear Delt', 'পেক ফ্লাই / রিয়ার ডেল্ট'), photo: null, jerai: 'JPC-106' },
   { id: 'shoulder_press', name: L('Shoulder Press Machine', 'শোল্ডার প্রেস মেশিন'), photo: null },
-  { id: 'cable_station', name: L('Cable Station', 'কেবল স্টেশন'), photo: null },
+  { id: 'cable_station', name: L('Functional Trainer (cable)', 'ফাংশনাল ট্রেইনার (কেবল)'), photo: null, jerai: 'JPMP-701' },
   { id: 'floor', name: L('Floor / Mat', 'মেঝে / ম্যাট'), photo: null },
 ];
 
@@ -48,13 +49,13 @@ export const EXERCISES = [
   {
     id: 'leg_press', machine: 'leg_press', group: 'legs', type: 'weight', level: 1, anim: 'leg_press', compound: true,
     name: L('Leg Press', 'লেগ প্রেস'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
-    rx: { sets: 3, reps: [10, 15], rest: 90, inc: 5, start: L('Start with the empty sled.', 'প্রথমে খালি স্লেড দিয়ে শুরু করুন।') },
-    setup: L(['Back and hips flat on the pad.', 'Feet in the middle of the platform, shoulder-width, toes slightly out.', 'Push the sled up a little and open the safety handles.'], ['পিঠ আর নিতম্ব প্যাডে লেগে থাকবে।', 'পা প্ল্যাটফর্মের মাঝখানে, কাঁধের সমান ফাঁক, আঙুল সামান্য বাইরে।', 'স্লেড একটু ঠেলে সেফটি হ্যান্ডেল খুলুন।']),
-    steps: L(['Lower the sled slowly until knees reach about 90°.', 'Push through your heels to straighten the legs.', 'Stop just before the knees lock.', 'Close the safety handles after the last rep.'], ['ধীরে স্লেড নামান, হাঁটু প্রায় ৯০° পর্যন্ত।', 'গোড়ালি দিয়ে ঠেলে পা সোজা করুন।', 'হাঁটু পুরো লক হওয়ার ঠিক আগে থামুন।', 'শেষ রেপের পর সেফটি হ্যান্ডেল বন্ধ করুন।']),
+    rx: { sets: 3, reps: [10, 15], rest: 90, inc: 5, start: L('Start with no plates on the lever.', 'প্রথমে লিভারে কোনো প্লেট ছাড়া শুরু করুন।') },
+    setup: L(['Set the seat so the knees are about 90° with the feet on the plate.', 'Back and hips flat on the pad, hands on the side handles.', 'Feet in the middle of the foot plate, shoulder-width, toes slightly out.'], ['সিট এমনভাবে সেট করুন যাতে পা প্লেটে রাখলে হাঁটু প্রায় ৯০° হয়।', 'পিঠ আর নিতম্ব প্যাডে, হাত পাশের হ্যান্ডেলে।', 'পা ফুট প্লেটের মাঝখানে, কাঁধের সমান ফাঁক, আঙুল সামান্য বাইরে।']),
+    steps: L(['Push the plate away through the heels.', 'Stop just before the knees lock.', 'Bend the knees slowly back to about 90°; hips stay on the seat.', 'After the last rep, let the plate come back slowly to its stop.'], ['গোড়ালি দিয়ে প্লেট সামনে ঠেলুন।', 'হাঁটু লক হওয়ার ঠিক আগে থামুন।', 'ধীরে হাঁটু ভাঁজ করে প্রায় ৯০°-এ ফিরুন; নিতম্ব সিটেই থাকবে।', 'শেষ রেপের পর প্লেট ধীরে থামার জায়গায় ফেরান।']),
     feel: L('Front of thighs and glutes.', 'উরুর সামনে আর নিতম্বে।'),
     breathe: L('Breathe in going down, out while pushing.', 'নামার সময় শ্বাস নিন, ঠেলার সময় ছাড়ুন।'),
     mistakes: L(['Lower back lifting off the pad at the bottom.', 'Knees caving inward.', 'Locking the knees at the top.'], ['নিচে গিয়ে কোমর প্যাড থেকে উঠে যাওয়া।', 'হাঁটু ভেতরের দিকে ঢুকে যাওয়া।', 'উপরে হাঁটু লক করা।']),
-    safety: L('Never remove your feet before the safety handles are closed.', 'সেফটি হ্যান্ডেল বন্ধ না করে কখনো পা সরাবেন না।'),
+    safety: L('Take your feet off only when the plate rests on its stop.', 'প্লেট থামার জায়গায় না বসা পর্যন্ত পা সরাবেন না।'),
   },
   {
     id: 'leg_extension', machine: 'leg_extension', group: 'legs', type: 'weight', level: 1, anim: 'leg_extension',

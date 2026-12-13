@@ -68,28 +68,34 @@ export const ANIMS = {
     },
   },
   leg_press: {
-    cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [58, 6], lKnee: 12, lAnk: 22, lSh: [25, 8], lEl: 35 },
-    // Bottom: knees about 90 deg (not deeper, so the hips stay on the seat); the feet travel straight along the sled rails.
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -48, lHip: [72.5, 8], lKnee: 90, lAnk: 22, lSh: [25, 8], lEl: 35 },
+    // Jerai seated leg press (JPL-128, plate loaded): reclined seat, the foot plate hangs on a lever that swings
+    // from a pivot above the feet, so the feet travel on an arc. Top: knees soft (~15 deg), not locked.
+    // Bottom: knees ~90 deg, hips stay on the seat (thigh-torso ~65 deg, no low-back rounding; ACE / NSCA).
+    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'],
+    A: { yaw: S, pos: [0, 0.58, 0], pitch: -32, lHip: [72, 6], lKnee: 15, lAnk: 6, lSh: [0, 14], lEl: 20 },
+    B: { yaw: S, pos: [0, 0.58, 0], pitch: -32, lHip: [115.7, 8], lKnee: 89, lAnk: 6, lSh: [0, 14], lEl: 20 },
     build: (k, scene) => {
+      const P = V(0.926, 1.537, 0);
       const g = new THREE.Group();
-      g.add(k.at(k.box(1.9, 0.08, 0.6, k.C.frame2), 0.3, 0.04, 0));
-      g.add(k.at(k.box(0.5, 0.08, 0.5, k.C.pad), 0.02, 0.43, 0, 0, 0, 0.1));
-      const back = k.box(0.08, 0.8, 0.5, k.C.pad); back.position.set(-0.34, 0.75, 0); back.rotation.z = 0.84; g.add(back);
-      g.add(k.beam([-0.2, 0.08, 0], [0.05, 0.38, 0], 0.08));
-      [-1, 1].forEach((s) => g.add(k.beam([0.55, 0.3, 0.28 * s], [1.35, 1.25, 0.28 * s], 0.06)));
-      [-1, 1].forEach((s) => g.add(k.beam([1.25, 0.08, 0.28 * s], [1.25, 1.15, 0.28 * s], 0.06, k.C.frame2)));
+      g.add(k.at(k.box(1.75, 0.08, 0.74, k.C.frame2), 0.32, 0.04, 0));
+      g.add(k.at(k.box(0.52, 0.09, 0.5, k.C.pad), 0.0, 0.45, 0, 0, 0, 0.06));
+      g.add(k.at(k.box(0.08, 0.78, 0.5, k.C.pad), -0.27, 0.84, 0, 0, 0, 0.56));
+      g.add(k.beam([0, 0.08, 0], [0, 0.4, 0], 0.08)); g.add(k.beam([-0.42, 0.08, 0], [-0.3, 0.55, 0], 0.07));
+      [-1, 1].forEach((s) => { g.add(k.beam([1.18, 0.08, 0.34 * s], [P.x + 0.02, P.y + 0.06, 0.34 * s], 0.08)); g.add(k.beam([0.02, 0.5, 0.3 * s], [0.2, 0.5, 0.3 * s], 0.045, k.C.metal)); });
+      const axle = k.cyl(0.03, 0.8, k.C.metal); axle.rotation.x = Math.PI / 2; axle.position.copy(P); g.add(axle);
       scene.add(g);
-      const sled = new THREE.Group();
-      const plate = k.box(0.05, 0.5, 0.66, k.C.pad); sled.add(plate);
-      const frame = k.box(0.08, 0.56, 0.12, k.C.frame); frame.position.set(0.07, 0, 0); sled.add(frame);
-      const weights = k.cyl(0.03, 0.5, k.C.metal); weights.rotation.x = Math.PI / 2; weights.position.set(0.12, -0.15, 0); sled.add(weights);
-      sled.rotation.z = 0.86; scene.add(sled);
+      const lever = new THREE.Group(); lever.position.copy(P);
+      const arms = [-1, 1].map((s) => { const b = k.box(0.07, 1, 0.07, k.C.frame); b.position.z = 0.27 * s; lever.add(b); return b; });
+      const plate = k.box(0.05, 0.52, 0.62, k.C.pad); lever.add(plate);
+      const horn = k.cyl(0.025, 0.26, k.C.metal); horn.rotation.x = Math.PI / 2; horn.position.set(0.06, -0.42, 0.4); lever.add(horn);
+      const w = k.disc(0.2, 0.05); w.rotation.x = Math.PI / 2; w.position.set(0.06, -0.42, 0.44); lever.add(w);
+      scene.add(lever);
       return (fig) => {
-        const a = fig.world(fig.joints.lAnk), b = fig.world(fig.joints.rAnk);
-        const m = mid(a, b); const dir = V(Math.cos(0.86), Math.sin(0.86), 0);
-        sled.position.copy(m).add(dir.multiplyScalar(0.06)); sled.position.z = 0;
+        const f = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
+        const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy);
+        lever.rotation.z = Math.atan2(dx, -dy);
+        arms.forEach((b) => { b.scale.y = d + 0.1; b.position.y = -(d + 0.1) / 2; });
+        plate.position.set(0.085, -d - 0.06, 0);
       };
     },
   },

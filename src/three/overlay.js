@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 // "Pressure points": glowing dots on the muscles that do the work, plus live joint-angle labels
 // (e.g. "Elbow 95°" / "Knee straight") so the user sees how bent each key joint should be.
@@ -35,6 +38,7 @@ const NAMES = {
   El: { en: 'Elbow', bn: 'কনুই' }, Knee: { en: 'Knee', bn: 'হাঁটু' }, Hip: { en: 'Hip', bn: 'কোমর' }, Sh: { en: 'Shoulder', bn: 'কাঁধ' },
 };
 const STRAIGHT = { en: 'straight', bn: 'সোজা' };
+const ARC = 16, ARM = 0.3, RAD = 0.1; // arc points, guide length and arc radius (m)
 const BN = '০১২৩৪৫৬৭৮৯';
 const digits = (n, lang) => (lang === 'bn' ? String(n).replace(/[0-9]/g, (d) => BN[d]) : String(n));
 
@@ -74,7 +78,7 @@ export function createOverlay({ scene, fig, container, spec, muscles, lang = 'en
   (muscles?.secondary || []).forEach((m) => add(m, false));
 
   // Joint-angle labels
-  let css = null; const tags = [];
+  let css = null; const tags = []; const mats = [];
   const cues = labels ? (spec.cues || []) : [];
   if (cues.length) {
     css = new CSS2DRenderer();
@@ -82,15 +86,25 @@ export function createOverlay({ scene, fig, container, spec, muscles, lang = 'en
     Object.assign(css.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
     container.appendChild(css.domElement);
     const side = spec.cueSide || (spec.cam === 'side' ? 'r' : 'l');
+    // Guide color = the app accent (reads on the white mannequin and on the dark stage)
+    const guide = (getComputedStyle(container).getPropertyValue('--accent') || '').trim() || '#ff5a36';
     cues.forEach((c) => {
       const [jn, ideal] = Array.isArray(c) ? c : [c];
       const el = document.createElement('div'); el.className = 'joint-tag';
       const o = new CSS2DObject(el); o.center.set(-0.15, 1.15); jointOf(jn, side).add(o);
       const [a, , b] = ANGLES[jn];
-      tags.push({ el, jn, ideal, a: jointOf(a, side), v: jointOf(jn, side), b: jointOf(b, side), last: '' });
+      // Dotted guide: a dashed line along both bones of the angle and an arc at the joint
+      const line = (n, color, width, dash) => {
+        const g = new LineGeometry(); g.setPositions(new Array(n * 3).fill(0));
+        const m = new LineMaterial({ color, linewidth: width, dashed: true, dashSize: dash, gapSize: dash * 0.7, depthTest: false, transparent: true });
+        m.resolution.set(container.clientWidth || 320, container.clientHeight || 320); mats.push(m);
+        const l = new Line2(g, m); l.renderOrder = 7; l.frustumCulled = false; scene.add(l); return l;
+      };
+      tags.push({ el, jn, ideal, a: jointOf(a, side), v: jointOf(jn, side), b: jointOf(b, side), last: '', arms: line(3, guide, 3, 0.035), arc: line(ARC, guide, 3.5, 0.02) });
     });
   }
-  const va = new THREE.Vector3(), vv = new THREE.Vector3(), vb = new THREE.Vector3();
+  const va = new THREE.Vector3(), vv = new THREE.Vector3(), vb = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const q = new THREE.Quaternion(), qk = new THREE.Quaternion();
 
   return {
     // ph = effort 0..1, sec = time
@@ -103,13 +117,19 @@ export function createOverlay({ scene, fig, container, spec, muscles, lang = 'en
       });
       tags.forEach((t) => {
         t.a.getWorldPosition(va); t.v.getWorldPosition(vv); t.b.getWorldPosition(vb);
-        const deg = Math.round(va.sub(vv).angleTo(vb.sub(vv)) * 180 / Math.PI / 5) * 5;
+        const da = va.sub(vv).normalize(), db = vb.sub(vv).normalize();
+        const deg = Math.round(da.angleTo(db) * 180 / Math.PI / 5) * 5;
+        t.arms.geometry.setPositions([vv.x + da.x * ARM, vv.y + da.y * ARM, vv.z + da.z * ARM, vv.x, vv.y, vv.z, vv.x + db.x * ARM, vv.y + db.y * ARM, vv.z + db.z * ARM]);
+        t.arms.computeLineDistances();
+        q.setFromUnitVectors(da, db); const pc = [];
+        for (let k = 0; k < ARC; k++) { qk.identity().slerp(q, k / (ARC - 1)); tmp.copy(da).applyQuaternion(qk).multiplyScalar(RAD).add(vv); pc.push(tmp.x, tmp.y, tmp.z); }
+        t.arc.geometry.setPositions(pc); t.arc.computeLineDistances(); t.arc.visible = deg < 170;
         const txt = deg >= 165 ? `${NAMES[t.jn][lang] || NAMES[t.jn].en} ${STRAIGHT[lang] || STRAIGHT.en}` : `${NAMES[t.jn][lang] || NAMES[t.jn].en} ${digits(deg, lang)}°`;
         if (txt !== t.last) { t.el.textContent = txt; t.last = txt; }
       });
     },
     render(camera) { css && css.render(scene, camera); },
-    resize(w, h) { css && css.setSize(w, h); },
-    dispose() { tex.dispose(); dots.forEach(({ sp }) => sp.material.dispose()); css && css.domElement.remove(); },
+    resize(w, h) { css && css.setSize(w, h); mats.forEach((m) => m.resolution.set(w, h)); },
+    dispose() { tex.dispose(); dots.forEach(({ sp }) => sp.material.dispose()); tags.forEach((t) => [t.arms, t.arc].forEach((l) => { scene.remove(l); l.geometry.dispose(); l.material.dispose(); })); css && css.domElement.remove(); },
   };
 }
