@@ -54,7 +54,7 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat } = useApp();
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile } = useApp();
   const block = planBlock(pid); const easy = easyFor(pid);
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
@@ -90,6 +90,12 @@ export function PlanList({ pid, sub }) {
     saveRoutine(pid, n);
   };
   const doAlt = (id) => { const n = [...order]; n.splice(n.indexOf(id), 1); n.splice(msg.pos, 0, id); setOrder(n); saveRoutine(pid, n); setMsg({ kind: 'ok', text: t('okMove') }); buzz(30); setFlash({ [id]: 'green' }); setTimeout(() => setFlash({}), 950); };
+  // Day summary like a timer app: about how long it takes, how many exercises, one big Start
+  const mins = Math.max(1, Math.round(order.reduce((sum, id) => {
+    const e = exById[id]; if (!e) return sum; const n = setsOf(e, pid) || 1;
+    const work = e.type === 'cardio' ? e.rx.reps[0] * 60 : e.type === 'time' ? e.rx.reps[0] : prefs.setSec || 45;
+    return sum + n * (work + 3) + (n - 1) * restOf(e, prefs, profile) + 30;
+  }, 0) / 60));
   const own = isCustom(pid);
   // My Own: back to the standard order (order.js stdOrder). Other plans: back to the plan's own order.
   const reset = () => {
@@ -99,6 +105,12 @@ export function PlanList({ pid, sub }) {
 
   return (
     <>
+      <div className="day-head">
+        <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.length, lang)} {t('exN')}</span></div>
+        <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
+      {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
+        {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
+      </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
         {own ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
@@ -121,9 +133,6 @@ export function PlanList({ pid, sub }) {
       </DndContext>
       {own && <Balance ids={order} />}
       {plan?.kind !== 'single' || plan?.area !== 'cardio' ? <p className="rir-note"><Icon n="info" s={15} />{t('rirCue')}</p> : null}
-      {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
-      {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
-      <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
     </>
   );
 }
