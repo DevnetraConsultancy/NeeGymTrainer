@@ -1,0 +1,9 @@
+<!doctype html><html data-theme="dark"><body style="background:#111;margin:0">
+<div id="r" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px"></div>
+<script type="module">
+import React from 'react'; import { createRoot } from 'react-dom/client';
+import '/src/styles.css'; import { MachineArt } from '/src/machines.jsx';
+const ids = new URLSearchParams(location.search).get('ids').split(',');
+createRoot(document.getElementById('r')).render(React.createElement('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}}, ids.map(id=>React.createElement('div',{key:id,style:{color:'#fff',font:'12px sans-serif'}},React.createElement(MachineArt,{id,size:220}),React.createElement('div',null,id)))));
+setTimeout(()=>document.title='done',800);
+</script></body></html>
