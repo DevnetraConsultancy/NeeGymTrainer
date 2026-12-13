@@ -38,7 +38,329 @@ function hipMachine(k, scene, dir) {
   };
 }
 
+// Jerai JPL-509 seated leg curl / extension combo, built from the owner's photo p18:
+// long flat seat, back pad leaning back, weight stack in a white arch frame BEHIND the back pad, a big white
+// round cam beside the knee on the user's left, one lever from the cam to a long ankle roller across both legs,
+// and a second arm from the cam to a long thigh roller. Curved hand grips under the front of the seat.
+// Extension: ankle roller on the front of the lower shins, thigh roller parked up and forward (as in the photo).
+// Curl: ankle roller behind the lower legs just above the heels, thigh roller pressed on the thighs just above
+// the knees (ACE / NSCA: knee in line with the cam).
+function legMachine(k, scene, mode) {
+  const g = new THREE.Group();
+  g.add(k.at(k.box(0.66, 0.09, 0.48, k.C.pad), 0.06, 0.55, 0));                 // seat
+  g.add(k.at(k.box(0.09, 0.72, 0.44, k.C.pad), -0.3, 0.96, 0, 0, 0, 0.2));        // back pad, leaning back
+  g.add(k.beam([-0.2, 0.05, 0], [0.0, 0.5, 0], 0.08)); g.add(k.beam([0.25, 0.05, 0], [0.18, 0.5, 0], 0.07));
+  g.add(k.at(k.box(1.35, 0.05, 0.62, k.C.frame2), -0.15, 0.025, 0));             // base
+  const st = k.stack(0.6); st.position.set(-0.68, 0.12, 0); g.add(st);           // stack behind the back pad
+  [-1, 1].forEach((s) => g.add(k.beam([-0.68, 0.05, 0.2 * s], [-0.68, 1.35, 0.2 * s], 0.07)));
+  g.add(k.beam([-0.68, 1.35, -0.2], [-0.68, 1.35, 0.2], 0.08));
+  [-1, 1].forEach((s) => { const pl = k.disc(0.07, 0.05, k.C.frame2); pl.rotation.x = Math.PI / 2; pl.position.set(-0.68, 1.42, 0.13 * s); g.add(pl); });
+  [-1, 1].forEach((s) => g.add(k.beam([0.3, 0.5, 0.27 * s], [0.36, 0.34, 0.27 * s], 0.035, k.C.pad)));   // hand grips
+  const Z = -0.34;  // cam on the far side so the legs stay in view
+  g.add(k.beam([0.18, 0.5, -0.24], [0.3, 0.6, Z], 0.06));                         // frame arm out to the cam
+  scene.add(g);
+  const cam = k.disc(0.2, 0.04, k.C.frame); cam.rotation.x = Math.PI / 2; scene.add(cam);
+  const hub = k.disc(0.04, 0.06, k.C.metal); hub.rotation.x = Math.PI / 2; scene.add(hub);
+  const lever = k.box(0.06, 1, 0.05, k.C.frame); scene.add(lever);
+  const roller = k.cyl(0.06, 0.5, k.C.pad); roller.rotation.x = Math.PI / 2; scene.add(roller);
+  const tArm = k.box(0.06, 1, 0.05, k.C.frame); scene.add(tArm);
+  const tRoll = k.cyl(0.06, 0.46, k.C.pad); tRoll.rotation.x = Math.PI / 2; scene.add(tRoll);
+  const Y = V(0, 1, 0);
+  const arm = (box, from, to) => { const d = to.clone().sub(from); box.position.copy(from).add(to).multiplyScalar(0.5); box.scale.y = d.length(); box.quaternion.setFromUnitVectors(Y, d.normalize()); };
+  return (fig) => {
+    const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
+    const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
+    const hp = mid(fig.world(fig.joints.lHip), fig.world(fig.joints.rHip));
+    const d = an.clone().sub(kn); const L = d.length(); d.normalize();
+    const back = V(d.y, -d.x, 0);
+    const side = mode === 'curl' ? back : back.clone().negate();
+    const r = kn.clone().add(d.clone().multiplyScalar(L - 0.06)).add(side.multiplyScalar(0.095)); r.z = 0;
+    roller.position.copy(r);
+    const c = V(kn.x, kn.y, Z); cam.position.copy(c); hub.position.copy(c).setZ(Z - 0.03);
+    arm(lever, c, V(r.x, r.y, Z));
+    let t;
+    if (mode === 'curl') { const td = kn.clone().sub(hp).normalize(); t = hp.clone().lerp(kn, 0.8).add(V(-td.y, td.x, 0).multiplyScalar(0.1)); }
+    else t = V(kn.x + 0.32, kn.y + 0.36, 0); // parked up and forward
+    t.z = 0; tRoll.position.copy(t); arm(tArm, c, V(t.x, t.y, Z));
+  };
+}
+
+// A flat pad between two side-view points (x,y), top surface on the line, thickness th, width w (z).
+function padXY(k, a, b, th = 0.08, w = 0.5, z = 0) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+  const m = k.box(len, th, w, k.C.pad);
+  m.position.set((a[0] + b[0]) / 2 + Math.sin(ang) * th / 2, (a[1] + b[1]) / 2 - Math.cos(ang) * th / 2, z); m.rotation.z = ang;
+  return m;
+}
+
+// Jerai Prone Leg Curl (sticker "PRONE LEG CURL"): a bench with a hump at the hips (chest pad sloping down to the
+// head, thigh pad sloping down to the knees), hand grips under the front, the weight stack under the middle with a
+// tall frame and top pulley behind, a small cam at the knee and one lever to an ankle roller on the BACK of the
+// lower legs just above the heels. Start: legs nearly straight. Finish: heels curled up toward the hips.
+function proneCurl(k, scene) {
+  const g = new THREE.Group();
+  g.add(padXY(k, [0.56, 0.72], [0.0, 0.84], 0.08, 0.42));      // chest pad
+  g.add(padXY(k, [0.0, 0.84], [-0.4, 0.8], 0.08, 0.42));       // thigh pad
+  g.add(k.at(k.box(1.3, 0.05, 0.6, k.C.frame2), 0.02, 0.025, -0.05));  // base
+  g.add(k.beam([0.45, 0.05, 0], [0.38, 0.64, 0], 0.08)); g.add(k.beam([-0.3, 0.05, 0], [-0.22, 0.72, 0], 0.08));
+  g.add(k.beam([0.42, 0.66, 0], [-0.26, 0.74, 0], 0.07));
+  const st = k.stack(0.55); st.position.set(0.05, 0.08, -0.36); g.add(st);   // stack under the middle, behind
+  [-1, 1].forEach((s) => g.add(k.beam([0.05 + 0.17 * s, 0.05, -0.36], [0.05 + 0.17 * s, 1.45, -0.36], 0.06)));
+  g.add(k.beam([-0.15, 1.45, -0.36], [0.25, 1.45, -0.36], 0.07));
+  const pl = k.disc(0.07, 0.05, k.C.frame2); pl.rotation.x = Math.PI / 2; pl.position.set(0.05, 1.38, -0.33); g.add(pl);
+  // hand grips under the front of the chest pad
+  g.add(k.beam([0.5, 0.66, 0], [0.62, 0.5, 0], 0.05));
+  [-1, 1].forEach((s) => g.add(k.beam([0.62, 0.5, 0.06 * s], [0.62, 0.5, 0.3 * s], 0.035, k.C.pad)));
+  const Z = 0.27;
+  g.add(k.beam([-0.22, 0.72, 0.2], [-0.47, 0.86, Z], 0.05));    // frame arm out to the knee pivot
+  scene.add(g);
+  const cam = k.disc(0.07, 0.04, k.C.frame); cam.rotation.x = Math.PI / 2; scene.add(cam);
+  const hub = k.disc(0.025, 0.06, k.C.metal); hub.rotation.x = Math.PI / 2; scene.add(hub);
+  const lever = k.box(0.05, 1, 0.04, k.C.frame); scene.add(lever);
+  const roller = k.cyl(0.055, 0.46, k.C.pad); roller.rotation.x = Math.PI / 2; scene.add(roller);
+  const Y = V(0, 1, 0);
+  const arm = (box, from, to) => { const d = to.clone().sub(from); box.position.copy(from).add(to).multiplyScalar(0.5); box.scale.y = d.length(); box.quaternion.setFromUnitVectors(Y, d.normalize()); };
+  return (fig) => {
+    const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
+    const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
+    const d = an.clone().sub(kn); const L = d.length(); d.normalize();
+    // back of the lower leg: the side facing up / toward the head when prone
+    let back = V(-d.y, d.x, 0); if (back.y < 0 && Math.abs(back.y) > Math.abs(back.x) * 0.3) back.negate();
+    if (d.x > -0.2 && back.x < 0) back = V(d.y, -d.x, 0);
+    const r = kn.clone().add(d.clone().multiplyScalar(L - 0.07)).add(back.multiplyScalar(0.085)); r.z = 0;
+    roller.position.copy(r);
+    const c = V(kn.x, kn.y, Z); cam.position.copy(c); hub.position.copy(c).setZ(Z + 0.03);
+    arm(lever, c, V(r.x, r.y, Z));
+  };
+}
+
+// Jerai JPMP-701 functional training tower (photos p14, p03, p08): one dark centre tower holding two weight
+// stacks, white side rails, and two swivel arms hinged near the top; each arm has a pulley at its tip that is set
+// high, low or at chest height. f = direction from the tower to the user (xz), pts = pulley points in use.
+function ftTower(k, scene, f, pts) {
+  const lat = V(-f.z, 0, f.x);
+  const c = pts.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / pts.length); c.y = 0;
+  c.sub(f.clone().multiplyScalar(0.32)); if (pts.length === 1) c.sub(lat.clone().multiplyScalar(0.32));
+  const g = new THREE.Group(); g.position.copy(c); g.rotation.y = Math.atan2(-f.z, f.x);
+  g.add(k.at(k.box(0.34, 2.15, 0.5, k.C.plate), -0.04, 1.08, 0));
+  [-1, 1].forEach((s) => g.add(k.at(k.box(0.08, 2.2, 0.06, k.C.frame), 0.08, 1.1, 0.29 * s)));
+  g.add(k.at(k.box(0.5, 0.06, 0.8, k.C.frame2), 0, 0.03, 0));
+  g.add(k.at(k.box(0.3, 0.08, 0.66, k.C.frame), 0.02, 2.2, 0));
+  scene.add(g);
+  const hinge = (s) => c.clone().add(lat.clone().multiplyScalar(0.32 * s)).add(f.clone().multiplyScalar(0.12)).setY(1.75);
+  const used = new Set();
+  pts.forEach((p) => {
+    const s = pts.length === 1 ? 1 : Math.sign(p.clone().sub(c).dot(lat)) || 1; used.add(s);
+    const h = hinge(s); scene.add(k.beam([h.x, h.y, h.z], [p.x, p.y, p.z], 0.07));
+    const d = k.disc(0.06, 0.04, k.C.frame2); d.position.copy(p); d.rotation.x = Math.PI / 2; d.rotation.z = Math.atan2(f.x, f.z); scene.add(d);
+  });
+  [-1, 1].filter((s) => !used.has(s)).forEach((s) => { const h = hinge(s), e = h.clone().add(lat.clone().multiplyScalar(0.12 * s)).add(f.clone().multiplyScalar(0.25)).setY(0.75); scene.add(k.beam([h.x, h.y, h.z], [e.x, e.y, e.z], 0.07)); });
+}
+
+// A bar between two moving points (lever arms, belts, chains). Returns set(a, b).
+function rod(k, scene, t = 0.06, color) {
+  const b = k.box(t, 1, t, color || k.C.frame); scene.add(b); const Y = V(0, 1, 0);
+  return (a, c) => { const d = c.clone().sub(a); const len = Math.max(d.length(), 0.01); b.position.copy(a).add(c).multiplyScalar(0.5); b.scale.set(1, len, 1); b.quaternion.setFromUnitVectors(Y, d.normalize()); };
+}
+// Plate-loaded iso-lateral levers: each hand holds a handle on a lever that turns about pivot P[side]; a plate sits
+// on the lever at fraction f from the pivot.
+function isoLevers(k, scene, P, f = 0.35) {
+  const rs = P.map(() => rod(k, scene, 0.065));
+  const ws = P.map(() => { const w = k.disc(0.2, 0.05); w.rotation.x = Math.PI / 2; scene.add(w); return w; });
+  const hs = P.map(() => { const h = k.cyl(0.022, 0.16, k.C.pad); h.rotation.x = Math.PI / 2; scene.add(h); return h; });
+  return (fig) => [fig.joints.lHand, fig.joints.rHand].forEach((j) => {
+    const h = fig.world(j); const i = h.z > 0 ? 1 : 0; const p = P[i];
+    rs[i](p, h); hs[i].position.copy(h); ws[i].position.copy(p.clone().lerp(h, f)).add(V(0, 0, 0.1 * Math.sign(p.z)));
+  });
+}
+// Smith machine frame (Jerai sticker): two guide rods each side, top beam, base; the bar runs straight up and down.
+function smithFrame(k, g) {
+  g.add(k.at(k.box(1.1, 0.05, 1.6, k.C.frame2), 0, 0.025, 0));
+  [-1, 1].forEach((s) => { g.add(k.beam([-0.15, 0.05, 0.7 * s], [-0.15, 2.2, 0.7 * s], 0.08)); g.add(k.beam([0.2, 0.05, 0.7 * s], [0.2, 2.2, 0.7 * s], 0.08)); });
+  g.add(k.beam([-0.15, 2.2, -0.74], [-0.15, 2.2, 0.74], 0.08)); g.add(k.beam([0.2, 2.2, -0.74], [0.2, 2.2, 0.74], 0.08));
+}
+// Barbell on the upper back that follows the neck (squats). Returns update(fig).
+function backBar(k, scene, len = 1.5, guided = false) {
+  const bar = k.cyl(0.018, len, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
+  const pl = [-1, 1].map((s) => { const d = k.disc(0.2, 0.05); d.rotation.x = Math.PI / 2; scene.add(d); return [d, s]; });
+  let x0 = null;
+  return (fig) => { const n = fig.world(fig.joints.neck), c = fig.world(fig.joints.chest); const x = n.x - 0.07 - (n.x - c.x) * 0.2;
+    if (x0 === null) x0 = x; const bx = guided ? x0 : x; bar.position.set(bx, n.y - 0.04, 0); pl.forEach(([d, s]) => d.position.set(bx, n.y - 0.04, (len / 2 - 0.12) * s)); };
+}
+
+// Functional trainer, standing hip move with an ankle strap on the left leg. side 1 = tower on the left (+x, inner
+// thigh pull), -1 = tower on the right (outer thigh, the cable crosses in front of the standing leg).
+function cableLeg(k, scene, side) {
+  const p = V(0.75 * side, 0.12, 0.05);
+  ftTower(k, scene, V(-side, 0, 0), [p]);
+  const line = k.cable(scene); const cuff = k.box(0.1, 0.06, 0.1, k.C.pad); scene.add(cuff);
+  return (fig) => { const a = fig.world(fig.joints.lAnk).add(V(0, 0.04, 0)); cuff.position.copy(a); line(p, a); };
+}
+
 export const ANIMS = {
+  // ---- Jerai stickers, batch 2+ (plate-loaded presses, racks, new machines). Key angles: ACE / NSCA.
+  smith_squat: {
+    // Jerai Smith Machine sticker: bar on the upper back, feet a little in front of the bar, squat until the thighs
+    // are about parallel, chest up, knees over the toes; stand up without locking the knees (NSCA).
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 4, lSh: [-10, 62], lEl: 118 },
+    B: { yaw: S, pos: [0, 0.55, 0], pitch: 26, spine: 4, neck: -22, lHip: [92, 14], lKnee: 112, lAnk: 38, lSh: [-10, 62], lEl: 118 },
+    build: (k, scene) => { const g = new THREE.Group(); smithFrame(k, g); scene.add(g); return backBar(k, scene, 1.5); },
+  },
+  bb_back_squat: {
+    // Jerai Half Rack sticker: barbell back squat inside the rack, safety bars set just below the bottom position.
+    // Same technique as the Smith squat but the bar is free, so it stays over the middle of the foot (NSCA).
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 0.99, 0], lKnee: 4, lSh: [-10, 62], lEl: 118 },
+    B: { yaw: S, pos: [0, 0.55, 0], pitch: 26, spine: 4, neck: -22, lHip: [92, 14], lKnee: 112, lAnk: 38, lSh: [-10, 62], lEl: 118 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.3, 0.05, 1.6, k.C.frame2), -0.1, 0.025, 0));
+      [-1, 1].forEach((s) => { g.add(k.beam([-0.45, 0.05, 0.62 * s], [-0.45, 2.15, 0.62 * s], 0.08)); g.add(k.beam([0.25, 0.05, 0.62 * s], [0.25, 1.75, 0.62 * s], 0.08));
+        g.add(k.beam([-0.45, 0.55, 0.62 * s], [0.45, 0.55, 0.62 * s], 0.05, k.C.metal));                 // safety bars
+        g.add(k.at(k.box(0.12, 0.05, 0.06, k.C.metal), 0.3, 1.42, 0.62 * s)); });                         // J-hooks
+      g.add(k.beam([-0.45, 2.15, -0.66], [-0.45, 2.15, 0.66], 0.08));
+      scene.add(g); return backBar(k, scene, 1.8);
+    },
+  },
+  belt_squat: {
+    // Jerai Belt Squat sticker: stand on the platform, belt round the hips hooked to the lever under you, hands on the
+    // front handle. Squat straight down, chest up, to thighs about parallel; the spine carries no load (NSCA).
+    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    A: { yaw: S, pos: [0, 1.17, 0], lKnee: 4, lSh: [40, 12], lEl: 40 },
+    B: { yaw: S, pos: [0, 0.76, 0], pitch: 14, neck: -12, lHip: [88, 14], lKnee: 108, lAnk: 32, lSh: [62, 12], lEl: 20 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.7, 0.05, 0.9, k.C.frame2), 0.1, 0.025, 0));
+      [-1, 1].forEach((s) => g.add(k.at(k.box(0.5, 0.12, 0.34, k.C.pad), 0, 0.12, 0.2 * s)));          // split platform
+      g.add(k.beam([0.75, 0.05, 0], [0.45, 1.0, 0], 0.08)); g.add(k.beam([0.42, 1.0, -0.3], [0.42, 1.0, 0.3], 0.05, k.C.pad));  // front handle
+      g.add(k.beam([-0.7, 0.05, 0], [-0.7, 0.3, 0], 0.08));
+      scene.add(g);
+      const P = V(-0.7, 0.3, 0), lever = rod(k, scene, 0.08), chain = rod(k, scene, 0.02, k.C.metal);
+      const w = k.disc(0.2, 0.05); w.rotation.x = Math.PI / 2; scene.add(w);
+      return (fig) => { const h = fig.world(fig.joints.pelvis); const e = V(h.x, 0.24 + (h.y - 0.9) * 0.25, 0);
+        lever(P, e); chain(V(h.x, h.y - 0.08, 0), e); w.position.copy(e).add(V(0.05, 0, -0.42)); };
+    },
+  },
+  hip_thrust: {
+    // Jerai Hip Thrust sticker: upper back on the pad, pad of the lever across the hips, feet flat. Drive the hips up
+    // until the body is a straight line knees-to-shoulders with shins vertical (~90 deg knee), squeeze, lower under
+    // control (ACE). Sticker: 50 lb (22.7 kg) starting resistance.
+    cam: 'side', cues: ['Hip', 'Knee'], active: ['pelvis', 'thigh'],
+    A: { yaw: S, pos: [-0.134, 0.305, 0], pitch: -62, neck: 20, lHip: [58.9, 8], lKnee: 101.2, lAnk: 0, lSh: [20, 40], lEl: 120 },
+    B: { yaw: S, pos: [-0.085, 0.5, 0], pitch: -90, neck: 35, lHip: [3.9, 8], lKnee: 89.7, lAnk: 0, lSh: [20, 40], lEl: 120 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.8, 0.05, 0.9, k.C.frame2), 0.0, 0.025, 0));
+      g.add(k.at(k.box(0.16, 0.1, 0.5, k.C.pad), -0.56, 0.4, 0));                                        // back pad
+      g.add(k.beam([-0.6, 0.05, 0], [-0.6, 0.35, 0], 0.08));
+      g.add(k.at(k.box(0.36, 0.04, 0.5, k.C.pad), 0.45, 0.07, 0));                                       // foot plate
+      [-1, 1].forEach((s) => g.add(k.beam([-0.75, 0.05, 0.36 * s], [-0.75, 0.55, 0.36 * s], 0.07)));
+      scene.add(g);
+      const P = [-1, 1].map((s) => V(-0.75, 0.55, 0.36 * s)), arms = P.map(() => rod(k, scene, 0.06));
+      const pad = k.cyl(0.07, 0.5, k.C.pad); pad.rotation.x = Math.PI / 2; scene.add(pad);
+      const w = k.disc(0.22, 0.05); w.rotation.x = Math.PI / 2; scene.add(w);
+      return (fig) => { const h = fig.world(fig.joints.pelvis).add(V(0.04, 0.13, 0)); h.z = 0; pad.position.copy(h);
+        P.forEach((p, i) => arms[i](p, V(h.x, h.y, p.z))); w.position.copy(P[0].clone().lerp(V(h.x, h.y, -0.36), 0.75)).setZ(-0.46); };
+    },
+  },
+  shoulder_press: {
+    // Jerai Isolateral Shoulder Press sticker (plate loaded): sit tall, back on the pad, handles at shoulder height;
+    // each lever turns about a pivot behind and below the seat. Press up until the arms are straight (not locked),
+    // lower until the hands are level with the shoulders (ACE).
+    cam: 'side', cues: ['El'], active: ['delts', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.6, 0], pitch: -10, lHip: [86, 10], lKnee: 88, lAnk: -6, lSh: [92, 0, -62], lEl: 96 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: -10, lHip: [86, 10], lKnee: 88, lAnk: -6, lSh: [168, 0, -18], lEl: 10 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.5, 0.05, 1.1, k.C.frame2), -0.1, 0.025, 0));
+      g.add(k.at(k.box(0.44, 0.08, 0.42, k.C.pad), 0.04, 0.47, 0));
+      g.add(padXY(k, [-0.2, 0.55], [-0.33, 1.25], 0.08, 0.4));
+      g.add(k.beam([0.04, 0.05, 0], [0.04, 0.43, 0], 0.08)); g.add(k.beam([-0.45, 0.05, 0], [-0.3, 0.9, 0], 0.08));
+      [-1, 1].forEach((s) => { g.add(k.beam([-0.75, 0.05, 0.48 * s], [-0.72, 0.62, 0.48 * s], 0.08)); g.add(k.beam([-0.72, 0.62, 0.48 * s], [-0.3, 0.62, 0.48 * s], 0.07)); });
+      scene.add(g);
+      return isoLevers(k, scene, [-1, 1].map((s) => V(-0.72, 0.62, 0.48 * s)), 0.55);
+    },
+  },
+  bb_bench_press: {
+    // Jerai Olympic Flat Bench sticker: lie flat, eyes under the bar, feet flat. Unrack with straight arms, lower the
+    // bar to the lower chest with forearms vertical and elbows ~45-60 deg from the body, press back up (NSCA). Use a spotter.
+    cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
+    A: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [86, 22], lEl: 10 },
+    B: { yaw: S, pos: [0.05, 0.58, 0], pitch: -90, neck: 10, lHip: [-14, 12], lKnee: 76, lAnk: 6, lSh: [-5, 58, -6], lEl: 98 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.2, 0.08, 0.3, k.C.pad), -0.25, 0.45, 0));
+      g.add(k.beam([-0.7, 0.02, 0], [-0.7, 0.41, 0], 0.07)); g.add(k.beam([0.2, 0.02, 0], [0.2, 0.41, 0], 0.07));
+      [-1, 1].forEach((s) => { g.add(k.beam([-0.62, 0.02, 0.55 * s], [-0.62, 1.2, 0.55 * s], 0.07)); g.add(k.at(k.box(0.1, 0.05, 0.06, k.C.metal), -0.56, 1.12, 0.55 * s)); });
+      g.add(k.beam([-0.62, 0.02, -0.55], [-0.62, 0.02, 0.55], 0.07));
+      scene.add(g);
+      const bar = k.cyl(0.018, 1.9, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
+      const pl = [-1, 1].map((s) => { const d = k.disc(0.2, 0.05); d.rotation.x = Math.PI / 2; scene.add(d); return [d, s]; });
+      return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); bar.position.set(h.x, h.y, 0); pl.forEach(([d, s]) => d.position.set(h.x, h.y, 0.78 * s)); };
+    },
+  },
+  decline_press: {
+    // Jerai Dual Axis Decline Bench sticker (plate loaded): lie on the decline pad, knees hooked under the rollers,
+    // handles beside the lower chest. Press up and slightly toward the hips until the arms are straight (not locked),
+    // lower with control, elbows ~45 deg from the body.
+    cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
+    A: { yaw: S, pos: [0.0, 0.78, 0], pitch: -106, neck: 14, lHip: [22, 10], lKnee: 96, lAnk: 0, lSh: [-5, 48, -6], lEl: 98 },
+    B: { yaw: S, pos: [0.0, 0.78, 0], pitch: -106, neck: 14, lHip: [22, 10], lKnee: 96, lAnk: 0, lSh: [84, 1], lEl: 10 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.8, 0.05, 1.1, k.C.frame2), -0.2, 0.025, 0));
+      g.add(padXY(k, [0.1, 0.69], [-0.8, 0.43], 0.08, 0.38));                                            // decline pad, head low
+      g.add(padXY(k, [0.38, 0.95], [0.1, 0.69], 0.08, 0.38));                                            // thigh pad up to the knees
+      g.add(k.beam([0.0, 0.05, 0], [0.0, 0.62, 0], 0.08)); g.add(k.beam([-0.6, 0.05, 0], [-0.6, 0.45, 0], 0.08));
+      g.add(k.beam([0.36, 0.05, 0], [0.36, 0.86, 0], 0.07)); g.add(k.beam([0.36, 0.7, 0], [0.62, 0.74, 0], 0.05));
+      const r = k.cyl(0.06, 0.42, k.C.pad); r.rotation.x = Math.PI / 2; r.position.set(0.63, 0.8, 0); g.add(r);  // ankle rollers
+      [-1, 1].forEach((s) => { g.add(k.beam([-0.95, 0.05, 0.55 * s], [-0.95, 1.45, 0.55 * s], 0.08)); g.add(k.beam([-0.95, 1.45, 0.55 * s], [-0.55, 1.45, 0.55 * s], 0.07)); });
+      scene.add(g);
+      return isoLevers(k, scene, [-1, 1].map((s) => V(-0.6, 1.45, 0.55 * s)), 0.3);
+    },
+  },
+  low_row: {
+    // Jerai Low Row sticker (plate loaded): chest on the pad, feet on the foot rests, reach forward and down to the
+    // handles. Pull the elbows back close to the body, squeeze the shoulder blades, return slowly; chest stays on the pad.
+    cam: 'side', cues: ['El'], active: ['back', 'upperarm'],
+    A: { yaw: S, pos: [0, 0.6, 0], pitch: 14, neck: -10, lHip: [92, 10], lKnee: 70, lAnk: 10, lSh: [62, 14], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: 14, neck: -10, lHip: [92, 10], lKnee: 70, lAnk: 10, lSh: [-28, 18], lEl: 100 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.6, 0.05, 1.0, k.C.frame2), 0.2, 0.025, 0));
+      g.add(k.at(k.box(0.42, 0.08, 0.4, k.C.pad), -0.02, 0.5, 0)); g.add(k.beam([-0.02, 0.05, 0], [-0.02, 0.46, 0], 0.08));
+      g.add(padXY(k, [0.31, 0.72], [0.37, 1.18], 0.09, 0.34));                                           // chest pad
+      g.add(k.beam([0.42, 0.95, 0], [0.62, 0.6, 0], 0.07));
+      g.add(k.at(k.box(0.06, 0.2, 0.5, k.C.pad), 0.5, 0.2, 0, 0, 0, 0.4));                                // foot rests
+      [-1, 1].forEach((s) => { g.add(k.beam([0.95, 0.05, 0.5 * s], [0.95, 1.35, 0.5 * s], 0.08)); g.add(k.beam([0.95, 1.35, 0.5 * s], [0.7, 1.35, 0.5 * s], 0.07)); });
+      g.add(k.beam([0.62, 0.05, 0], [0.62, 0.6, 0], 0.08));
+      scene.add(g);
+      return isoLevers(k, scene, [-1, 1].map((s) => V(0.72, 1.35, 0.5 * s)), 0.45);
+    },
+  },
+  ab_crunch: {
+    // Jerai Abdominal sticker: navel in line with the pivot, feet hooked behind the rollers, elbows on the pads,
+    // fingers light on the handles. Curl the chest toward the hips with the abs (not the arms), pause, return slowly.
+    cam: 'side', cues: ['Hip'], active: ['abs'],
+    A: { yaw: S, pos: [0, 0.62, 0], pitch: -6, lHip: [92, 8], lKnee: 95, lAnk: -10, lSh: [62, 18], lEl: 125 },
+    B: { yaw: S, pos: [0, 0.62, 0], pitch: 22, spine: 30, neck: -10, lHip: [92, 8], lKnee: 95, lAnk: -10, lSh: [62, 18], lEl: 125 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.3, 0.05, 0.9, k.C.frame2), -0.1, 0.025, 0));
+      g.add(k.at(k.box(0.44, 0.08, 0.42, k.C.pad), 0.02, 0.49, 0)); g.add(k.beam([0.02, 0.05, 0], [0.02, 0.45, 0], 0.08));
+      g.add(padXY(k, [-0.2, 0.56], [-0.27, 1.11], 0.08, 0.36));
+      const r = k.cyl(0.05, 0.4, k.C.pad); r.rotation.x = Math.PI / 2; r.position.set(0.3, 0.2, 0); g.add(r);   // ankle rollers
+      g.add(k.beam([0.25, 0.05, 0], [0.3, 0.2, 0], 0.05));
+      g.add(k.beam([-0.55, 0.05, 0], [-0.55, 1.5, 0], 0.08)); const st = k.stack(0.6); st.position.set(-0.7, 0.12, 0); g.add(st);
+      scene.add(g);
+      const P = [-1, 1].map((s) => V(-0.02, 0.68, 0.3 * s)), arms = P.map(() => rod(k, scene, 0.05));
+      const pads = [0, 1].map(() => { const p = k.box(0.24, 0.06, 0.1, k.C.pad); scene.add(p); return p; });
+      return (fig) => [fig.joints.lEl, fig.joints.rEl].forEach((j, i) => { const e = fig.world(j); const pi = P[e.z > 0 ? 1 : 0];
+        pads[i].position.copy(e).add(V(0.06, -0.04, 0)); pads[i].rotation.z = Math.atan2(e.y - pi.y, e.x - pi.x); arms[i](pi, V(e.x, e.y - 0.05, pi.z)); });
+    },
+  },
+
   treadmill_walk: {
     cam: 'side', cues: ['Knee'], active: ['thigh', 'calf', 'pelvis'], cycle: 1.15,
     pose: (t) => {
@@ -88,115 +410,80 @@ export const ANIMS = {
     },
   },
   leg_press: {
-    // Jerai seated leg press (JPL-128, plate loaded): reclined seat, the foot plate hangs on a lever that swings
-    // from a pivot above the feet, so the feet travel on an arc. Top: knees soft (~15 deg), not locked.
-    // Bottom: knees ~90 deg, hips stay on the seat (thigh-torso ~65 deg, no low-back rounding; ACE / NSCA).
+    // Jerai 45 deg Leg Press sticker (plate loaded): low seat, back pad reclined ~30 deg from the floor, the foot plate
+    // rides on a sled that runs up a 45 deg rail, plates on the sled horns, safety handles beside the hips.
+    // Start: knees ~90 deg (thighs toward the chest, hips stay on the seat). Finish: legs pushed out, knees soft
+    // (~20 deg, not locked; ACE / NSCA). No calf raises on this machine (sticker note).
     cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'],
-    A: { yaw: S, pos: [0, 0.58, 0], pitch: -32, lHip: [72, 6], lKnee: 15, lAnk: 6, lSh: [0, 14], lEl: 20 },
-    B: { yaw: S, pos: [0, 0.58, 0], pitch: -32, lHip: [115.7, 8], lKnee: 89, lAnk: 6, lSh: [0, 14], lEl: 20 },
+    A: { yaw: S, pos: [-0.039, 0.522, 0], pitch: -60, lHip: [114, 6], lKnee: 92, lAnk: -8, lSh: [0, 14], lEl: 20 },
+    B: { yaw: S, pos: [-0.039, 0.522, 0], pitch: -60, lHip: [80.7, 6], lKnee: 21, lAnk: -8, lSh: [0, 14], lEl: 20 },
     build: (k, scene) => {
-      const P = V(0.926, 1.537, 0);
+      const u = V(Math.SQRT1_2, Math.SQRT1_2, 0), n = V(Math.SQRT1_2, -Math.SQRT1_2, 0);
+      const T0 = V(0.647, 1.043, 0), R0 = T0.clone().add(n.clone().multiplyScalar(0.36));
+      const rail = (t) => R0.clone().add(u.clone().multiplyScalar(t));
+      const lo = rail((0.1 - R0.y) / u.y), hi = rail((1.75 - R0.y) / u.y);
       const g = new THREE.Group();
-      g.add(k.at(k.box(1.75, 0.08, 0.74, k.C.frame2), 0.32, 0.04, 0));
-      g.add(k.at(k.box(0.52, 0.09, 0.5, k.C.pad), 0.0, 0.45, 0, 0, 0, 0.06));
-      g.add(k.at(k.box(0.08, 0.78, 0.5, k.C.pad), -0.27, 0.84, 0, 0, 0, 0.56));
-      g.add(k.beam([0, 0.08, 0], [0, 0.4, 0], 0.08)); g.add(k.beam([-0.42, 0.08, 0], [-0.3, 0.55, 0], 0.07));
-      [-1, 1].forEach((s) => { g.add(k.beam([1.18, 0.08, 0.34 * s], [P.x + 0.02, P.y + 0.06, 0.34 * s], 0.08)); g.add(k.beam([0.02, 0.5, 0.3 * s], [0.2, 0.5, 0.3 * s], 0.045, k.C.metal)); });
-      const axle = k.cyl(0.03, 0.8, k.C.metal); axle.rotation.x = Math.PI / 2; axle.position.copy(P); g.add(axle);
+      g.add(k.at(k.box(2.4, 0.06, 0.8, k.C.frame2), 0.55, 0.03, 0));                      // base
+      g.add(padXY(k, [0.16, 0.43], [-0.04, 0.4], 0.08, 0.5));                               // seat
+      g.add(padXY(k, [-0.04, 0.4], [-0.72, 0.79], 0.08, 0.5));                              // back pad
+      g.add(k.beam([0.05, 0.05, 0], [0.05, 0.36, 0], 0.08)); g.add(k.beam([-0.55, 0.05, 0], [-0.55, 0.62, 0], 0.08));
+      [-1, 1].forEach((s) => {
+        g.add(k.beam([lo.x, lo.y, 0.3 * s], [hi.x, hi.y, 0.3 * s], 0.08));                // 45 deg rails
+        g.add(k.beam([hi.x, 0.05, 0.3 * s], [hi.x, hi.y, 0.3 * s], 0.08));                // back upright
+        g.add(k.beam([0.0, 0.42, 0.3 * s], [0.2, 0.42, 0.3 * s], 0.04, k.C.metal));        // safety handles
+        const st = k.disc(0.2, 0.05); st.rotation.x = Math.PI / 2; st.position.set(hi.x + 0.05, 0.75, 0.42 * s); g.add(st); // storage plates
+      });
       scene.add(g);
-      const lever = new THREE.Group(); lever.position.copy(P);
-      const arms = [-1, 1].map((s) => { const b = k.box(0.07, 1, 0.07, k.C.frame); b.position.z = 0.27 * s; lever.add(b); return b; });
-      const plate = k.box(0.05, 0.52, 0.62, k.C.pad); lever.add(plate);
-      const horn = k.cyl(0.025, 0.26, k.C.metal); horn.rotation.x = Math.PI / 2; horn.position.set(0.06, -0.42, 0.4); lever.add(horn);
-      const w = k.disc(0.2, 0.05); w.rotation.x = Math.PI / 2; w.position.set(0.06, -0.42, 0.44); lever.add(w);
-      scene.add(lever);
+      const sled = new THREE.Group(); sled.rotation.z = -Math.PI / 4;                     // local x = n (to the rail), y = u (up the rail)
+      sled.add(k.at(k.box(0.62, 0.05, 0.66, k.C.pad), 0.06, 0.1, 0));                     // foot plate
+      sled.add(k.at(k.box(0.1, 0.8, 0.62, k.C.frame), 0.36, 0.3, 0));                     // sled body on the rails
+      [-1, 1].forEach((s) => { const h = k.cyl(0.025, 0.2, k.C.metal); h.rotation.x = Math.PI / 2; h.position.set(0.3, 0.45, 0.42 * s); sled.add(h);
+        const w = k.disc(0.22, 0.05); w.rotation.x = Math.PI / 2; w.position.set(0.3, 0.45, 0.44 * s); sled.add(w); });
+      scene.add(sled);
       return (fig) => {
         const f = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
-        const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy);
-        lever.rotation.z = Math.atan2(dx, -dy);
-        arms.forEach((b) => { b.scale.y = d + 0.1; b.position.y = -(d + 0.1) / 2; });
-        plate.position.set(0.085, -d - 0.06, 0);
+        const t = f.clone().sub(T0).dot(u); sled.position.copy(T0).add(u.clone().multiplyScalar(t)); sled.position.z = 0;
       };
     },
   },
   leg_extension: {
     cam: 'side', cues: ['Knee'], active: ['thigh'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 92, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 6, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    build: (k, scene) => {
-      const g = new THREE.Group();
-      g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
-      g.add(k.at(k.box(0.08, 0.62, 0.46, k.C.pad), -0.2, 0.82, 0, 0, 0, 0.12));
-      g.add(k.beam([-0.15, 0.04, 0], [0.12, 0.38, 0], 0.08));
-      g.add(k.at(k.box(1.0, 0.06, 0.5, k.C.frame2), 0.1, 0.03, 0));
-      g.add(k.beam([-0.45, 0.04, 0], [-0.45, 1.25, 0], 0.08));
-      const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
-      scene.add(g);
-      const arm = new THREE.Group();
-      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.set(0, -0.25, 0.24); arm.add(lever);
-      const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
-      scene.add(arm);
-      return (fig) => {
-        const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
-        const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
-        arm.position.set(kn.x, kn.y, 0);
-        const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
-        lever.scale.y = 1; roller.position.set(0.085, -(d.length() - 0.06), 0); lever.scale.y = (d.length() - 0.06) / 0.5; lever.position.set(0.085 * 0.5, -(d.length() - 0.06) / 2, 0.24); lever.rotation.z = Math.atan2(0.085, d.length() - 0.06);
-      };
-    },
+    A: { yaw: S, pos: [0, 0.66, 0], pitch: -8, lHip: [84, 4], lKnee: 92, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    B: { yaw: S, pos: [0, 0.66, 0], pitch: -8, lHip: [84, 4], lKnee: 6, lAnk: 10, lSh: [8, 18], lEl: 8 },
+    build: (k, scene) => legMachine(k, scene, 'ext'),
   },
   leg_curl: {
-    // Seated leg curl (ACE): from nearly straight, knee soft (~10°), curl to ~95°; thigh pad holds the knees down.
+    // Jerai Prone Leg Curl sticker + ACE: lie face down, knees just past the pad edge in line with the cam, roller on
+    // the back of the lower legs above the heels. From nearly straight (knees soft) curl the heels up to ~110 deg,
+    // hips stay pressed on the pad.
     cam: 'side', cues: ['Knee'], active: ['thigh'],
-    A: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 10, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    B: { yaw: S, pos: [0, 0.56, 0], pitch: -8, lHip: [84, 4], lKnee: 95, lAnk: 10, lSh: [8, 18], lEl: 8 },
-    build: (k, scene) => {
-      const g = new THREE.Group();
-      g.add(k.at(k.box(0.5, 0.08, 0.48, k.C.pad), 0.12, 0.42, 0));
-      g.add(k.at(k.box(0.08, 0.62, 0.46, k.C.pad), -0.2, 0.82, 0, 0, 0, 0.12));
-      g.add(k.beam([-0.15, 0.04, 0], [0.12, 0.38, 0], 0.08));
-      g.add(k.at(k.box(1.0, 0.06, 0.5, k.C.frame2), 0.1, 0.03, 0));
-      g.add(k.beam([-0.45, 0.04, 0], [-0.45, 1.25, 0], 0.08));
-      const st = k.stack(0.5); st.position.set(-0.6, 0.15, 0); g.add(st);
-      scene.add(g);
-      const thighPad = k.box(0.22, 0.07, 0.44, k.C.pad); scene.add(thighPad);
-      // Thigh pad post on the outside of the legs, and seat handles where the hands rest
-      const post = k.box(0.04, 0.3, 0.04, k.C.frame); scene.add(post);
-      [-1, 1].forEach((s) => g.add(k.at(k.box(0.16, 0.035, 0.035, k.C.metal), 0.12, 0.47, 0.33 * s)));
-      const arm = new THREE.Group();
-      const lever = k.box(0.05, 0.5, 0.05, k.C.frame); lever.position.set(0, -0.25, 0.24); arm.add(lever);
-      const roller = k.cyl(0.05, 0.42, k.C.pad); roller.rotation.x = Math.PI / 2; roller.position.y = -0.47; arm.add(roller);
-      scene.add(arm);
-      return (fig) => {
-        const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee));
-        const an = mid(fig.world(fig.joints.lAnk), fig.world(fig.joints.rAnk));
-        const hp = mid(fig.world(fig.joints.lHip), fig.world(fig.joints.rHip));
-        thighPad.position.set(hp.x + (kn.x - hp.x) * 0.8, hp.y + (kn.y - hp.y) * 0.8 + 0.078, 0); thighPad.rotation.z = Math.atan2(kn.y - hp.y, kn.x - hp.x); post.position.set(thighPad.position.x, thighPad.position.y - 0.12, 0.26);
-        arm.position.set(kn.x, kn.y, 0);
-        const d = an.clone().sub(kn); arm.rotation.z = Math.atan2(d.x, -d.y);
-        roller.position.set(-0.085, -(d.length() - 0.06), 0); lever.scale.y = (d.length() - 0.06) / 0.5; lever.position.set(-0.085 * 0.5, -(d.length() - 0.06) / 2, 0.24); lever.rotation.z = -Math.atan2(0.085, d.length() - 0.06);
-      };
-    },
+    A: { yaw: S, pos: [0, 0.95, 0], pitch: 100, neck: -25, lHip: [18, 4], lKnee: 5, lAnk: 30, lSh: [95, 15], lEl: 70 },
+    B: { yaw: S, pos: [0, 0.95, 0], pitch: 100, neck: -25, lHip: [18, 4], lKnee: 110, lAnk: 20, lSh: [95, 15], lEl: 70 },
+    build: (k, scene) => proneCurl(k, scene),
   },
   calf_raise: {
+    // Jerai Standing Calf sticker: face the machine, shoulder pads coming back from the upright onto the shoulders,
+    // balls of the feet on the step, heels hanging off, hands on the handles. Knees soft (not locked); lower the heels
+    // for a slight stretch, then rise straight up onto the toes (NSCA).
     cam: 'side', cues: ['Knee'], active: ['calf'], anchor: null,
-    // Knees soft (not locked); rise straight up onto the toes.
-    A: { yaw: S, pos: [0, 1.04, 0], lKnee: 5, lAnk: 15, lSh: [18, 30], lEl: 120 },
-    B: { yaw: S, pos: [0, 1.12, 0], lKnee: 5, lAnk: -28, lSh: [18, 30], lEl: 120 },
+    A: { yaw: S, pos: [0, 1.12, 0], lKnee: 5, lAnk: 15, lSh: [18, 30], lEl: 120 },
+    B: { yaw: S, pos: [0, 1.2, 0], lKnee: 5, lAnk: -28, lSh: [18, 30], lEl: 120 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.at(k.box(0.9, 0.05, 0.7, k.C.frame2), 0, 0.025, 0));
-      g.add(k.at(k.box(0.2, 0.06, 0.5, k.C.pad), 0.1, 0.08, 0));
-      [-1, 1].forEach((s) => g.add(k.beam([-0.32, 0.05, 0.3 * s], [-0.32, 1.9, 0.3 * s], 0.07)));
-      const st = k.stack(0.7); st.position.set(-0.42, 0.12, 0); g.add(st);
+      g.add(k.at(k.box(1.0, 0.05, 0.7, k.C.frame2), 0.2, 0.025, 0));
+      g.add(k.at(k.box(0.24, 0.1, 0.56, k.C.pad), 0.14, 0.1, 0));                        // toe step
+      [-1, 1].forEach((s) => g.add(k.beam([0.42, 0.05, 0.2 * s], [0.42, 2.0, 0.2 * s], 0.07)));   // upright in front
+      g.add(k.beam([0.42, 2.0, -0.24], [0.42, 2.0, 0.24], 0.08));
+      const st = k.stack(0.7); st.position.set(0.56, 0.12, 0); g.add(st);                // weight stack in front
       scene.add(g);
       const pads = new THREE.Group();
-      [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); pads.add(p); });
-      pads.add(k.at(k.box(0.06, 0.06, 0.6, k.C.frame), -0.12, 0.0, 0));
-      // Handles in front of the shoulder pads, where the hands hold
-      [-1, 1].forEach((s) => { pads.add(k.beam([0.08, 0, 0.2 * s], [0.27, -0.13, 0.27 * s], 0.035)); const h = k.cyl(0.022, 0.13, k.C.pad); h.position.set(0.28, -0.16, 0.27 * s); pads.add(h); });
+      [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); pads.add(p);
+        pads.add(k.beam([0.08, 0.0, 0.2 * s], [0.42, 0.0, 0.2 * s], 0.05));                // arms from the upright to the pads
+        pads.add(k.beam([0.26, 0.0, 0.2 * s], [0.26, -0.1, 0.27 * s], 0.035));               // handle posts
+        const h = k.cyl(0.022, 0.13, k.C.pad); h.position.set(0.26, -0.12, 0.27 * s); pads.add(h); });
+      pads.add(k.at(k.box(0.1, 0.12, 0.5, k.C.frame), 0.42, 0.0, 0));                     // carriage on the upright
       scene.add(pads);
-      return (fig) => { const c = fig.world(fig.joints.neck); pads.position.set(c.x - 0.02, c.y + 0.0, 0); };
+      return (fig) => { const c = fig.world(fig.joints.neck); pads.position.set(c.x - 0.02, c.y, 0); };
     },
   },
   goblet_squat: {
@@ -209,24 +496,36 @@ export const ANIMS = {
     },
   },
   hack_squat: {
+    // Jerai Hack Squat sticker (plate loaded, lying sled): lie back on a carriage that slides up a ~30 deg rail, shoulder
+    // pads on top of the shoulders, hands on the handles beside the head, feet flat on the fixed foot plate at the low end.
+    // Start: knees ~100 deg (carriage low). Finish: legs extended, knees soft (~20 deg, not locked; NSCA).
     cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'feet',
-    A: { yaw: S, pos: [0, 1.0, 0], pitch: -18, lHip: [18, 8], lKnee: 4, lAnk: -20, lSh: [20, 30], lEl: 120 },
-    B: { yaw: S, pos: [0, 0.6, 0], pitch: -18, lHip: [72, 12], lKnee: 108, lAnk: 29, lSh: [20, 30], lEl: 120 }, // bottom: thighs about parallel
+    A: { yaw: S, pos: [0.121, 0.623, 0], pitch: -60, lHip: [42.8, 6], lKnee: 101, lAnk: -5, lSh: [8, 22], lEl: 145 },
+    B: { yaw: S, pos: [-0.139, 0.772, 0], pitch: -60, lHip: [5.7, 6], lKnee: 21.4, lAnk: -5, lSh: [8, 22], lEl: 145 },
     build: (k, scene) => {
+      const d = Math.PI / 180, r = V(-Math.cos(30 * d), Math.sin(30 * d), 0), nn = V(-r.y, r.x, 0); // r: up the rail, nn: down from the pad
+      const F = V(0.592, 0.265, 0), legDir = V(Math.cos(-35 * d), Math.sin(-35 * d), 0);
       const g = new THREE.Group();
-      g.add(k.at(k.box(1.6, 0.06, 0.8, k.C.frame2), -0.1, 0.03, 0));
-      g.add(k.at(k.box(0.5, 0.06, 0.6, k.C.pad), 0.56, 0.187, 0, 0, 0, 0.2));
-      [-1, 1].forEach((s) => g.add(k.beam([-0.75, 0.05, 0.3 * s], [-0.2, 1.9, 0.3 * s], 0.08)));
+      g.add(k.at(k.box(2.3, 0.06, 0.8, k.C.frame2), -0.35, 0.03, 0));
+      const plate = k.box(0.05, 0.5, 0.62, k.C.pad); plate.position.copy(F).add(legDir.clone().multiplyScalar(0.09)); plate.rotation.z = -35 * d; g.add(plate);
+      g.add(k.beam([F.x + 0.12, 0.05, 0], [F.x + 0.1, F.y - 0.05, 0], 0.08));
+      const R0 = V(0.3, 0.57, 0).add(nn.clone().multiplyScalar(0.3)), R1 = R0.clone().add(r.clone().multiplyScalar(1.7));
+      [-1, 1].forEach((s) => { g.add(k.beam([R0.x, R0.y, 0.28 * s], [R1.x, R1.y, 0.28 * s], 0.08));
+        g.add(k.beam([R0.x, 0.05, 0.28 * s], [R0.x, R0.y, 0.28 * s], 0.07)); g.add(k.beam([R1.x, 0.05, 0.28 * s], [R1.x, R1.y, 0.28 * s], 0.08)); });
       scene.add(g);
-      const pad = new THREE.Group(); const b = k.box(0.08, 0.75, 0.42, k.C.pad); pad.add(b); pad.rotation.z = -0.31; scene.add(pad);
-      // Shoulder pads on top of the shoulders and the handles in the hands move with the sled
-      const sp = new THREE.Group(); [-1, 1].forEach((s) => { const p = k.box(0.22, 0.08, 0.1, k.C.pad); p.position.set(0, 0, 0.13 * s); sp.add(p); }); sp.rotation.z = -0.31; scene.add(sp);
-      const grips = [0, 1].map(() => { const h = k.cyl(0.022, 0.13, k.C.pad); scene.add(h); return h; });
-      return (fig) => { const c = fig.world(fig.joints.chest); pad.position.set(c.x - 0.15, c.y + 0.05, 0); const n = fig.world(fig.joints.neck); sp.position.set(n.x - 0.02, n.y - 0.01, 0); [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => grips[i].position.copy(fig.world(j)).add(V(0.01, -0.03, 0))); };
+      const car = new THREE.Group(); car.rotation.z = Math.atan2(r.y, r.x);              // local x = up the rail
+      car.add(k.at(k.box(0.95, 0.08, 0.46, k.C.pad), 0.3, 0.13, 0));                     // back pad
+      car.add(k.at(k.box(0.95, 0.06, 0.5, k.C.frame), 0.3, 0.2, 0));
+      [-1, 1].forEach((s) => { car.add(k.at(k.box(0.1, 0.18, 0.1, k.C.pad), 0.6, -0.02, 0.13 * s));   // shoulder pads
+        const w = k.disc(0.2, 0.05); w.rotation.x = Math.PI / 2; w.position.set(0.72, 0.3, 0.42 * s); car.add(w); });
+      scene.add(car);
+      const grips = [0, 1].map(() => { const h = k.cyl(0.022, 0.14, k.C.pad); h.rotation.z = Math.atan2(r.y, r.x); scene.add(h); return h; });
+      return (fig) => { const h = mid(fig.world(fig.joints.lHip), fig.world(fig.joints.rHip)); car.position.set(h.x, h.y, 0);
+        [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => grips[i].position.copy(fig.world(j))); };
     },
   },
   db_rdl: {
-    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
+    cam: 'front3', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis', 'back'], anchor: 'feet',
     A: { yaw: S, pos: [0, 0.99, 0], lKnee: 8, lAnk: 8, lSh: [4, 6], lEl: 2 },
     // Bottom: hips pushed back, knees soft (~18 deg), back flat, dumbbells just below the knees and close to the legs.
     B: { yaw: S, pos: [-0.31, 0.87, 0], pitch: 65, neck: -30, lHip: [99, 6], lKnee: 18, lAnk: -16, lSh: [64, 6], lEl: 2 },
@@ -362,22 +661,6 @@ export const ANIMS = {
       return (fig) => { d1.position.copy(fig.world(fig.joints.lHand)); d2.position.copy(fig.world(fig.joints.rHand)); };
     },
   },
-  shoulder_press: {
-    cam: 'front3', cues: ['El'], active: ['delts', 'upperarm'],
-    A: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [92, 0, -62], lEl: 96 },
-    B: { yaw: 20, pos: [0, 0.56, 0], pitch: -6, lHip: [88, 12], lKnee: 90, lAnk: -8, lSh: [168, 0, -18], lEl: 10 },
-    build: (k, scene) => {
-      const g = new THREE.Group(); g.rotation.y = 20 * Math.PI / 180;
-      g.add(k.at(k.box(0.44, 0.07, 0.44, k.C.pad), 0, 0.43, 0.02));
-      g.add(k.at(k.box(0.36, 0.8, 0.08, k.C.pad), 0, 0.95, -0.2, -0.1));
-      g.add(k.beam([0, 0.04, -0.3], [0, 1.5, -0.32], 0.09));
-      g.add(k.beam([0, 0.04, 0], [0, 0.4, 0], 0.08));
-      g.add(k.at(k.box(0.9, 0.06, 1.0, k.C.frame2), 0, 0.03, -0.1));
-      scene.add(g);
-      const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.18, k.C.pad); h.rotation.x = Math.PI / 2; scene.add(h); return h; });
-      return (fig) => { [fig.joints.lHand, fig.joints.rHand].forEach((j, i) => hs[i].position.copy(fig.world(j))); };
-    },
-  },
   lateral_raise: {
     cam: 'front', cues: ['El'], active: ['delts'], anchor: null,
     A: { yaw: 0, pos: [0, 0.99, 0], lSh: [6, 10], lEl: 14 },
@@ -409,9 +692,7 @@ export const ANIMS = {
     B: { yaw: S, pos: [0, 0.99, 0], lSh: [14, 8], lEl: 138 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.beam([0.75, 0.0, 0], [0.75, 2.1, 0], 0.1));
-      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.75, 0.025, 0));
-      scene.add(g);
+      ftTower(k, scene, V(-1, 0, 0), [V(0.7, 0.12, 0)]);
       const bar = k.cyl(0.015, 0.5, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
       const c = k.cable(scene);
       return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); bar.position.set(h.x, h.y - 0.05, 0); c(V(0.7, 0.12, 0), bar.position); };
@@ -423,9 +704,7 @@ export const ANIMS = {
     B: { lAnk: 2, yaw: S, pos: [0, 0.98, 0], spine: 14, neck: -8, lHip: [6, 0], lKnee: 8, lSh: [12, 12], lEl: 4 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.beam([0.6, 0.0, 0], [0.6, 2.2, 0], 0.1));
-      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.6, 0.025, 0));
-      scene.add(g);
+      ftTower(k, scene, V(-1, 0, 0), [V(0.55, 2.1, 0)]);
       const ropes = [0, 1].map(() => { const r = k.cyl(0.018, 0.16, k.C.pad); scene.add(r); return r; });
       const c = k.cable(scene);
       return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); ropes[0].position.copy(a); ropes[1].position.copy(b); c(V(0.55, 2.1, 0), mid(a, b).add(V(0, 0.08, 0))); };
@@ -499,18 +778,19 @@ export const ANIMS = {
   },
   incline_chest_press: {
     cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
-    // Seat back ~30 deg. Bottom: hands beside the upper chest, elbows ~45 deg from the body. Top: arms straight, not locked.
-    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
-    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [96, 1], lEl: 10 },
+    // Jerai Incline Chest sticker (plate loaded, seated): back pad steep (~60 deg), levers hang from pivots above and
+    // behind the head, plates on the levers; the hands press forward and up. Bottom: hands beside the upper chest, elbows ~45 deg from the body. Top: arms straight, not locked.
+    A: { yaw: S, pos: [0.02, 0.6, 0], pitch: -30, neck: 6, lHip: [62, 12], lKnee: 95, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
+    B: { yaw: S, pos: [0.02, 0.6, 0], pitch: -30, neck: 6, lHip: [62, 12], lKnee: 95, lAnk: 6, lSh: [96, 1], lEl: 10 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.5, 0.06, 1.1, k.C.frame2), -0.05, 0.03, 0));
       g.add(k.at(k.box(0.5, 0.08, 0.36, k.C.pad), 0.2, 0.47, 0));
-      g.add(k.at(k.box(0.85, 0.08, 0.36, k.C.pad), -0.27, 0.72, 0, 0, 0, -0.52));
-      g.add(k.beam([-0.4, 0.05, 0], [-0.35, 0.55, 0], 0.08)); g.add(k.beam([0.3, 0.05, 0], [0.3, 0.43, 0], 0.07));
-      [-1, 1].forEach((s) => g.add(k.beam([-0.75, 0.05, 0.5 * s], [-0.7, 1.55, 0.5 * s], 0.08)));
+      g.add(k.at(k.box(0.8, 0.08, 0.36, k.C.pad), -0.2, 0.86, 0, 0, 0, -1.05));
+      g.add(k.beam([-0.4, 0.05, 0], [-0.3, 0.6, 0], 0.08)); g.add(k.beam([0.3, 0.05, 0], [0.3, 0.43, 0], 0.07));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.6, 0.05, 0.5 * s], [-0.55, 1.85, 0.5 * s], 0.08)));
       scene.add(g);
-      const P = [-1, 1].map((s) => V(-0.7, 1.5, 0.5 * s));
+      const P = [-1, 1].map((s) => V(-0.55, 1.8, 0.5 * s));
       const Y = V(0, 1, 0);
       const levers = P.map((p) => { const b = k.box(0.06, 1, 0.06, k.C.frame); scene.add(b); const w = k.disc(0.17, 0.05); w.rotation.x = Math.PI / 2; w.position.copy(p).add(V(0.05, -0.05, 0.08 * Math.sign(p.z))); scene.add(w); return b; });
       const hs = [0, 1].map(() => { const h = k.cyl(0.022, 0.16, k.C.pad); h.rotation.x = Math.PI / 2; scene.add(h); return h; });
@@ -524,18 +804,20 @@ export const ANIMS = {
     },
   },
   hip_adduction: {
-    cam: 'front', cues: ['Gap'], active: ['thigh'],
-    // Seated, pads on the inside of the knees. Start in a light stretch (~30 deg apart each side), squeeze until the knees nearly meet.
-    A: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 32], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
-    B: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 5], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
-    build: (k, scene) => hipMachine(k, scene, 1),
+    // Jerai Functional Trainer chart "Inner Thigh": stand side-on to the tower, ankle strap on the near (left) leg,
+    // low pulley. From ~25 deg out, sweep the leg across just past the other foot; hip and trunk stay still (ACE).
+    cam: 'front', cues: ['Gap'], active: ['thigh'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.99, 0], lHip: [0, 25], rHip: [0, 0], lKnee: 3, rKnee: 5, lSh: [10, 40], rSh: [10, 12], lEl: 30 },
+    B: { yaw: 0, pos: [0, 0.99, 0], lHip: [8, -10], rHip: [0, 0], lKnee: 3, rKnee: 5, lSh: [10, 40], rSh: [10, 12], lEl: 30 },
+    build: (k, scene) => cableLeg(k, scene, 1),
   },
   hip_abduction: {
-    cam: 'front', cues: ['Gap'], active: ['pelvis', 'thigh'],
-    // Seated, pads on the outside of the knees. Start knees together, push out to ~30 deg each side.
-    A: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 5], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
-    B: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 32], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
-    build: (k, scene) => hipMachine(k, scene, -1),
+    // Jerai Functional Trainer chart "Outer Thigh": stand side-on with the tower on the right, ankle strap on the far
+    // (left) leg so the cable crosses in front. Lift the leg out to ~30 deg, toes forward, no leaning (ACE).
+    cam: 'front', cues: ['Gap'], active: ['pelvis', 'thigh'], anchor: null,
+    A: { yaw: 0, pos: [0, 0.99, 0], lHip: [4, -6], rHip: [0, 0], lKnee: 3, rKnee: 5, lSh: [10, 12], rSh: [10, 40], lEl: 30 },
+    B: { yaw: 0, pos: [0, 0.99, 0], lHip: [0, 30], rHip: [0, 0], lKnee: 3, rKnee: 5, lSh: [10, 12], rSh: [10, 40], lEl: 30 },
+    build: (k, scene) => cableLeg(k, scene, -1),
   },
   back_extension: {
     cam: 'side', cues: ['Hip'], active: ['back', 'pelvis'], anchor: 'feet',
@@ -565,12 +847,19 @@ export const ANIMS = {
       g.add(k.at(k.box(0.36, 0.07, 0.34, k.C.pad), -0.02, 0.47, 0)); g.add(k.beam([-0.02, 0.05, 0], [-0.02, 0.44, 0], 0.07));
       scene.add(g);
       const pad = k.box(0.06, 0.36, 0.5, k.C.pad); scene.add(pad); let post = null;
-      const bar = k.cyl(0.015, 0.5, k.C.metal); bar.rotation.x = Math.PI / 2; scene.add(bar);
+      // Jerai Bicep Curl machine (selectorized): stack in front of the arm pad, a cam at the elbows, one lever per side
+      // to the handles that turn with the forearms.
+      const st = k.stack(0.6); st.position.set(0.62, 0.12, 0); g.add(st);
+      [-1, 1].forEach((sd) => g.add(k.beam([0.62, 0.05, 0.16 * sd], [0.62, 1.15, 0.16 * sd], 0.06)));
+      const bar = k.cyl(0.02, 0.5, k.C.pad); bar.rotation.x = Math.PI / 2; scene.add(bar);
+      const levers = [-1, 1].map(() => rod(k, scene, 0.05)); const cams = [-1, 1].map((sd) => { const c = k.disc(0.07, 0.04, k.C.frame); c.rotation.x = Math.PI / 2; scene.add(c); return c; });
       return (f) => {
+        const el = mid(f.world(f.joints.lEl), f.world(f.joints.rEl)), hd = mid(f.world(f.joints.lHand), f.world(f.joints.rHand));
+        [-1, 1].forEach((sd, i) => { const z = 0.3 * sd; cams[i].position.set(el.x, el.y - 0.02, z); levers[i](V(el.x, el.y - 0.02, z), V(hd.x, hd.y, z)); });
         const s = mid(f.world(f.joints.lSh), f.world(f.joints.rSh)), e = mid(f.world(f.joints.lEl), f.world(f.joints.rEl));
         const d = e.clone().sub(s); pad.position.copy(s.clone().add(e).multiplyScalar(0.5)).add(V(0.05, -0.06, 0)).setZ(0); pad.rotation.z = Math.atan2(-d.x, d.y);
         if (!post) { const lo = pad.position.clone().add(d.clone().normalize().multiplyScalar(0.16)); post = k.beam([lo.x, 0.05, 0], [lo.x, lo.y, 0], 0.07); scene.add(post); }
-        bar.position.copy(mid(f.world(f.joints.lHand), f.world(f.joints.rHand))).setZ(0);
+        bar.position.copy(hd).setZ(0);
       };
     },
   },
@@ -637,10 +926,7 @@ export const ANIMS = {
     B: { lAnk: 10, yaw: 0, pos: [0, 0.99, 0], pitch: 8, lHip: [4, 6], rHip: [-10, 6], lKnee: 6, lSh: [80, 0, 30], lEl: 16 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      [-1, 1].forEach((s) => { g.add(k.beam([-0.3, 0, 0.95 * s], [-0.3, 2.1, 0.95 * s], 0.09)); });
-      g.add(k.beam([-0.3, 2.1, -0.95], [-0.3, 2.1, 0.95], 0.08));
-      g.add(k.at(k.box(0.5, 0.05, 2.2, k.C.frame2), -0.3, 0.025, 0));
-      scene.add(g);
+      ftTower(k, scene, V(1, 0, 0), [V(-0.3, 1.45, 0.9), V(-0.3, 1.45, -0.9)]);
       const c1 = k.cable(scene), c2 = k.cable(scene);
       const hs = [0, 1].map(() => { const h = k.cyl(0.02, 0.14, k.C.pad); scene.add(h); return h; });
       return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); hs[0].position.copy(a); hs[1].position.copy(b); c1(V(-0.3, 1.45, 0.9), a); c2(V(-0.3, 1.45, -0.9), b); };
@@ -675,9 +961,7 @@ export const ANIMS = {
     B: { lAnk: 8, yaw: S, pos: [0, 0.97, 0], pitch: 14, neck: -10, lHip: [20, 4], rHip: [-14, 4], lKnee: 14, rKnee: 6, lSh: [168, 10], lEl: 8 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.beam([-0.75, 0.0, 0], [-0.75, 2.1, 0], 0.1));
-      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), -0.75, 0.025, 0));
-      scene.add(g);
+      ftTower(k, scene, V(1, 0, 0), [V(-0.7, 0.15, 0)]);
       const ropes = [0, 1].map(() => { const r = k.cyl(0.018, 0.16, k.C.pad); scene.add(r); return r; });
       const c = k.cable(scene);
       return (fig) => { const a = fig.world(fig.joints.lHand), b = fig.world(fig.joints.rHand); ropes[0].position.copy(a); ropes[1].position.copy(b); c(V(-0.7, 0.15, 0), mid(a, b)); };
@@ -704,8 +988,7 @@ export const ANIMS = {
     B: { yaw: S, pos: [0, 0.53, 0], pitch: 46, spine: 40, neck: 10, lHip: [46, 8], lKnee: 92, lAnk: -60, lSh: [120, 18], lEl: 130 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.beam([0.75, 0.0, 0], [0.75, 2.2, 0], 0.1));
-      g.add(k.at(k.box(0.5, 0.05, 0.7, k.C.frame2), 0.75, 0.025, 0));
+      ftTower(k, scene, V(-1, 0, 0), [V(0.7, 2.1, 0)]);
       g.add(k.at(k.box(0.5, 0.03, 0.5, k.C.pad), -0.2, 0.015, 0));
       scene.add(g);
       const c = k.cable(scene);
@@ -719,9 +1002,7 @@ export const ANIMS = {
     B: { lAnk: 4, yaw: 0, pos: [0, 0.97, 0], lHip: [6, 8], lKnee: 10, lSh: [88, 4, 22], lEl: 6 },
     build: (k, scene) => {
       const g = new THREE.Group();
-      g.add(k.beam([0, 0.0, -0.95], [0, 2.1, -0.95], 0.1));
-      g.add(k.at(k.box(0.7, 0.05, 0.5, k.C.frame2), 0, 0.025, -0.95));
-      scene.add(g);
+      ftTower(k, scene, V(0, 0, 1), [V(0, 1.3, -0.9)]);
       const hd = k.cyl(0.02, 0.14, k.C.pad); scene.add(hd);
       const c = k.cable(scene);
       return (fig) => { const h = mid(fig.world(fig.joints.lHand), fig.world(fig.joints.rHand)); hd.position.copy(h); c(V(0, 1.3, -0.9), h); };

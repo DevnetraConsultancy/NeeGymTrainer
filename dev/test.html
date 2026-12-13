@@ -1,16 +1,17 @@
 <!doctype html><html><body style="margin:0;background:#16171b;color:#fff;font:12px sans-serif">
-<div id="stage" style="width:360px;height:360px;position:absolute;left:-9999px"></div>
-<div id="out" style="display:grid;grid-template-columns:repeat(6,240px);gap:4px"></div>
+<div id="stage" style="position:absolute;left:-9999px"></div>
+<div id="out" style="display:grid;gap:4px"></div>
 <script type="module">
 import { createViewer } from '../src/three/viewer.js';
 import { ANIMS } from '../src/three/anims.js';
 const q = new URLSearchParams(location.search); const theme = q.get('theme')||'dark';
 const ids = (q.get('ids')||Object.keys(ANIMS).join(',')).split(',');
 const stage = document.getElementById('stage'), out = document.getElementById('out');
+const S = +(q.get('s')||240); stage.style.width = stage.style.height = Math.max(360, S) + 'px'; out.style.gridTemplateColumns = `repeat(${+(q.get('c')||6)},${S}px)`;
 for (const id of ids) for (const ph of [0,1]) {
   const v = createViewer(stage, id, { theme, interactive:false, still: ph });
   const url = stage.querySelector('canvas').toDataURL();
-  const d = document.createElement('div'); d.innerHTML = `<img src="${url}" width=240 height=240><div>${id} ${ph}</div>`; out.appendChild(d);
+  const d = document.createElement('div'); d.innerHTML = `<img src="${url}" width=${S} height=${S}><div>${id} ${ph}</div>`; out.appendChild(d);
   v.dispose();
 }
 document.title='done';
