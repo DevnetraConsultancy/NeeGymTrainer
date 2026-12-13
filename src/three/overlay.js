@@ -26,6 +26,7 @@ const SPOTS = {
   glutes: [['pelvis', [0.08, -0.03, -0.11]]],
   quads: [['Hip', [0.0, -0.2, 0.068]]],
   hamstrings: [['Hip', [0.0, -0.2, -0.068]]],
+  adductors: [['Hip', [-0.06, -0.19, 0.02]]],
   calves: [['Knee', [0.0, -0.13, -0.075]]],
 };
 const LIMB = new Set(['Sh', 'El', 'Hip', 'Knee']);

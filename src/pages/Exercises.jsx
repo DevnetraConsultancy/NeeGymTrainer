@@ -9,7 +9,7 @@ import { MachineArt, hasArt } from '../machines.jsx';
 export function Library() {
   const { t, lang, cat, go, exById } = useApp();
   const [q, setQ] = useState(''); const [g, setG] = useState('all');
-  const list = useMemo(() => cat.exercises.filter((e) => (g === 'all' || e.group === g) && (!q || (e.name.en + ' ' + e.name.bn).toLowerCase().includes(q.toLowerCase()))), [cat, q, g]);
+  const list = useMemo(() => cat.exercises.filter((e) => !e.retired && (g === 'all' || e.group === g) && (!q || (e.name.en + ' ' + e.name.bn).toLowerCase().includes(q.toLowerCase()))), [cat, q, g]);
   return (
     <div className="page">
       <label className="search"><Icon n="search" s={18} /><input placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} /></label>

@@ -19,6 +19,12 @@ export const MACHINES = [
   { id: 'shoulder_press', name: L('Shoulder Press Machine', 'শোল্ডার প্রেস মেশিন'), photo: null },
   { id: 'cable_station', name: L('Functional Trainer (cable)', 'ফাংশনাল ট্রেইনার (কেবল)'), photo: null, jerai: 'JPMP-701' },
   { id: 'floor', name: L('Floor / Mat', 'মেঝে / ম্যাট'), photo: null },
+  { id: 'smith', name: L('Smith Machine', 'স্মিথ মেশিন'), photo: null, jerai: 'JPL-137' },
+  { id: 'pendulum', name: L('Pendulum Squat', 'পেন্ডুলাম স্কোয়াট'), photo: null, jerai: 'JPL-144' },
+  { id: 'incline_press', name: L('Incline Chest Press', 'ইনক্লাইন চেস্ট প্রেস'), photo: null, jerai: 'JPL-103' },
+  { id: 'hip_adductor', name: L('Inner / Outer Thigh', 'ইনার / আউটার থাই'), photo: null, jerai: 'JPL-506' },
+  { id: 'back_ext', name: L('45° Back Extension', '৪৫° ব্যাক এক্সটেনশন'), photo: null, jerai: 'JBR-115' },
+  { id: 'preacher', name: L('Preacher Curl Bench', 'প্রিচার কার্ল বেঞ্চ'), photo: null, jerai: 'JBR-117' },
 ];
 
 // type: weight | assist (weight = help, less is harder) | time (seconds) | cardio (minutes)
@@ -82,7 +88,7 @@ export const EXERCISES = [
     safety: L('Stop if you feel a cramp or pain behind the knee.', 'হাঁটুর পেছনে টান ধরলে বা ব্যথা হলে থামুন।'),
   },
   {
-    id: 'calf_raise', machine: 'calf_raise', group: 'legs', type: 'weight', level: 1, anim: 'calf_raise',
+    id: 'calf_raise', machine: 'calf_raise', retired: true, group: 'legs', type: 'weight', level: 1, anim: 'calf_raise',
     name: L('Standing Calf Raise', 'স্ট্যান্ডিং কাফ রেইজ'), primary: ['calves'], secondary: [],
     rx: { sets: 3, reps: [12, 20], rest: 60, inc: 5, start: L('5–10 kg.', '৫–১০ কেজি।') },
     setup: L(['Shoulders under the pads, knees soft.', 'Balls of the feet on the step edge, heels hanging.'], ['কাঁধ প্যাডের নিচে, হাঁটু সামান্য নরম।', 'পায়ের সামনের অংশ স্টেপের কিনারায়, গোড়ালি ঝুলবে।']),
@@ -203,7 +209,7 @@ export const EXERCISES = [
     safety: L('Bring the dumbbells to your chest before sitting up.', 'উঠে বসার আগে ডাম্বেল বুকে আনুন।'),
   },
   {
-    id: 'shoulder_press', machine: 'shoulder_press', group: 'shoulders', type: 'weight', level: 1, anim: 'shoulder_press', compound: true,
+    id: 'shoulder_press', machine: 'shoulder_press', retired: true, group: 'shoulders', type: 'weight', level: 1, anim: 'shoulder_press', compound: true,
     name: L('Machine Shoulder Press', 'মেশিন শোল্ডার প্রেস'), primary: ['front_delts', 'side_delts'], secondary: ['triceps'],
     rx: { sets: 3, reps: [10, 12], rest: 90, inc: 2.5, start: L('Empty machine, no plates.', 'খালি মেশিন, প্লেট ছাড়া।') },
     setup: L(['Seat so the handles start at shoulder level.', 'Back flat against the pad.'], ['সিট এমনভাবে যাতে হ্যান্ডেল কাঁধ বরাবর থাকে।', 'পিঠ প্যাডে সমান।']),
@@ -316,6 +322,95 @@ export const EXERCISES = [
     mistakes: L(['Going too deep, shoulders rolling forward.', 'Shrugging the shoulders up.', 'Dropping fast.'], ['খুব বেশি নিচে নামা, কাঁধ সামনে গড়িয়ে যাওয়া।', 'কাঁধ কানের দিকে তোলা।', 'ধপ করে নেমে পড়া।']),
     safety: L('Do not go lower than upper arms level with the floor. Stop if the front of the shoulder hurts.', 'বাহু মেঝের সমান হওয়ার চেয়ে নিচে নামবেন না। কাঁধের সামনে ব্যথা হলে থামুন।'),
   },
+  // ---- Moves for the machines the owner's gym really has (Jerai, see machines.md). Technique: ACE exercise library, NSCA.
+  {
+    id: 'db_shoulder_press', machine: 'dumbbells', group: 'shoulders', type: 'weight', level: 1, anim: 'db_shoulder_press', compound: true,
+    name: L('Seated Dumbbell Shoulder Press', 'বসে ডাম্বেল শোল্ডার প্রেস'), primary: ['front_delts', 'side_delts'], secondary: ['triceps'],
+    rx: { sets: 3, reps: [8, 12], rest: 90, inc: 2.5, start: L('Two 4–6 kg dumbbells.', 'দুটি ৪–৬ কেজির ডাম্বেল।') },
+    setup: L(['Set the bench back upright (80–90°).', 'Sit with the back on the pad, feet flat.', 'Bring the dumbbells up to the shoulders, palms forward.'], ['বেঞ্চের পিঠ সোজা করুন (৮০–৯০°)।', 'পিঠ প্যাডে, পা মেঝেতে সমান রেখে বসুন।', 'ডাম্বেল কাঁধের কাছে আনুন, হাতের তালু সামনে।']),
+    steps: L(['Start with the dumbbells at ear height, elbows under the wrists.', 'Press up until the arms are straight but not locked.', 'Lower slowly back to ear height.'], ['ডাম্বেল কানের উচ্চতায়, কনুই কব্জির ঠিক নিচে রেখে শুরু করুন।', 'হাত সোজা হওয়া পর্যন্ত উপরে ঠেলুন, কনুই লক করবেন না।', 'ধীরে কানের উচ্চতায় নামান।']),
+    feel: L('Front and sides of the shoulders.', 'কাঁধের সামনে আর পাশে।'),
+    breathe: L('Out pressing up, in lowering.', 'ঠেলার সময় শ্বাস ছাড়ুন, নামানোর সময় নিন।'),
+    mistakes: L(['Arching the lower back off the pad.', 'Banging the dumbbells together at the top.'], ['কোমর বাঁকিয়ে প্যাড থেকে তোলা।', 'উপরে ডাম্বেল ঠোকাঠুকি করা।']),
+    safety: L('Keep the back on the pad. Lower the dumbbells to the thighs before standing up.', 'পিঠ প্যাডে রাখুন। উঠার আগে ডাম্বেল উরুতে নামান।'),
+  },
+  {
+    id: 'smith_calf_raise', machine: 'smith', group: 'legs', type: 'weight', level: 1, anim: 'smith_calf_raise',
+    name: L('Smith Machine Calf Raise', 'স্মিথ মেশিনে কাফ রেইজ'), primary: ['calves'], secondary: [],
+    rx: { sets: 3, reps: [12, 15], rest: 60, inc: 5, start: L('Empty bar first (it is counter-balanced, so it feels light).', 'প্রথমে খালি বার (ভার কমানো থাকে, তাই হালকা লাগে)।') },
+    setup: L(['Put a step or a flat plate under the bar.', 'Bar on the upper back, not the neck; balls of the feet on the step.', 'Turn the bar to unhook it.'], ['বারের নিচে একটা স্টেপ বা চ্যাপ্টা প্লেট রাখুন।', 'বার পিঠের উপরে, ঘাড়ে নয়; পায়ের সামনের অংশ স্টেপে।', 'বার ঘুরিয়ে হুক থেকে খুলুন।']),
+    steps: L(['Knees soft, not locked.', 'Rise as high as you can onto the toes. Hold 1 second.', 'Lower the heels slowly below the step.'], ['হাঁটু সামান্য নরম, লক নয়।', 'যত উঁচু পারেন আঙুলের উপর উঠুন। ১ সেকেন্ড ধরে রাখুন।', 'ধীরে গোড়ালি স্টেপের নিচে নামান।']),
+    feel: L('Calves.', 'পায়ের ডিমে।'),
+    breathe: L('Out going up, in going down.', 'ওঠার সময় শ্বাস ছাড়ুন, নামার সময় নিন।'),
+    mistakes: L(['Bouncing at the bottom.', 'Bending the knees to help.'], ['নিচে লাফিয়ে ওঠা।', 'হাঁটু ভাঁজ করে সাহায্য নেওয়া।']),
+    safety: L('Turn the bar back onto the hooks after the last rep.', 'শেষ রেপের পর বার ঘুরিয়ে হুকে আটকান।'),
+  },
+  {
+    id: 'pendulum_squat', machine: 'pendulum', group: 'legs', type: 'weight', level: 2, anim: 'pendulum_squat', compound: true,
+    name: L('Pendulum Squat', 'পেন্ডুলাম স্কোয়াট'), primary: ['quads', 'glutes'], secondary: ['hamstrings'],
+    rx: { sets: 3, reps: [8, 12], rest: 90, inc: 5, start: L('No plates first.', 'প্রথমে প্লেট ছাড়া।') },
+    setup: L(['Back flat on the pad, shoulders under the shoulder pads.', 'Feet in the middle of the platform, shoulder-width.', 'Stand up a little and open the safety lever.'], ['পিঠ প্যাডে, কাঁধ শোল্ডার প্যাডের নিচে।', 'পা প্ল্যাটফর্মের মাঝখানে, কাঁধের সমান ফাঁক।', 'একটু উঠে সেফটি লিভার খুলুন।']),
+    steps: L(['Bend the knees and let the pad swing down slowly.', 'Go down until the knees are about 90°.', 'Push through the whole foot to stand up.', 'Stop just before the knees lock.'], ['হাঁটু ভাঁজ করে প্যাড ধীরে নিচে নামতে দিন।', 'হাঁটু প্রায় ৯০° হওয়া পর্যন্ত নামুন।', 'পুরো পায়ের পাতা দিয়ে ঠেলে উঠুন।', 'হাঁটু লক হওয়ার ঠিক আগে থামুন।']),
+    feel: L('Front of the thighs and glutes.', 'উরুর সামনে আর নিতম্বে।'),
+    breathe: L('In going down, out pushing up.', 'নামার সময় শ্বাস নিন, ঠেলে ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Heels lifting off the platform.', 'Knees falling inward.'], ['গোড়ালি প্ল্যাটফর্ম থেকে উঠে যাওয়া।', 'হাঁটু ভেতরের দিকে ঢুকে যাওয়া।']),
+    safety: L('Close the safety lever before you step out.', 'নামার আগে সেফটি লিভার বন্ধ করুন।'),
+  },
+  {
+    id: 'incline_chest_press', machine: 'incline_press', group: 'chest', type: 'weight', level: 1, anim: 'incline_chest_press', compound: true,
+    name: L('Incline Chest Press Machine', 'ইনক্লাইন চেস্ট প্রেস মেশিন'), primary: ['chest', 'front_delts'], secondary: ['triceps'],
+    rx: { sets: 3, reps: [8, 12], rest: 90, inc: 5, start: L('No plates, or one 5 kg plate per side.', 'প্লেট ছাড়া, বা প্রতি পাশে একটা ৫ কেজির প্লেট।') },
+    setup: L(['Set the seat so the handles are level with the upper chest.', 'Back flat on the pad, feet flat on the floor.'], ['সিট এমনভাবে সেট করুন যাতে হ্যান্ডেল বুকের উপরের অংশের সমান থাকে।', 'পিঠ প্যাডে, পা মেঝেতে সমান।']),
+    steps: L(['Push the handles up and forward until the arms are straight but not locked.', 'Lower slowly until the hands are beside the chest.', 'Elbows stay about 45° from the body.'], ['হ্যান্ডেল উপরে-সামনে ঠেলুন, হাত সোজা হবে কিন্তু কনুই লক নয়।', 'ধীরে নামান, যতক্ষণ না হাত বুকের পাশে আসে।', 'কনুই শরীর থেকে প্রায় ৪৫° দূরে থাকবে।']),
+    feel: L('Upper chest and front of the shoulders.', 'বুকের উপরের অংশ আর কাঁধের সামনে।'),
+    breathe: L('Out pushing, in returning.', 'ঠেলার সময় শ্বাস ছাড়ুন, ফেরানোর সময় নিন।'),
+    mistakes: L(['Lifting the back off the pad.', 'Letting the weight drop fast.'], ['পিঠ প্যাড থেকে তোলা।', 'ওজন ধপ করে নামতে দেওয়া।']),
+    safety: L('Each arm moves on its own: push both together and keep them even.', 'প্রতিটা হাত আলাদা চলে: দুটো একসাথে সমানভাবে ঠেলুন।'),
+  },
+  {
+    id: 'hip_adduction', machine: 'hip_adductor', group: 'legs', type: 'weight', level: 1, anim: 'hip_adduction',
+    name: L('Inner Thigh Machine', 'ইনার থাই মেশিন'), primary: ['adductors'], secondary: [],
+    rx: { sets: 2, reps: [12, 15], rest: 60, inc: 5, start: L('2–3 plates on the stack.', 'স্ট্যাকে ২–৩টি প্লেট।') },
+    setup: L(['Set the start width where you feel a light stretch, not pain.', 'Sit back, pads on the inside of the knees.'], ['শুরুর ফাঁক এমন রাখুন যাতে হালকা টান লাগে, ব্যথা নয়।', 'পিঠ হেলান দিয়ে বসুন, প্যাড হাঁটুর ভেতরের দিকে।']),
+    steps: L(['Squeeze the legs together.', 'Hold 1 second.', 'Open slowly back to the start.'], ['দুই পা একসাথে চাপুন।', '১ সেকেন্ড ধরে রাখুন।', 'ধীরে শুরুর জায়গায় খুলুন।']),
+    feel: L('Inner thighs.', 'উরুর ভেতরে।'),
+    breathe: L('Out squeezing, in opening.', 'চাপার সময় শ্বাস ছাড়ুন, খোলার সময় নিন।'),
+    mistakes: L(['Letting the weight snap the legs open.', 'Leaning forward.'], ['ওজনে পা ঝটকা দিয়ে খুলে যেতে দেওয়া।', 'সামনে ঝুঁকে পড়া।']),
+    safety: L('Do not force a wide start; stop if the groin hurts.', 'জোর করে বেশি ফাঁক করবেন না; কুঁচকিতে ব্যথা হলে থামুন।'),
+  },
+  {
+    id: 'hip_abduction', machine: 'hip_adductor', group: 'legs', type: 'weight', level: 1, anim: 'hip_abduction',
+    name: L('Outer Thigh Machine', 'আউটার থাই মেশিন'), primary: ['glutes'], secondary: [],
+    rx: { sets: 2, reps: [12, 15], rest: 60, inc: 5, start: L('2–3 plates on the stack.', 'স্ট্যাকে ২–৩টি প্লেট।') },
+    setup: L(['Set the pads so the legs start together.', 'Sit back, pads on the outside of the knees.'], ['প্যাড এমনভাবে সেট করুন যাতে পা একসাথে থেকে শুরু হয়।', 'পিঠ হেলান দিয়ে বসুন, প্যাড হাঁটুর বাইরের দিকে।']),
+    steps: L(['Push the knees out as wide as is comfortable.', 'Hold 1 second.', 'Bring them back slowly.'], ['আরামে যতটা পারেন হাঁটু বাইরে ঠেলুন।', '১ সেকেন্ড ধরে রাখুন।', 'ধীরে ফিরিয়ে আনুন।']),
+    feel: L('Outer hips (side of the glutes).', 'কোমরের পাশে (নিতম্বের পাশে)।'),
+    breathe: L('Out pushing out, in returning.', 'বাইরে ঠেলার সময় শ্বাস ছাড়ুন, ফেরানোর সময় নিন।'),
+    mistakes: L(['Swinging the legs fast.', 'Rocking the body.'], ['জোরে পা দোলানো।', 'শরীর দোলানো।']),
+    safety: L('Move slowly in a pain-free range.', 'ব্যথা ছাড়া যতটা যায়, ধীরে করুন।'),
+  },
+  {
+    id: 'back_extension', machine: 'back_ext', group: 'core', type: 'weight', body: true, level: 1, anim: 'back_extension',
+    name: L('45° Back Extension', '৪৫° ব্যাক এক্সটেনশন'), primary: ['lower_back', 'glutes'], secondary: ['hamstrings'],
+    rx: { sets: 2, reps: [10, 15], rest: 60, inc: 0, start: L('Body weight, arms crossed on the chest.', 'শরীরের ওজন, হাত বুকে আড়াআড়ি।') },
+    setup: L(['Set the pad so its top edge is just below the hip bones.', 'Heels under the foot pads.'], ['প্যাডের উপরের কিনারা কোমরের হাড়ের ঠিক নিচে রাখুন।', 'গোড়ালি পায়ের প্যাডের নিচে।']),
+    steps: L(['Start with the body in one straight line.', 'Bend at the hips with a flat back until you feel a light stretch.', 'Lift back up to the straight line, not higher.'], ['শরীর এক সরল রেখায় রেখে শুরু করুন।', 'পিঠ সোজা রেখে কোমর থেকে ঝুঁকুন, যতক্ষণ না হালকা টান লাগে।', 'আবার সরল রেখা পর্যন্ত উঠুন, তার বেশি নয়।']),
+    feel: L('Lower back, glutes and back of the thighs.', 'কোমর, নিতম্ব আর উরুর পেছনে।'),
+    breathe: L('In going down, out coming up.', 'নামার সময় শ্বাস নিন, ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Arching back past the straight line.', 'Jerking up fast.'], ['সরল রেখা পেরিয়ে পেছনে বাঁকানো।', 'ঝটকা দিয়ে ওঠা।']),
+    safety: L('Slow and controlled. Stop if the lower back hurts.', 'ধীরে, নিয়ন্ত্রণে করুন। কোমরে ব্যথা হলে থামুন।'),
+  },
+  {
+    id: 'preacher_curl', machine: 'preacher', group: 'arms', type: 'weight', level: 1, anim: 'preacher_curl',
+    name: L('Preacher Curl', 'প্রিচার কার্ল'), primary: ['biceps'], secondary: ['forearms'],
+    rx: { sets: 2, reps: [10, 12], rest: 60, inc: 2.5, start: L('EZ bar alone, or two 4–6 kg dumbbells.', 'শুধু EZ বার, বা দুটি ৪–৬ কেজির ডাম্বেল।') },
+    setup: L(['Set the seat so the armpits rest on the top of the pad.', 'Back of the upper arms flat on the pad.'], ['সিট এমনভাবে সেট করুন যাতে বগল প্যাডের উপরে থাকে।', 'বাহুর পেছন প্যাডে সমানভাবে রাখুন।']),
+    steps: L(['Curl the weight up until the forearms are nearly upright.', 'Lower slowly until the elbows are almost straight.', 'Upper arms stay on the pad.'], ['ওজন উপরে তুলুন, যতক্ষণ না হাতের নিচের অংশ প্রায় খাড়া হয়।', 'ধীরে নামান, কনুই প্রায় সোজা হওয়া পর্যন্ত।', 'বাহু প্যাডেই থাকবে।']),
+    feel: L('Front of the upper arms.', 'বাহুর সামনে।'),
+    breathe: L('Out curling up, in lowering.', 'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় নিন।'),
+    mistakes: L(['Dropping the weight fast at the bottom.', 'Lifting the elbows off the pad.'], ['নিচে ওজন ধপ করে ফেলা।', 'কনুই প্যাড থেকে তোলা।']),
+    safety: L('Never let the arms snap straight at the bottom: it strains the biceps tendon.', 'নিচে কখনো ঝটকা দিয়ে হাত সোজা করবেন না: বাইসেপসের টেন্ডনে চাপ পড়ে।'),
+  },
   {
     id: 'incline_db_press', machine: 'dumbbells', group: 'chest', type: 'weight', level: 1, anim: 'incline_db_press', compound: true,
     name: L('Incline Dumbbell Press', 'ইনক্লাইন ডাম্বেল প্রেস'), primary: ['chest', 'front_delts'], secondary: ['triceps'],
@@ -412,27 +507,27 @@ export const PLANS = [
   // small single-joint lifts after, core last. Each plan covers legs (front + back), a push, a pull and core,
   // so 3 days a week trains every major muscle 2-3 times (WHO 2020, ACSM 2026: at least 2 days a week).
   // Back of the thigh: leg curl (A) + Romanian deadlift (C) = 6 sets a week; calves: B + C = 6 sets (weeks 3-4).
-  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'shoulder_press', 'pec_fly', 'leg_curl', 'rope_pushdown', 'plank'] },
-  { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'goblet_squat', 'seated_row', 'db_bench_press', 'lateral_raise', 'calf_raise', 'cable_curl', 'plank'] },
-  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'assisted_pullup', 'db_bench_press', 'db_row', 'rear_delt_fly', 'calf_raise', 'plank'] },
+  { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'db_shoulder_press', 'pec_fly', 'leg_curl', 'rope_pushdown', 'plank'] },
+  { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'goblet_squat', 'seated_row', 'db_bench_press', 'lateral_raise', 'smith_calf_raise', 'cable_curl', 'plank'] },
+  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'assisted_pullup', 'incline_chest_press', 'db_row', 'rear_delt_fly', 'smith_calf_raise', 'plank'] },
   // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
   // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
-  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'assisted_dip', 'lateral_raise', 'rope_pushdown'] },
+  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'db_shoulder_press', 'assisted_dip', 'lateral_raise', 'rope_pushdown'] },
   { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull (back, biceps)', 'পুল (পিঠ, বাইসেপস)'), items: ['bike', 'lat_pulldown', 'seated_row', 'db_row', 'rear_delt_fly', 'cable_curl', 'plank'] },
-  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'goblet_squat', 'leg_extension', 'calf_raise', 'plank'] },
-  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'seated_row', 'cable_curl', 'rope_pushdown'] },
-  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'calf_raise', 'plank'] },
-  { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B', 'পুশ B'), items: ['bike', 'shoulder_press', 'db_bench_press', 'pec_fly', 'lateral_raise', 'rope_pushdown', 'plank'] },
-  { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B', 'পুল B'), items: ['treadmill_walk', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'rear_delt_fly', 'cable_curl'] },
-  { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B', 'পা B'), items: ['bike', 'hack_squat', 'db_rdl', 'leg_press', 'leg_extension', 'calf_raise', 'plank'] },
+  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'db_rdl', 'pendulum_squat', 'leg_extension', 'smith_calf_raise', 'plank'] },
+  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'db_shoulder_press', 'seated_row', 'cable_curl', 'rope_pushdown'] },
+  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'hip_adduction', 'smith_calf_raise', 'back_extension'] },
+  { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B', 'পুশ B'), items: ['bike', 'db_shoulder_press', 'incline_chest_press', 'pec_fly', 'lateral_raise', 'rope_pushdown', 'plank'] },
+  { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B', 'পুল B'), items: ['treadmill_walk', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'rear_delt_fly', 'preacher_curl'] },
+  { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B', 'পা B'), items: ['bike', 'hack_squat', 'db_rdl', 'leg_extension', 'hip_abduction', 'smith_calf_raise', 'plank'] },
   // On Focus (one area per session, picked from Home). Not part of the calendar rotation.
   // One-area days are fine when every muscle still gets 2 sessions a week (ACSM 2026); Home shows a dot when an area was trained < 48 h ago.
   { id: 'F_CA', short: 'Ca', kind: 'single', area: 'cardio', name: L('Cardio', 'কার্ডিও'), items: ['treadmill_walk', 'bike'] },
-  { id: 'F_CH', short: 'Ch', kind: 'single', area: 'chest', name: L('Chest', 'বুক'), items: ['bike', 'arm_warmup', 'db_bench_press', 'incline_db_press', 'assisted_dip', 'pec_fly', 'cable_fly', 'rope_pushdown'] },
-  { id: 'F_BK', short: 'Bk', kind: 'single', area: 'back', name: L('Back', 'পিঠ'), items: ['treadmill_walk', 'arm_warmup', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'seated_row', 'rear_delt_fly'] },
-  { id: 'F_AR', short: 'Ar', kind: 'single', area: 'arms', name: L('Arms', 'হাত'), items: ['bike', 'arm_warmup', 'cable_curl', 'rope_pushdown', 'hammer_curl', 'overhead_triceps'] },
-  { id: 'F_SH', short: 'Sh', kind: 'single', area: 'shoulders', name: L('Shoulders', 'কাঁধ'), items: ['bike', 'arm_warmup', 'shoulder_press', 'lateral_raise', 'rear_delt_fly'] },
+  { id: 'F_CH', short: 'Ch', kind: 'single', area: 'chest', name: L('Chest', 'বুক'), items: ['bike', 'arm_warmup', 'db_bench_press', 'incline_chest_press', 'assisted_dip', 'pec_fly', 'cable_fly', 'rope_pushdown'] },
+  { id: 'F_BK', short: 'Bk', kind: 'single', area: 'back', name: L('Back', 'পিঠ'), items: ['treadmill_walk', 'arm_warmup', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'seated_row', 'rear_delt_fly', 'back_extension'] },
+  { id: 'F_AR', short: 'Ar', kind: 'single', area: 'arms', name: L('Arms', 'হাত'), items: ['bike', 'arm_warmup', 'cable_curl', 'rope_pushdown', 'preacher_curl', 'overhead_triceps', 'hammer_curl'] },
+  { id: 'F_SH', short: 'Sh', kind: 'single', area: 'shoulders', name: L('Shoulders', 'কাঁধ'), items: ['bike', 'arm_warmup', 'db_shoulder_press', 'lateral_raise', 'rear_delt_fly'] },
   { id: 'F_CO', short: 'Co', kind: 'single', area: 'core', name: L('Core', 'কোর'), items: ['treadmill_walk', 'dead_bug', 'cable_crunch', 'pallof_press', 'side_plank', 'plank'] },
 ];
 
@@ -440,7 +535,7 @@ export const MUSCLES = {
   chest: L('Chest', 'বুক'), front_delts: L('Front shoulders', 'কাঁধের সামনে'), side_delts: L('Side shoulders', 'কাঁধের পাশে'), rear_delts: L('Rear shoulders', 'কাঁধের পেছনে'),
   biceps: L('Biceps', 'বাইসেপস'), triceps: L('Triceps', 'ট্রাইসেপস'), forearms: L('Forearms', 'হাতের নিচের অংশ'), abs: L('Abs', 'পেট'), obliques: L('Obliques', 'পেটের পাশ'),
   quads: L('Front thighs', 'উরুর সামনে'), hamstrings: L('Back thighs', 'উরুর পেছনে'), glutes: L('Glutes', 'নিতম্ব'), calves: L('Calves', 'পায়ের ডিম'),
-  lats: L('Lats', 'পিঠের পাশ'), traps: L('Upper back', 'পিঠের উপর'), lower_back: L('Lower back', 'কোমর'),
+  adductors: L('Inner thighs', 'উরুর ভেতর'), lats: L('Lats', 'পিঠের পাশ'), traps: L('Upper back', 'পিঠের উপর'), lower_back: L('Lower back', 'কোমর'),
 };
 export const GROUPS = { legs: L('Legs', 'পা'), back: L('Back', 'পিঠ'), chest: L('Chest', 'বুক'), shoulders: L('Shoulders', 'কাঁধ'), arms: L('Arms', 'হাত'), core: L('Core', 'কোর'), cardio: L('Cardio', 'কার্ডিও'), warmup: L('Warm-up', 'ওয়ার্ম-আপ') };
 
@@ -471,6 +566,13 @@ export const FREE_WEIGHT = {
     'শেষ করতে: ডাম্বেল বুকে আনুন, উরুর উপর রাখুন, সঙ্গে নিয়ে উঠে বসুন। দুই পাশে ফেলবেন না।',
     'ভারী সেটে: সাহায্যকারী আপনার কব্জির কাছে ধরবেন, কনুই নয়।',
   ]),
+  seat: L([
+    'Set the bench upright. Sit with the dumbbells standing on your thighs near the knees.',
+    'Lift one knee to help bring each dumbbell up to shoulder height, then press. To finish, lower them to the shoulders, then to the thighs.',
+  ], [
+    'বেঞ্চ খাড়া করুন। ডাম্বেল হাঁটুর কাছে উরুর উপর খাড়া রেখে বসুন।',
+    'এক এক করে হাঁটু তুলে ডাম্বেল কাঁধের সমান আনুন, তারপর চাপ দিন। শেষে আগে কাঁধে, তারপর উরুর উপর নামান।',
+  ]),
   row: L([
     'Put one knee and the same-side hand on the bench, back flat.',
     'Pick the dumbbell up from the floor beside the bench; put it back there after the last rep.',
@@ -482,7 +584,7 @@ export const FREE_WEIGHT = {
 export const fwSteps = (e, lang) => {
   if (e?.machine !== 'dumbbells') return null;
   const a = FREE_WEIGHT.all[lang] || FREE_WEIGHT.all.en;
-  const kind = e.id === 'db_bench_press' || e.id === 'incline_db_press' ? 'bench' : e.id === 'db_row' ? 'row' : null;
+  const kind = e.id === 'db_bench_press' || e.id === 'incline_db_press' ? 'bench' : e.id === 'db_row' ? 'row' : e.id === 'db_shoulder_press' ? 'seat' : null;
   const x = kind ? FREE_WEIGHT[kind][lang] || FREE_WEIGHT[kind].en : [];
   return [a[0], a[1], a[2], ...x, a[3]];
 };

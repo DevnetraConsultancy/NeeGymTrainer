@@ -17,7 +17,7 @@ const mergePlans = (db) => mergeById(db, PLANS);
 // Beginner safety (ACSM 2009: start with machines and simple moves): in weeks 1-2 of the first 4-week cycle
 // the harder level-2 moves are swapped for an easier one that trains the same area. The first choice the plan
 // does not already have is used. From week 3 the real exercise comes back.
-export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'] };
+export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'] };
 // One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
 const SINGLE_CAP = 10;
 const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup';
