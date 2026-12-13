@@ -412,6 +412,42 @@ export const ANIMS = {
     B: { yaw: S, pos: [0, 0.27, 0], pitch: 80, neck: -20, lHip: [2, 4], lKnee: 0, lAnk: -70, lSh: [80, 10], lEl: 90 },
     build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
   },
+  // ---- Free-hand warm-up moves and the assisted dip (ACE / NSCA technique).
+  push_up: {
+    cam: 'side', cues: ['El', 'Hip'], active: ['chest', 'upperarm', 'delts'],
+    // Top: arms straight (soft elbows) under the shoulders, one line head to heels. Bottom: chest near the floor,
+    // elbows ~90 deg and about 45 deg out from the body, hands and toes stay on the floor.
+    A: { yaw: S, pos: [-0.02, 0.43, 0], pitch: 68, neck: -20, lHip: [0, 4], lKnee: 0, lAnk: -58, lSh: [68, 18], lEl: 4 },
+    B: { yaw: S, pos: [0, 0.285, 0], pitch: 78, neck: -20, lHip: [0, 4], lKnee: 0, lAnk: -68, lSh: [24, 40], lEl: 92 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.8, k.C.pad), -0.2, 0.008, 0)); },
+  },
+  bw_squat: {
+    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], anchor: 'feet',
+    // Arms straight forward for balance; bottom: thighs about level with the floor, heels down, back flat.
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [88, 10], lEl: 6 },
+    B: { yaw: S, pos: [0, 0.5, 0], pitch: 22, spine: 6, neck: -18, lHip: [92, 14], lKnee: 118, lAnk: 47, lSh: [96, 10], lEl: 6 },
+  },
+  assisted_dip: {
+    cam: 'side', cues: ['El', 'Sh'], active: ['chest', 'upperarm', 'delts'], anchor: 'hands',
+    // Kneeling on the help pad, hands on the dip bars. Top: arms straight. Bottom: upper arms level with the floor
+    // (elbows ~90 deg), chest leaning a little forward. Not deeper (shoulder strain, NSCA).
+    A: { yaw: S, pos: [0, 1.32, 0], pitch: 6, lHip: [0, 6], lKnee: 95, lAnk: -20, lSh: [-4, 14], lEl: 4 },
+    B: { yaw: S, pos: [0, 1.02, 0], pitch: 18, lHip: [18, 6], lKnee: 95, lAnk: -20, lSh: [-72, 22], lEl: 96 },
+    build: (k, scene) => {
+      const g = new THREE.Group();
+      g.add(k.at(k.box(1.2, 0.06, 0.8, k.C.frame2), -0.1, 0.03, 0));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 0.04, 0.34 * s], [-0.4, 2.45, 0.34 * s], 0.08)));
+      g.add(k.beam([-0.4, 2.42, -0.4], [-0.4, 2.42, 0.4], 0.07));
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 2.42, 0.34 * s], [0.12, 2.42, 0.34 * s], 0.06)));
+      // Dip bars at hand height, one on each side of the body
+      [-1, 1].forEach((s) => g.add(k.beam([-0.4, 1.19, 0.33 * s], [0.18, 1.19, 0.33 * s], 0.05)));
+      const st = k.stack(0.7); st.position.set(-0.55, 0.12, 0); g.add(st);
+      scene.add(g);
+      const pad = k.box(0.42, 0.07, 0.36, k.C.pad); scene.add(pad);
+      const arm = k.box(0.05, 0.05, 0.05, k.C.frame); scene.add(arm);
+      return (fig) => { const kn = mid(fig.world(fig.joints.lKnee), fig.world(fig.joints.rKnee)); pad.position.set(kn.x - 0.12, kn.y - 0.09, 0); arm.position.set(-0.35, kn.y - 0.12, 0); arm.scale.x = 2; };
+    },
+  },
   // ---- New exercises (On Focus days). Key angles follow ACE / NSCA technique notes.
   arm_warmup: {
     cam: 'front', cues: ['Sh'], active: ['delts'], anchor: null, cycle: 1.6,

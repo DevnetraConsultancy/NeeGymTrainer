@@ -6,7 +6,7 @@ const tcName = (x) => (x && x.name ? { ...x, name: { ...x.name, en: titleCase(x.
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor, hasAdjacent, ymd } from './schedule.js';
 import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP } from './coach.js';
-import { conflicts } from './order.js';
+import { warmFirst, conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
 const Ctx = createContext(null);
@@ -153,7 +153,7 @@ export function AppProvider({ children }) {
     return map;
   }, [easyWeeks, exById, ctx]);
   const planOrder = useCallback((pid) => {
-    const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return ids;
+    const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return warmFirst(ids, exById);
     const back = Object.fromEntries(Object.entries(map).map(([a, o]) => [o, a]));
     let out = ids.map((id) => back[id] || id);
     // A swapped-in small exercise that now sits before a big lift for the same muscle moves to after it
@@ -161,7 +161,7 @@ export function AppProvider({ children }) {
       const c = conflicts(out, exById).find((x) => map[x.a]); if (!c) break;
       out = out.filter((x) => x !== c.a); out.splice(out.indexOf(c.b) + 1, 0, c.a);
     }
-    return out;
+    return warmFirst(out, exById);
   }, [planOrder0, easyMap, exById]);
   const easyFor = useCallback((pid) => easyMap(pid, planOrder0(pid)), [easyMap, planOrder0]);
   // Sets for one exercise; an On Focus (single area) session is capped at SINGLE_CAP hard sets
