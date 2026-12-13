@@ -142,7 +142,11 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .card.flush .viewer { border-radius: 0; }
 .viewer-canvas { position: absolute; inset: 0; } .viewer-canvas canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
 .viewer-skel { position: absolute; inset: 0; display: grid; place-items: center; }
-.viewer-hint { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); background: var(--card); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); pointer-events: none; }
+.viewer-info { position: absolute; left: 6px; bottom: 6px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: rgba(255,255,255,.75); z-index: 3; }
+.viewer-info::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); }
+.viewer-info svg { position: relative; }
+.viewer-info.on { color: #fff; }
+.viewer-tip { position: absolute; left: 12px; bottom: 50px; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 1; color: #fff; background: rgba(0,0,0,.6); padding: 7px 10px; border-radius: 8px; z-index: 3; }
 .viewer-legend { position: absolute; left: 12px; top: 10px; display: flex; gap: 10px; font-size: 11.5px; color: var(--muted); background: var(--card); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); pointer-events: none; z-index: 2; }
 .viewer-legend span { display: flex; align-items: center; gap: 5px; }
 .viewer-legend .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff5a36; opacity: .6; box-shadow: 0 0 6px #ff5a36; }
@@ -205,7 +209,7 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .media-tabs { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(260px, 70%); z-index: 2; }
 .media-tabs .seg { padding: 3px; background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(10px); }
 .media-tabs .seg button { height: 30px; font-size: 12.5px; padding: 0 8px; }
-.media .viewer-hint { display: none; } .media .viewer-play { bottom: auto; top: 10px; right: 10px; width: 34px; height: 34px; }
+.media .viewer-play { bottom: auto; top: 10px; right: 10px; width: 34px; height: 34px; }
 .eq-photo { width: 100%; height: 190px; object-fit: cover; }
 .bodymap { display: flex; justify-content: center; gap: 2px; }
 .bm-base { fill: var(--bm-base); } .bm-n { fill: var(--bm-n); } .bm-p { fill: var(--accent); } .bm-s { fill: var(--accent); opacity: .42; }
@@ -631,7 +635,6 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .media .media-tabs { position: static; transform: none; width: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px 12px; border-top: 1px solid var(--line); }
 .media .media-tabs .seg { width: min(240px, 100%); background: var(--card2); backdrop-filter: none; }
 .media .media-tabs .seg button { height: 32px; font-size: 12px; }
-.media-hint { font-size: 11.5px; color: var(--muted); text-align: center; }
 .media .viewer-canvas canvas { touch-action: none; }
 /* 3D stage: a deep gradient from the app colour to near black (both themes), so the light figure stands out */
 .viewer { background: radial-gradient(130% 100% at 50% 0%, color-mix(in srgb, var(--accent) 46%, #0a0a0a) 0%, color-mix(in srgb, var(--accent) 16%, #070707) 52%, #050505 100%); }
