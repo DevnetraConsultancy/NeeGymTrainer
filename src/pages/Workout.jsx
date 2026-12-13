@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, FINISHER_SET } from '../store.jsx';
 import { ExerciseDetail } from './Exercises.jsx';
-import { Icon, Viewer3D, Stepper, Sheet } from '../ui.jsx';
+import { Icon, Viewer3D, Stepper, Sheet, Seg, Toggle } from '../ui.jsx';
 import { recommend, restOf, workModeOf } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
@@ -12,11 +12,12 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, profile, setsOf, cat, month } = useApp();
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month } = useApp();
   const planOk = cat.plans.some((p) => p.id === pid);
   const [items, setItems] = useState(() => (planOk ? workoutItems(pid) : []));
   const [info, setInfo] = useState(null); // exercise page shown on top, so the workout is not lost
   const [busyOpen, setBusyOpen] = useState(false);
+  const [setOpen, setSetOpen] = useState(false); const [editOpen, setEditOpen] = useState(false); const [restEdit, setRestEdit] = useState(false);
   const [i, setI] = useState(0);
   const [setNo, setSetNo] = useState(1);
   const [phase, setPhase] = useState('work'); // work | rest | summary
@@ -81,7 +82,7 @@ export default function Workout({ pid }) {
     const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed0 || ex.body ? 0 : w, reps: value, target_reps: isTimed0 ? reps : rec.reps };
     setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
     const lastSet = setNo >= totalSets; const lastEx = i >= items.length - 1;
-    setPend(row);
+    setPend(row); setRestEdit(false);
     if (lastSet && lastEx) { setStage('done'); setFinalAsk(true); return; }
     const secs = restFor(ex);
     if (lastSet) { setI(i + 1); setSetNo(1); } else setSetNo(setNo + 1);
@@ -194,70 +195,119 @@ export default function Workout({ pid }) {
 
   if (info) return <div className="workout-info"><ExerciseDetail id={info} onBack={() => setInfo(null)} /></div>;
 
+  // Minimal screen (like a home-workout timer app): big demo, name, one line of what to do, a huge timer and
+  // three buttons (previous, start/pause, next). Everything else (weight/reps, machine busy, settings) is one tap away.
+  const meta = (e, wt, rp) => (e.type === 'cardio' ? `${num(rp, lang)} ${t('min')}` : e.type === 'time' ? `${num(rp, lang)} ${t('sec')}`
+    : e.body ? `${num(rp, lang)} ${t('reps')}` : `${num(wt, lang)} ${e.type === 'assist' ? t('helpKg') : t('kg')} × ${num(rp, lang)}`);
+  const doneCount = (id) => done.filter((d) => d.exercise_id === id).length + (pendRef.current?.exercise_id === id ? 1 : 0);
+  // Previous exercise: continue its set numbers, so no set is saved twice with the same number
+  const prevEx = () => { if (i === 0) return; const id = items[i - 1].id; setI(i - 1); setSetNo(doneCount(id) + 1); setPhase('work'); resetSet(); buzz(30); };
+  const cancelCount = () => { warned.current = new Set(); setStage('ready'); };
+  const center = stage === 'ready' ? { ic: 'play', lb: t('start'), fn: startSet }
+    : stage === 'count' ? { ic: 'pause', lb: t('pause'), fn: cancelCount }
+    : stage === 'go' ? { ic: go0.paused !== null ? 'play' : 'pause', lb: t(go0.paused !== null ? 'resume' : 'pause'), fn: pause }
+    : { ic: 'check', lb: lastLabel, fn: () => endSet(elapsed) };
+  const nextBtn = stage === 'ready' ? { lb: t('skip'), fn: skipEx } : { lb: lastLabel, fn: () => endSet(stage === 'count' ? 0 : elapsed) };
+  const tip = firstBig && setNo === 1 ? t('warmSet') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
+  const vh = Math.min(340, Math.max(230, Math.round((window.innerHeight || 780) * 0.38)));
+  const restMine = prefs.restMode === 'mine';
+  const restSecNow = Math.max(60, Number(profile?.rest_sec) || 90);
+
   return (
-    <div className="workout">
+    <div className="workout wk2">
       <div className="wk-top">
         <button className="iconbtn" onClick={() => setQuit(true)} aria-label={t('quit')}><Icon n="close" /></button>
         <div className="wk-bar"><i style={{ width: progress * 100 + '%' }} /></div>
-        <span className="muted tiny">{num(i + 1, lang)}/{num(items.length, lang)}</span>
+        <span className="wk-count">{num(i + 1, lang)}/{num(items.length, lang)}</span>
+        <button className="iconbtn" onClick={() => setSetOpen(true)} aria-label={t('wkSettings')}><Icon n="gear" /></button>
       </div>
-      <div className="wk-3d"><Viewer3D anim={ex.anim} group={ex.group} height={300} muscles={{ primary: ex.primary || [], secondary: ex.secondary || [] }} /></div>
-      <div className="wk-body">
+      <div className="wk-3d"><Viewer3D anim={ex.anim} group={ex.group} height={vh} muscles={{ primary: ex.primary || [], secondary: ex.secondary || [] }} /></div>
+      <div className="wk-main">
         {item.finisher && <span className="tag">{t('finisher')}</span>}
         <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
-        <div className="wk-set">{t('set')} {num(setNo, lang)} {t('of')} {num(totalSets, lang)} · <span className="mode-tag">{t(auto ? 'mAuto' : 'mManual')}</span></div>
-        <div className="reason"><Icon n="bolt" s={14} />{reasonTxt}{rec.reason === 'r_first' && <> · {pick(ex.rx.start, lang)}</>}</div>
-        {!isTimed && !item.finisher && <div className="rir-line">{t(ex.body ? 'rirWarm' : 'rirCue')}</div>}
-        {firstBig && setNo === 1 && <div className="warm-set"><Icon n="flame" s={14} />{t('warmSet')}</div>}
-
-        {!(isTimed && stage === 'ready') && <div className={'tring' + (stage === 'done' ? ' is-done' : '') + (stage === 'count' ? ' is-count' : '')}>
-          <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" className="ring-bg" /><circle cx="60" cy="60" r="52" className="ring-fg" style={{ strokeDasharray: 327, strokeDashoffset: stage === 'count' ? 327 * (1 - (cntEnd - now) / 3000) : stage === 'done' ? 0 : 327 * (1 - goLeft / Math.max(1, dur)) }} /></svg>
-          <div>
-            {stage === 'count' ? <><b className="cnt">{num(cnt, lang)}</b><span>{t('getReady')}</span></>
-              : stage === 'done' ? <><Icon n="check" s={34} /><b className="done-t">{t('complete')}</b></>
-              : <><b>{fmt(Math.ceil(goLeft), lang)}</b><span>{stage === 'go' ? (go0.paused !== null ? t('pause') : isTimed ? t('work') : t('tempo')) : t(isTimed ? 'target' : 'perSet')}</span></>}
-          </div>
-        </div>}
-        {!isTimed && (
-          <div className="inputs">
-            {ex.body ? <div className="bodyw"><label className="lbl">{t('bodyW')}</label><b>{t('bodyW')}</b></div> : <div><label className="lbl">{unitW}</label><Stepper value={w} onChange={setW} step={ex.rx.inc || 1} max={400} /></div>}
-            <div><label className="lbl">{t('reps')} <span className="muted">({num(rec.min, lang)}–{num(rec.max, lang)})</span></label><Stepper value={reps} onChange={setReps} min={0} max={50} /></div>
-          </div>
-        )}
-        {isTimed && stage === 'ready' && (
-          <div className="timer-box">
-            <div className="lbl">{t('target')}</div>
-            <div className="big-time">{fmt(ex.type === 'cardio' ? reps * 60 : reps, lang)}</div>
-            <Stepper value={reps} onChange={setReps} step={ex.type === 'cardio' ? 1 : 5} min={ex.type === 'cardio' ? 1 : 10} max={ex.type === 'cardio' ? 60 : 180} unit={ex.type === 'cardio' ? t('min') : t('sec')} />
-          </div>
-        )}
+        <button className="wk-meta" onClick={() => setEditOpen(true)} aria-label={t('editSet')}>
+          <span>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)}</span><i />
+          <b>{meta(ex, w, reps)}</b><Icon n="pen" s={14} />
+        </button>
+        {tip && <p className="wk-tip">{tip}</p>}
+        <div className="wk-timer">
+          {stage === 'count' ? (
+            <div className="tring is-count">
+              <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" className="ring-bg" /><circle cx="60" cy="60" r="52" className="ring-fg" style={{ strokeDasharray: 327, strokeDashoffset: 327 * (1 - (cntEnd - now) / 3000) }} /></svg>
+              <div><b className="cnt">{num(cnt, lang)}</b><span>{t('getReady')}</span></div>
+            </div>
+          ) : stage === 'done' ? (
+            <div className="wk-done"><Icon n="check" s={40} /><b>{t('complete')}</b></div>
+          ) : (
+            <>
+              <span className="wk-tlabel">{stage === 'ready' ? t('readyQ') : go0.paused !== null ? t('pause') : isTimed ? t('work') : t('tempo')}</span>
+              <b className="wk-time">{fmt(Math.ceil(goLeft), lang)}</b>
+              <div className="wk-tbar"><i style={{ width: (stage === 'go' ? (1 - goLeft / Math.max(1, dur)) * 100 : 0) + '%' }} /></div>
+            </>
+          )}
+        </div>
       </div>
-      <div className="wk-actions">
-        {stage === 'ready' || stage === 'count'
-          ? <button className="btn btn-ghost" onClick={() => (setNo === 1 && swapOptions.length ? setBusyOpen(true) : skipEx())}><Icon n="skip" s={16} />{setNo === 1 && swapOptions.length ? t('busy') : t('skipEx')}</button>
-          : stage === 'go' ? <button className="btn btn-ghost" onClick={pause}><Icon n={go0.paused !== null ? 'play' : 'pause'} s={16} />{t(go0.paused !== null ? 'resume' : 'pause')}</button> : null}
-        {stage === 'ready' && <button className="btn btn-primary btn-lg" onClick={startSet}><Icon n="play" s={18} />{t('start')}</button>}
-        {stage !== 'ready' && <button className={'btn btn-primary btn-lg' + (stage === 'done' ? ' wide' : '')} onClick={() => endSet(stage === 'count' ? 0 : elapsed)}><Icon n="skip" s={18} />{lastLabel}</button>}
+      <div className="wk-ctrl">
+        <button className="wk-side" onClick={prevEx} disabled={i === 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>
+        <button className="wk-play" onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
+        <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n="skip" s={22} /><span>{nextBtn.lb}</span></button>
       </div>
+      {stage === 'ready' && setNo === 1 && swapOptions.length > 0 && <button className="wk-busy" onClick={() => setBusyOpen(true)}>{t('busy')}?</button>}
 
       {phase === 'rest' && (
-        <div className="rest">
-          <div className="rest-label">{t('resting')}</div>
-          <div className="ring">
-            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" className="ring-bg" /><circle cx="60" cy="60" r="52" className="ring-fg" style={{ strokeDasharray: 327, strokeDashoffset: 327 * (1 - left / Math.max(1, restTotal)) }} /></svg>
-            <b>{fmt(left, lang)}</b>
+        <div className="rest2">
+          <div className="r2-top"><span>{t('resting')}</span></div>
+          <b className="r2-time">{fmt(left, lang)}</b>
+          <div className="r2-bar"><i style={{ width: (1 - left / Math.max(1, restTotal)) * 100 + '%' }} /></div>
+          <div className="r2-btns">
+            <button className="r2-ghost" onClick={() => setRestEnd(restEnd + 20000)}>+{num(20, lang)} {t('secS')}</button>
+            <button className="r2-solid" onClick={restOver}>{t('skip')}</button>
           </div>
-          <div className="rest-ctrl">
-            <button className="btn btn-ghost" onClick={() => setRestEnd(restEnd - 15000)}>−{num(15, lang)}</button>
-            <button className="btn btn-ghost" onClick={() => setRestEnd(restEnd + 15000)}>+{num(15, lang)}</button>
+          <div className="r2-next">
+            <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)} · {t('autoStart')}</span>
+            <b>{pick(ex.name, lang)}</b>
+            <small>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)} · {meta(ex, w, reps)}</small>
           </div>
-          {doneBox}
-          {feelBox}
-          <div className="rest-next"><span className="muted tiny">{t('nextUp')} · {t('autoStart')}</span><b>{pick(ex.name, lang)} · {t('set')} {num(setNo, lang)}</b></div>
-          <button className="btn btn-primary" onClick={restOver}><Icon n="skip" s={16} />{t('startNow')}</button>
+          {pendEx && (doneBox || feelBox) && (
+            <div className="r2-last">
+              {!(pendEx.type === 'time' || pendEx.type === 'cardio') && (restEdit ? doneBox : (
+                <button className="r2-sum" onClick={() => setRestEdit(true)}>
+                  <span>{t('lastSet')}</span><b>{meta(pendEx, pending.weight_kg, pending.reps)}</b><Icon n="pen" s={14} />
+                </button>))}
+              {feelBox}
+            </div>
+          )}
         </div>
       )}
 
+      <Sheet open={editOpen} onClose={() => setEditOpen(false)}>
+        <h3>{pick(ex.name, lang)}</h3>
+        <div className="reason"><Icon n="bolt" s={14} />{reasonTxt}{rec.reason === 'r_first' && <> · {pick(ex.rx.start, lang)}</>}</div>
+        {isTimed ? (
+          <div className="edit-row"><label className="lbl">{t('target')}</label>
+            <Stepper value={reps} onChange={setReps} step={ex.type === 'cardio' ? 1 : 5} min={ex.type === 'cardio' ? 1 : 10} max={ex.type === 'cardio' ? 60 : 180} unit={ex.type === 'cardio' ? t('min') : t('sec')} /></div>
+        ) : (
+          <>
+            {!ex.body && <div className="edit-row"><label className="lbl">{unitW}</label><Stepper value={w} onChange={setW} step={ex.rx.inc || 1} max={400} /></div>}
+            <div className="edit-row"><label className="lbl">{t('reps')} <span className="muted">({num(rec.min, lang)}–{num(rec.max, lang)})</span></label><Stepper value={reps} onChange={setReps} min={0} max={50} /></div>
+          </>
+        )}
+        <button className="btn btn-primary btn-lg" onClick={() => setEditOpen(false)}><Icon n="check" s={18} />{t('doneBtn')}</button>
+      </Sheet>
+      <Sheet open={setOpen} onClose={() => setSetOpen(false)}>
+        <h3>{t('wkSettings')}</h3>
+        <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle label={t('sound')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
+        <div className="ws-block"><span className="srow-l">{t('workMode')}</span>
+          <Seg options={[['auto', t('mAuto')], ['manual', t('mManual')]]} value={workModeOf(prefs)} onChange={(v) => setPrefs({ workMode: v, modeV2: true })} />
+          <p className="tiny muted">{t(auto ? 'autoSub' : 'manualSub2')}</p></div>
+        <div className="ws-block"><span className="srow-l">{t('setTime')} ({t('sec')})</span>
+          <Seg options={[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])} value={prefs.setSec || 45} onChange={(v) => setPrefs({ setSec: Number(v) })} /></div>
+        <div className="ws-block"><span className="srow-l">{t('restTimer')}</span>
+          <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={restMine ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
+          {restMine && <Stepper value={restSecNow} step={15} min={60} max={180} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} />}</div>
+        <button className="btn btn-primary btn-lg" onClick={() => setSetOpen(false)}>{t('doneBtn')}</button>
+      </Sheet>
       <Sheet open={busyOpen} onClose={() => setBusyOpen(false)}>
         <h3>{t('busyTitle')}</h3><p className="muted small">{t('busySub')}</p>
         {swapOptions.map(({ item: x, bad }) => { const e2 = exById[x.id]; return (
