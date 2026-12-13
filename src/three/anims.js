@@ -500,8 +500,8 @@ export const ANIMS = {
   incline_chest_press: {
     cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
     // Seat back ~30 deg. Bottom: hands beside the upper chest, elbows ~45 deg from the body. Top: arms straight, not locked.
-    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
-    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [96, 1], lEl: 10 },
+    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
+    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [96, 1], lEl: 10 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.5, 0.06, 1.1, k.C.frame2), -0.05, 0.03, 0));
@@ -524,14 +524,14 @@ export const ANIMS = {
     },
   },
   hip_adduction: {
-    cam: 'front', cues: ['Hip'], active: ['thigh'],
+    cam: 'front', cues: ['Gap'], active: ['thigh'],
     // Seated, pads on the inside of the knees. Start in a light stretch (~30 deg apart each side), squeeze until the knees nearly meet.
     A: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 32], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
     B: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 5], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
     build: (k, scene) => hipMachine(k, scene, 1),
   },
   hip_abduction: {
-    cam: 'front', cues: ['Hip'], active: ['pelvis', 'thigh'],
+    cam: 'front', cues: ['Gap'], active: ['pelvis', 'thigh'],
     // Seated, pads on the outside of the knees. Start knees together, push out to ~30 deg each side.
     A: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 5], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
     B: { yaw: 0, pos: [0, 0.56, 0], pitch: -10, lHip: [86, 32], lKnee: 88, lAnk: -6, lSh: [10, 14], lEl: 30 },
@@ -557,8 +557,8 @@ export const ANIMS = {
   preacher_curl: {
     cam: 'side', cues: ['El'], active: ['upperarm', 'forearm'],
     // Upper arms flat on the angled pad. Bottom: elbows almost straight (soft); top: forearms nearly upright.
-    A: { yaw: S, pos: [0, 0.6, 0], pitch: 14, lHip: [80, 10], lKnee: 88, lAnk: -4, lSh: [52, 12], lEl: 16 },
-    B: { yaw: S, pos: [0, 0.6, 0], pitch: 14, lHip: [80, 10], lKnee: 88, lAnk: -4, lSh: [52, 12], lEl: 118 },
+    A: { yaw: S, pos: [0, 0.6, 0], pitch: 14, lHip: [100, 10], lKnee: 95, lAnk: -4, lSh: [52, 12], lEl: 16 },
+    B: { yaw: S, pos: [0, 0.6, 0], pitch: 14, lHip: [100, 10], lKnee: 95, lAnk: -4, lSh: [52, 12], lEl: 118 },
     build: (k, scene, fig) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(1.1, 0.05, 0.7, k.C.frame2), 0.1, 0.025, 0));
@@ -618,8 +618,8 @@ export const ANIMS = {
   incline_db_press: {
     cam: 'side', cues: ['El'], active: ['chest', 'delts', 'upperarm'],
     // Bench at ~30 deg. Top: arms straight over the upper chest. Bottom: dumbbells beside the chest, elbows ~45 deg from the body.
-    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [96, 1], lEl: 10 },
-    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [32, 12], lKnee: 84, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
+    A: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [96, 1], lEl: 10 },
+    B: { yaw: S, pos: [0.02, 0.72, 0], pitch: -60, neck: 12, lHip: [5, 12], lKnee: 75, lAnk: 6, lSh: [8, 48, -6], lEl: 96 },
     build: (k, scene) => {
       const g = new THREE.Group();
       g.add(k.at(k.box(0.5, 0.08, 0.3, k.C.pad), 0.2, 0.47, 0));
