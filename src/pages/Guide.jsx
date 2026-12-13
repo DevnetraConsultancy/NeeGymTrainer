@@ -44,8 +44,8 @@ const STEPS = [
     L('Missed twice: the weight drops about 10%.', 'পরপর দুবার না পারলে: ওজন প্রায় ১০% কমবে।'),
   ]],
   ['clock', L('During the workout', 'ওয়ার্কআউটের সময়'), [
-    L('Settings → Workout mode. Manual: tap "Next set" after each set.', 'সেটিংস → ওয়ার্কআউট মোড। ম্যানুয়াল: প্রতি সেটের পর "পরের সেট" চাপুন।'),
-    L('Timed: each set runs on a timer, a bell rings, you enter how many reps you did, then rest starts.', 'টাইমড: প্রতি সেট টাইমারে চলে, ঘণ্টা বাজে, কত রেপ হলো লিখুন, তারপর বিশ্রাম শুরু।'),
+    L('Settings → Workout mode. Auto: Start once, then 3-2-1 countdown, the set timer (beeps in the last 3 s), rest and the next set all run by themselves.', 'সেটিংস → ওয়ার্কআউট মোড। অটো: একবার শুরু চাপুন, তারপর ৩-২-১ গোনা, সেটের টাইমার (শেষ ৩ সেকেন্ডে বিপ), বিশ্রাম আর পরের সেট নিজে থেকেই চলে।'),
+    L('Manual: the timer shows "Complete" at the end; tap Next to rest (Next works any time). While resting you can fix the reps and say how it felt; the set is saved when the rest ends.', 'ম্যানুয়াল: টাইমার শেষে "শেষ" দেখায়; বিশ্রামে যেতে "পরের" চাপুন (যেকোনো সময় চাপা যায়)। বিশ্রামের সময় রেপ ঠিক করুন আর কেমন লাগল বলুন; বিশ্রাম শেষে সেট সেভ হয়।'),
     L('Cardio: aim for 150 min a week (WHO). Home shows how much you did.', 'কার্ডিও: সপ্তাহে ১৫০ মিনিট লক্ষ্য (WHO)। হোমে কতটা হলো দেখায়।'),
   ]],
   ['dumbbell', L('On Focus and Custom', 'অন ফোকাস আর কাস্টম'), [
