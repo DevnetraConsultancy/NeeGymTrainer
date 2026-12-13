@@ -17,7 +17,7 @@ const mergePlans = (db) => mergeById(db, PLANS);
 // Beginner safety (ACSM 2009: start with machines and simple moves): in weeks 1-2 of the first 4-week cycle
 // the harder level-2 moves are swapped for an easier one that trains the same area. The first choice the plan
 // does not already have is used. From week 3 the real exercise comes back.
-export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], bb_back_squat: ['smith_squat', 'leg_press'], bb_bench_press: ['db_bench_press', 'decline_press'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'] };
+export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], bb_back_squat: ['smith_squat', 'leg_press'], bb_bench_press: ['db_bench_press', 'decline_press'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'], bb_deadlift: ['hip_thrust', 'db_rdl'], bb_ohp: ['shoulder_press', 'db_shoulder_press'], bb_row: ['low_row', 'seated_row'], bb_rdl: ['db_rdl', 'leg_curl'], db_bulgarian: ['db_split_squat', 'leg_press'] };
 // One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
 const SINGLE_CAP = 10;
 const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup';

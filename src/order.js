@@ -67,3 +67,15 @@ export function warmFirst(ids, exById) {
   if (lifts.some((e) => e.compound && (e.group === 'chest' || e.group === 'shoulders'))) add('push_up');
   return out;
 }
+
+// "Machine busy": the same muscles on another machine. Same group and the same kind of lift (compound or not),
+// at least one main muscle shared, a different machine, not already in today's list. Best match first.
+export function altsFor(ex, exById, exclude = [], maxLevel = 2, n = 3) {
+  if (!ex || ['cardio', 'warmup'].includes(ex.group) || ex.body) return [];
+  const pm = new Set(ex.primary || []); const skip = new Set(exclude);
+  return Object.values(exById)
+    .filter((e) => e && !e.retired && !e.body && e.id !== ex.id && !skip.has(e.id) && e.group === ex.group && !!e.compound === !!ex.compound
+      && e.machine !== ex.machine && (e.level || 1) <= maxLevel && (e.primary || []).some((m) => pm.has(m)))
+    .map((e) => ({ e, s: (e.primary || []).filter((m) => pm.has(m)).length * 2 - (e.level || 1) - (e.side ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.e);
+}

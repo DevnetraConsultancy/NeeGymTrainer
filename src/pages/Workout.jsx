@@ -5,14 +5,14 @@ import { Icon, Viewer3D, Stepper, Sheet, Seg, Toggle } from '../ui.jsx';
 import { recommend, restOf, workModeOf } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
-import { newConflicts } from '../order.js';
+import { newConflicts, altsFor } from '../order.js';
 import { MUSCLES } from '../catalog.js';
 import { explain } from '../order.js';
 
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month } = useApp();
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx } = useApp();
   const planOk = cat.plans.some((p) => p.id === pid);
   const [items, setItems] = useState(() => (planOk ? workoutItems(pid) : []));
   const [info, setInfo] = useState(null); // exercise page shown on top, so the workout is not lost
@@ -161,6 +161,9 @@ export default function Workout({ pid }) {
     const n = [...ids]; const from = items.indexOf(x); n.splice(from, 1); n.splice(i, 0, x.id);
     const bad = newConflicts(ids, n, exById); return { item: x, bad };
   });
+  // Or the same muscles on another machine (beginners and under-18s only get level-1 moves)
+  const alts = ex && !item.finisher ? altsFor(ex, exById, ids, ctx && (ctx.level === 'beg' || ctx.youth) ? 1 : 2) : [];
+  const altTo = (e2) => { const n = [...items]; n[i] = { ...items[i], id: e2.id }; setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
   const resetSet = () => { setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); if (armed) beginCount(); else setStage('ready'); };
   const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
   const skipEx = () => { if (i >= items.length - 1) { done.length ? finishAll() : go('home'); return; } setI(i + 1); setSetNo(1); setPhase('work'); resetSet(); };
@@ -252,7 +255,7 @@ export default function Workout({ pid }) {
         <button className="wk-play" onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
         <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n="skip" s={22} /><span>{nextBtn.lb}</span></button>
       </div>
-      {stage === 'ready' && setNo === 1 && swapOptions.length > 0 && <button className="wk-busy" onClick={() => setBusyOpen(true)}>{t('busy')}?</button>}
+      {stage === 'ready' && setNo === 1 && (swapOptions.length > 0 || alts.length > 0) && <button className="wk-busy" onClick={() => setBusyOpen(true)}>{t('busy')}?</button>}
 
       {phase === 'rest' && (
         <div className="rest2">
@@ -310,13 +313,24 @@ export default function Workout({ pid }) {
       </Sheet>
       <Sheet open={busyOpen} onClose={() => setBusyOpen(false)}>
         <h3>{t('busyTitle')}</h3><p className="muted small">{t('busySub')}</p>
-        {swapOptions.map(({ item: x, bad }) => { const e2 = exById[x.id]; return (
+        {(() => { const row = ({ item: x, bad }) => { const e2 = exById[x.id]; return (
           <div key={x.id} className={'swap-row ' + (bad.length ? 'no' : 'ok')}>
             <i className={bad.length ? 'dot-no' : 'dot-ok'} />
             <div className="li-main"><b>{pick(e2.name, lang)}</b>{bad.length > 0 && <span className="muted">{explain(bad[0], exById, t, lang, MUSCLES)}</span>}</div>
             {bad.length ? <button className="btn btn-ghost" onClick={() => buzz([120, 60, 120])}><Icon n="close" s={16} /></button> : <button className="btn btn-primary" onClick={() => swapTo(x)}>{t('doNow')}</button>}
-          </div>); })}
-        {!swapOptions.some((o) => !o.bad.length) && <p className="muted small" style={{ marginTop: 12 }}>{t('noSafe')}</p>}
+          </div>); };
+          return <>
+            {swapOptions.filter((o) => !o.bad.length).map(row)}
+            {!swapOptions.some((o) => !o.bad.length) && !alts.length && <p className="muted small" style={{ marginTop: 12 }}>{t('noSafe')}</p>}
+            {alts.length > 0 && <><h3 className="alt-h">{t('altTitle')}</h3><p className="muted small">{t('altSub')}</p>
+              {alts.map((e2) => (
+                <div key={e2.id} className="swap-row ok"><i className="dot-ok" />
+                  <div className="li-main"><b>{pick(e2.name, lang)}</b><span className="muted">{pick(cat.machines.find((m) => m.id === e2.machine)?.name, lang)}</span></div>
+                  <button className="btn btn-primary" onClick={() => altTo(e2)}>{t('doThis')}</button>
+                </div>))}</>}
+            {swapOptions.some((o) => o.bad.length) && <h3 className="alt-h">{t('notNow')}</h3>}
+            {swapOptions.filter((o) => o.bad.length).map(row)}
+          </>; })()}
         <div className="row-gap"><button className="btn btn-ghost" onClick={() => { setBusyOpen(false); skipEx(); }}>{t('skipEx')}</button><button className="btn btn-ghost" onClick={() => setBusyOpen(false)}>{t('close')}</button></div>
       </Sheet>
       <Sheet open={finalAsk && !painOpen} onClose={() => {}}>
