@@ -187,19 +187,28 @@ export function AppProvider({ children }) {
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
-  const recentMuscles = useMemo(() => {
+  const musclesSince = useCallback((skip) => {
     const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1); const since = y.getTime(); const out = new Map();
-    logs.forEach((l) => { const at = new Date(l.created_at).getTime(); if (at < since || l.set_no >= 100) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, Math.max(out.get(m) || 0, at))); });
+    logs.forEach((l) => { const at = new Date(l.created_at).getTime(); if (at < since || l.set_no >= 100 || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, Math.max(out.get(m) || 0, at))); });
     return out;
   }, [logs, exById]);
+  const recentMuscles = useMemo(() => musclesSince(null), [musclesSince]);
   const recentAreas = useMemo(() => new Set([...recentMuscles.keys()]), [recentMuscles]);
+  // Today's workouts started but not finished, by plan: their own sets must not block the same plan, so a
+  // half-done workout can be continued with its full list (it is the same session, not a new one on tired muscles)
+  const openToday = useMemo(() => {
+    const k = ymd(new Date()); const m = new Map();
+    sessions.forEach((s) => { if (s && !s.finished_at && s.started_at && ymd(new Date(s.started_at)) === k) { if (!m.has(s.plan_key)) m.set(s.plan_key, new Set()); m.get(s.plan_key).add(s.id); } });
+    return m;
+  }, [sessions]);
   // Why a plan can't start now: the muscles it shares with the last 2 days, and the first day it is free again
   const planBlock = useCallback((pid) => {
-    const ms = new Set(); planOrder(pid).forEach((id) => { const e = exById[id]; if (isLift(e) && e.group !== 'core') (e.primary || []).forEach((m) => recentMuscles.has(m) && ms.add(m)); });
+    const rm = openToday.has(pid) ? musclesSince(openToday.get(pid)) : recentMuscles;
+    const ms = new Set(); planOrder(pid).forEach((id) => { const e = exById[id]; if (isLift(e) && e.group !== 'core') (e.primary || []).forEach((m) => rm.has(m) && ms.add(m)); });
     if (!ms.size) return null;
-    const last = Math.max(...[...ms].map((m) => recentMuscles.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2);
+    const last = Math.max(...[...ms].map((m) => rm.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2);
     return { muscles: [...ms], free };
-  }, [planOrder, exById, recentMuscles]);
+  }, [planOrder, exById, recentMuscles, musclesSince, openToday]);
   // Today's plan, fully guided: the rotation for the user's split (full body A→B→C, upper/lower, push/pull/legs)
   // continues from the last workout really finished (not from the calendar), and a session whose main muscles
   // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
@@ -214,11 +223,13 @@ export function AppProvider({ children }) {
     const trainDay = !!month.todaySlot?.train && !doneToday;
     let plan = rotation[from], recovery = false;
     if (trainDay) {
-      const ok = rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
+      // A workout of the rotation started today and not finished comes first: continue it with its full list
+      const open = rotation.find((id) => openToday.has(id) && !planBlock(id));
+      const ok = open || rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
       if (ok) plan = ok; else { plan = 'F_CA'; recovery = true; }
     }
     return { plan, trainDay, doneToday, recovery, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
-  }, [finished, rotation, month, planBlock]);
+  }, [finished, rotation, month, planBlock, openToday]);
   const todayPlan = guide.plan;
   // Calendar labels: done days show what was done; today and later training days continue the guided rotation
   const monthX = useMemo(() => {
