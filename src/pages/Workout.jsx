@@ -24,6 +24,8 @@ export default function Workout({ pid }) {
   const [sid, setSid] = useState(null); const sidRef = useRef(null); const lockRef = useRef(false);
   const [done, setDone] = useState([]); // {exercise_id, weight, reps}
   const [quit, setQuit] = useState(false);
+  const [skipped, setSkipped] = useState([]); // exercise ids passed over with Skip (not done, still in the list)
+  const listRef = useRef(null);
   const [feel, setFeel] = useState(null); const [painOpen, setPainOpen] = useState(false); // post-set check: easy | ok | hard | pain
   const t0 = useRef(Date.now());
   const item = items[i]; const ex = item && exById[item.id];
@@ -33,6 +35,9 @@ export default function Workout({ pid }) {
     if (item.finisher) return { ...r, sets: 1, reps: 10, reason: 'finisher' };
     return r;
   }, [ex, i, items]); // eslint-disable-line
+  // Sets planned for each item of the list (same rule as the current exercise's rec.sets)
+  const setsAll = useMemo(() => items.map((x) => { const e = exById[x.id]; if (!e) return 1; if (x.finisher) return 1;
+    return recommend(e, logs.filter((l) => l.exercise_id === e.id), setsOf(e, pid)).sets || 1; }), [items]); // eslint-disable-line
   const [w, setW] = useState(0); const [reps, setReps] = useState(10);
   useEffect(() => { if (!rec) return; setW(rec.weight ?? (ex.type === 'assist' ? 40 : 0)); setReps(rec.reps); }, [rec]); // eslint-disable-line
 
@@ -73,7 +78,14 @@ export default function Workout({ pid }) {
     if (!row.feel) delete row.feel;
     pendRef.current = null; setPending(null); logSet(row); setDone((d) => [...d, row]); return row;
   };
-  // End of a set (timer reached 0 in Auto, or Next tapped). elapsed = seconds the timer ran.
+  const doneCount = (id) => done.filter((d) => d.exercise_id === id).length + (pendRef.current?.exercise_id === id ? 1 : 0);
+  const isDoneAt = (k, extra = 0) => doneCount(items[k].id) + extra >= (setsAll[k] || 1);
+  // Next item that still has sets to do (after k, then from the top), not skipped. -1 = all done.
+  const nextOpen = (k, justId, sk = skipped) => {
+    const n = items.length; for (let s = 1; s < n; s++) { const j = (k + s) % n; const id = items[j].id;
+      if (!sk.includes(id) && !isDoneAt(j, id === justId ? 1 : 0)) return j; } return -1;
+  };
+  // End of a set: only when the user taps Done. elapsed = seconds the timer ran.
   const endSet = (elapsed) => {
     if (lockRef.current) return; lockRef.current = true; setTimeout(() => { lockRef.current = false; }, 600);
     const session = ensureSession();
@@ -81,18 +93,19 @@ export default function Workout({ pid }) {
     const value = ex.type === 'cardio' ? Math.max(1, Math.round(Math.min(elapsed, goal) / 60)) : ex.type === 'time' ? Math.max(1, Math.round(Math.min(elapsed, goal))) : reps;
     const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed0 || ex.body ? 0 : w, reps: value, target_reps: isTimed0 ? reps : rec.reps };
     setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
-    const lastSet = setNo >= totalSets; const lastEx = i >= items.length - 1;
+    const lastSet = doneCount(ex.id) + 1 >= totalSets;
     setPend(row); setRestEdit(false);
-    if (lastSet && lastEx) { setStage('done'); setFinalAsk(true); return; }
+    const nxI = lastSet ? nextOpen(i, ex.id) : i;
+    if (nxI < 0) { setStage('done'); setFinalAsk(true); return; }
     const secs = restFor(ex);
-    if (lastSet) { setI(i + 1); setSetNo(1); } else setSetNo(setNo + 1);
+    if (lastSet) { setI(nxI); setSetNo(doneCount(items[nxI].id) + 1); } else setSetNo(setNo + 1);
     setStage('ready'); setRestEnd(Date.now() + secs * 1000); setNow(Date.now()); setPhase('rest');
     prefs.sound && beep(520, 0.15); buzz(60);
-    const nx = lastSet ? exById[items[i + 1].id] : ex;
+    const nx = lastSet ? exById[items[nxI].id] : ex;
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   const endRef = useRef(null); endRef.current = endSet;
-  const restOver = () => { commit(); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); beginCount(); };
+  const restOver = () => { commit(); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); if (auto) beginCount(); else { warned.current = new Set(); setStage('ready'); } };
   const restRef = useRef(null); restRef.current = restOver;
 
   // One ticker for the countdown, the set timer and the rest timer
@@ -114,7 +127,7 @@ export default function Workout({ pid }) {
         if (left <= 3 && left > 0 && !warned.current.has('g' + left)) { warned.current.add('g' + left); prefs.sound && beep(660, 0.08); }
         if (left <= 0) {
           clearInterval(id); prefs.sound && chime(); buzz([200, 80, 200]); say('Complete.', 'শেষ।');
-          if (auto) endRef.current((n - go0.start) / 1000); else { setGo0((g) => ({ ...g, paused: 0 })); setStage('done'); }
+          setGo0((g) => ({ ...g, paused: 0 })); setStage('done'); // only the Done button saves the set
         }
       }
     }, 200);
@@ -166,7 +179,12 @@ export default function Workout({ pid }) {
   const altTo = (e2) => { const n = [...items]; n[i] = { ...items[i], id: e2.id }; setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
   const resetSet = () => { setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); if (armed) beginCount(); else setStage('ready'); };
   const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
-  const skipEx = () => { if (i >= items.length - 1) { done.length ? finishAll() : go('home'); return; } setI(i + 1); setSetNo(1); setPhase('work'); resetSet(); };
+  const skipEx = () => {
+    const sk = skipped.includes(ex.id) ? skipped : [...skipped, ex.id]; setSkipped(sk);
+    const k = nextOpen(i, ex.id, sk);
+    if (k < 0) { setQuit(true); return; } // nothing left to do: ask before ending
+    setI(k); setSetNo(doneCount(items[k].id) + 1); setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
+  };
 
   if (phase === 'summary') {
     const vol = done.reduce((s, d) => s + (Number(d.weight_kg) || 0) * d.reps, 0); const mins = Math.max(1, Math.round((Date.now() - t0.current) / 60000));
@@ -193,7 +211,6 @@ export default function Workout({ pid }) {
   const cnt = Math.max(1, Math.ceil((cntEnd - now) / 1000));
   const reasonTxt = item.finisher ? t('finisherWhy') : t(rec.reason);
   const unitW = ex.type === 'assist' ? t('helpKg') : t('kg');
-  const lastLabel = setNo >= totalSets ? (i >= items.length - 1 ? t('finishW') : t('nextEx')) : t('nextSet');
   const pause = () => setGo0((g) => (g.paused !== null ? { ...g, start: Date.now() - (dur - g.paused) * 1000, end: Date.now() + g.paused * 1000, paused: null } : { ...g, paused: Math.max(0, (g.end - Date.now()) / 1000) }));
 
   if (info) return <div className="workout-info"><ExerciseDetail id={info} onBack={() => setInfo(null)} /></div>;
@@ -202,16 +219,32 @@ export default function Workout({ pid }) {
   // three buttons (previous, start/pause, next). Everything else (weight/reps, machine busy, settings) is one tap away.
   const meta = (e, wt, rp) => (e.type === 'cardio' ? `${num(rp, lang)} ${t('min')}` : e.type === 'time' ? `${num(rp, lang)} ${t('sec')}`
     : e.body ? `${num(rp, lang)} ${t('reps')}` : `${num(wt, lang)} ${e.type === 'assist' ? t('helpKg') : t('kg')} × ${num(rp, lang)}`);
-  const doneCount = (id) => done.filter((d) => d.exercise_id === id).length + (pendRef.current?.exercise_id === id ? 1 : 0);
   // Previous exercise: continue its set numbers, so no set is saved twice with the same number
   const prevEx = () => { if (i === 0) return; const id = items[i - 1].id; setI(i - 1); setSetNo(doneCount(id) + 1); setPhase('work'); resetSet(); buzz(30); };
+  // Tap a row in the list: open that exercise. Nothing is saved for the one you leave.
+  const jumpTo = (k) => { if (k === i) return; const id = items[k].id; setI(k); setSetNo(doneCount(id) + 1); setSkipped((s) => s.filter((x) => x !== id));
+    setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); buzz(30); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const cancelCount = () => { warned.current = new Set(); setStage('ready'); };
   const center = stage === 'ready' ? { ic: 'play', lb: t('start'), fn: startSet }
     : stage === 'count' ? { ic: 'pause', lb: t('pause'), fn: cancelCount }
     : stage === 'go' ? { ic: go0.paused !== null ? 'play' : 'pause', lb: t(go0.paused !== null ? 'resume' : 'pause'), fn: pause }
-    : { ic: 'check', lb: lastLabel, fn: () => endSet(elapsed) };
-  const nextBtn = stage === 'ready' ? { lb: t('skip'), fn: skipEx } : { lb: lastLabel, fn: () => endSet(stage === 'count' ? 0 : elapsed) };
+    : { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) };
+  // Right button: Skip before the set / after the timer (saves nothing); Done while the set runs (saves it)
+  const nextBtn = stage === 'go' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) } : { ic: 'skip', lb: t('skip'), fn: skipEx };
   const tip = firstBig && setNo === 1 ? t('warmSet') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
+  const doneN = items.filter((_, k) => isDoneAt(k)).length;
+  const list = (onRest) => (
+    <div className={'wk-list' + (onRest ? ' on-rest' : '')} ref={onRest ? null : listRef}>
+      <div className="wk-lh"><h3>{t('todayList')}</h3><span>{num(doneN, lang)}/{num(items.length, lang)} {t('doneOf')}</span></div>
+      {items.map((x, k) => { const e = exById[x.id]; if (!e) return null; const dc = doneCount(x.id); const tot = setsAll[k] || 1;
+        const st = dc >= tot ? 'done' : k === i ? 'now' : skipped.includes(x.id) ? 'skip' : dc > 0 ? 'part' : 'todo';
+        return (
+          <button key={x.id + k} className={'wl-row ' + st} onClick={() => { if (onRest) return; jumpTo(k); }} disabled={onRest} aria-current={k === i}>
+            <span className="wl-n">{st === 'done' ? <Icon n="check" s={14} /> : num(k + 1, lang)}</span>
+            <span className="wl-name">{pick(e.name, lang)}{st === 'skip' && <small>{t('skipped')}</small>}{st === 'now' && <small>{t(onRest ? 'nextUp' : 'nowDoing')}</small>}</span>
+            <span className="wl-sets">{num(Math.min(dc, tot), lang)}/{num(tot, lang)}</span>
+          </button>); })}
+    </div>);
   const vh = Math.min(340, Math.max(230, Math.round((window.innerHeight || 780) * 0.38)));
   const restMine = prefs.restMode === 'mine';
   const restSecNow = Math.max(60, Number(profile?.rest_sec) || 90);
@@ -221,7 +254,7 @@ export default function Workout({ pid }) {
       <div className="wk-top">
         <button className="iconbtn" onClick={() => setQuit(true)} aria-label={t('quit')}><Icon n="close" /></button>
         <div className="wk-bar"><i style={{ width: progress * 100 + '%' }} /></div>
-        <span className="wk-count">{num(i + 1, lang)}/{num(items.length, lang)}</span>
+        <button className="wk-count" onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth' })} aria-label={t('todayList')}>{num(i + 1, lang)}/{num(items.length, lang)}<Icon n="plan" s={14} /></button>
         <button className="iconbtn" onClick={() => setSetOpen(true)} aria-label={t('wkSettings')}><Icon n="gear" /></button>
       </div>
       <div className="wk-3d"><Viewer3D anim={ex.anim} group={ex.group} height={vh} muscles={{ primary: ex.primary || [], secondary: ex.secondary || [] }} /></div>
@@ -253,9 +286,10 @@ export default function Workout({ pid }) {
       <div className="wk-ctrl">
         <button className="wk-side" onClick={prevEx} disabled={i === 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>
         <button className="wk-play" onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
-        <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n="skip" s={22} /><span>{nextBtn.lb}</span></button>
+        <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n={nextBtn.ic} s={22} /><span>{nextBtn.lb}</span></button>
       </div>
       {stage === 'ready' && setNo === 1 && (swapOptions.length > 0 || alts.length > 0) && <button className="wk-busy" onClick={() => setBusyOpen(true)}>{t('busy')}?</button>}
+      {list(false)}
 
       {phase === 'rest' && (
         <div className="rest2">
@@ -267,7 +301,7 @@ export default function Workout({ pid }) {
             <button className="r2-solid" onClick={restOver}>{t('skip')}</button>
           </div>
           <div className="r2-next">
-            <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)} · {t('autoStart')}</span>
+            <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)}{auto && <> · {t('autoStart')}</>}</span>
             <b>{pick(ex.name, lang)}</b>
             <small>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)} · {meta(ex, w, reps)}</small>
           </div>
@@ -280,6 +314,7 @@ export default function Workout({ pid }) {
               {feelBox}
             </div>
           )}
+          {list(true)}
         </div>
       )}
 
