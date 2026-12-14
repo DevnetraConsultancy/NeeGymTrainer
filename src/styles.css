@@ -755,3 +755,26 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .wk2 .iconbtn { width: 44px; height: 44px; } .wk-main .tag { align-self: center; }
 .wk-side { border: 1px solid var(--line2) !important; }
 .rest2 .stepper, .rest2 .stepper span, .rest2 .stepper small, .rest2 .stepper b, .rest2 .stepper input { color: #fff !important; }
+
+/* Workout: the day's full list, always on the page (and on the rest page). Tap a row to open it. */
+.wk2 .wk-count { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; background: none; border: 0; font: inherit; font-size: 12.5px; padding: 0 2px; }
+.wk2 .wk-count svg { color: var(--accent); }
+.wk-list { width: 100%; padding: 8px 14px calc(16px + var(--safe-b)); display: flex; flex-direction: column; gap: 6px; }
+.wk-lh { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--gap-h, 12px); }
+.wk-lh h3 { margin: 0; font-size: var(--fs-h, 16px); } .wk-lh span { font-size: var(--fs-sub, 12.5px); color: var(--muted); }
+.wl-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.wl-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: var(--card2); color: var(--muted); }
+.wl-name { flex: 1; font-size: 14px; font-weight: 650; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.wl-name small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wl-sets { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wl-row.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.wl-row.now .wl-n { background: var(--grad); color: #fff; } .wl-row.now .wl-name small { color: var(--accent); }
+.wl-row.done .wl-n { background: var(--accent); color: #fff; } .wl-row.done .wl-name { color: var(--muted); }
+.wl-row.part .wl-sets { color: var(--accent); font-weight: 700; }
+.wk-list.on-rest { max-width: 360px; padding: 4px 0 0; }
+.wk-list.on-rest h3, .wk-list.on-rest .wk-lh span { color: #fff; }
+.wk-list.on-rest .wl-row { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .14); color: #fff; cursor: default; min-height: 44px; }
+.wk-list.on-rest .wl-n { background: rgba(255, 255, 255, .18); color: #fff; }
+.wk-list.on-rest .wl-row.now, .wk-list.on-rest .wl-row.done .wl-n { background: rgba(255, 255, 255, .3); }
+.wk-list.on-rest .wl-row.now .wl-n { background: #fff; color: #111; }
+.wk-list.on-rest .wl-name small, .wk-list.on-rest .wl-sets, .wk-list.on-rest .wl-row.done .wl-name { color: rgba(255, 255, 255, .85); }
