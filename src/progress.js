@@ -103,3 +103,19 @@ export function restOf(e, prefs, profile) {
 // Workout mode: 'auto' (timer ends -> rest by itself) or 'manual' (timer ends -> Complete, then Next).
 // Old settings ('timed' / 'manual' from before the timer flow) start on Auto until the user picks again (modeV2).
 export const workModeOf = (prefs) => (prefs?.modeV2 && prefs.workMode === 'manual' ? 'manual' : 'auto');
+
+// About how long a workout takes: the same number on Home, the list page and the tiles.
+// items = the full workout (warm-ups and the finisher walk included), as the workout screen runs it.
+export function estMinutes(items, exById, prefs, profile, setsOf, pid) {
+  let s = 0;
+  items.forEach(({ id, finisher }) => {
+    const e = exById[id]; if (!e) return;
+    if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
+    if (e.group === 'warmup' && e.type === 'time') { s += e.rx.reps[0]; return; }
+    const sets = setsOf ? setsOf(e, pid) : Math.min(2, e.rx.sets); const rest = restOf(e, prefs, profile);
+    // Each set: 3 s countdown + the set timer (time per set from Settings; holds use their target) + rest
+    const work = e.type === 'time' ? e.rx.reps[0] : prefs.setSec || 45;
+    s += sets * (3 + work + rest) + 30;
+  });
+  return Math.round(s / 60);
+}

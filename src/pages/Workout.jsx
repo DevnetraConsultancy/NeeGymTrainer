@@ -4,6 +4,7 @@ import { ExerciseDetail } from './Exercises.jsx';
 import { Icon, Viewer3D, Stepper, Sheet, Seg, Toggle } from '../ui.jsx';
 import { recommend, restOf, workModeOf } from '../progress.js';
 import { num, pick } from '../i18n.js';
+import { ymd } from '../schedule.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
 import { newConflicts, altsFor } from '../order.js';
 import { MUSCLES } from '../catalog.js';
@@ -12,34 +13,51 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx } = useApp();
+  const { t, lang, exById, workoutItems, logs, startSession, logSet, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx, user } = useApp();
   const planOk = cat.plans.some((p) => p.id === pid);
-  const [items, setItems] = useState(() => (planOk ? workoutItems(pid) : []));
+  // A workout in progress is kept on the phone (per user, plan and day), so Back, a page reload or the phone
+  // closing the app in the background does not lose it: opening the same workout again continues it.
+  const saveKey = 'ng_wk_' + (user?.id || 'x') + '_' + pid;
+  const [saved0] = useState(() => { try { const v = JSON.parse(localStorage.getItem(saveKey) || 'null'); return v && v.day === ymd(new Date()) && v.sid && Array.isArray(v.items) && v.items.length ? v : null; } catch { return null; } });
+  const [items, setItems] = useState(() => (saved0 ? saved0.items.filter((x) => exById[x.id]) : planOk ? workoutItems(pid) : []));
   const [info, setInfo] = useState(null); // exercise page shown on top, so the workout is not lost
   const [busyOpen, setBusyOpen] = useState(false);
   const [setOpen, setSetOpen] = useState(false); const [editOpen, setEditOpen] = useState(false); const [restEdit, setRestEdit] = useState(false);
-  const [i, setI] = useState(0);
-  const [setNo, setSetNo] = useState(1);
+  const [i, setI] = useState(() => (saved0 ? Math.min(saved0.i || 0, Math.max(0, items.length - 1)) : 0));
+  const [setNo, setSetNo] = useState(() => saved0?.setNo || 1);
   const [phase, setPhase] = useState('work'); // work | rest | summary
-  const [sid, setSid] = useState(null); const sidRef = useRef(null); const lockRef = useRef(false);
-  const [done, setDone] = useState([]); // {exercise_id, weight, reps}
+  const [sid, setSid] = useState(() => saved0?.sid || null); const sidRef = useRef(saved0?.sid || null); const lockRef = useRef(false);
+  // Sets saved in this workout. A set that was waiting on the rest screen when the app closed is saved now.
+  const [done, setDone] = useState(() => [...(saved0?.done || []), ...(saved0?.pending ? [saved0.pending] : [])]);
+  const restoredPend = useRef(saved0?.pending || null);
   const [quit, setQuit] = useState(false);
-  const [skipped, setSkipped] = useState([]); // exercise ids passed over with Skip (not done, still in the list)
+  const [skipped, setSkipped] = useState(() => saved0?.skipped || []); // item keys passed over with Skip (not done, still in the list)
   const listRef = useRef(null);
   const [feel, setFeel] = useState(null); const [painOpen, setPainOpen] = useState(false); // post-set check: easy | ok | hard | pain
-  const t0 = useRef(Date.now());
+  const t0 = useRef(saved0?.t0 || Date.now());
   const item = items[i]; const ex = item && exById[item.id];
+  // Past sessions only: today's own sets must not change today's target (10 reps stays 10 when you come back)
+  const pastOf = (id) => logs.filter((l) => l.exercise_id === id && l.session_id !== sidRef.current);
   const rec = useMemo(() => {
     if (!ex) return null;
-    const r = recommend(ex, logs.filter((l) => l.exercise_id === ex.id), setsOf(ex, pid));
+    const r = recommend(ex, pastOf(ex.id), setsOf(ex, pid));
     if (item.finisher) return { ...r, sets: 1, reps: 10, reason: 'finisher' };
     return r;
-  }, [ex, i, items]); // eslint-disable-line
+  }, [ex, i, items, sid]); // eslint-disable-line
   // Sets planned for each item of the list (same rule as the current exercise's rec.sets)
   const setsAll = useMemo(() => items.map((x) => { const e = exById[x.id]; if (!e) return 1; if (x.finisher) return 1;
-    return recommend(e, logs.filter((l) => l.exercise_id === e.id), setsOf(e, pid)).sets || 1; }), [items]); // eslint-disable-line
+    return recommend(e, pastOf(e.id), setsOf(e, pid)).sets || 1; }), [items, sid]); // eslint-disable-line
+  const keyOf = (x) => x.id + (x.finisher ? '#fin' : '');
+  // Weight for the set: the weight already used today for this exercise, else the recommendation.
+  // First time on a weighted machine there is no recommendation: the user picks the weight (askW).
+  const needPick = (e, r) => e && r && r.weight == null && !e.body && (e.type === 'weight' || e.type === 'assist');
+  const [picked, setPicked] = useState(() => saved0?.picked || []); // exercise ids whose first weight the user set
   const [w, setW] = useState(0); const [reps, setReps] = useState(10);
-  useEffect(() => { if (!rec) return; setW(rec.weight ?? (ex.type === 'assist' ? 40 : 0)); setReps(rec.reps); }, [rec]); // eslint-disable-line
+  useEffect(() => {
+    if (!rec) return;
+    const today = [...done].reverse().find((d) => d.exercise_id === ex.id && !(d.set_no >= FINISHER_SET));
+    setW(today ? Number(today.weight_kg) || 0 : rec.weight ?? (ex.type === 'assist' ? 40 : 0)); setReps(rec.reps);
+  }, [rec]); // eslint-disable-line
 
   // Keep the screen awake during the workout
   // The phone drops the lock when the app is hidden, so ask again when it is visible
@@ -67,10 +85,11 @@ export default function Workout({ pid }) {
   const [finalAsk, setFinalAsk] = useState(false);
   const [restEnd, setRestEnd] = useState(0); const [now, setNow] = useState(Date.now()); const warned = useRef(new Set());
   const setPend = (r) => { pendRef.current = r; setPending(r); };
+  const askW = needPick(ex, rec) && !item?.finisher && !picked.includes(ex.id) && !done.some((d) => d.exercise_id === ex.id) && pending?.exercise_id !== ex.id;
   const isTimed0 = ex && (ex.type === 'time' || ex.type === 'cardio');
   const durOf = () => (!ex ? 45 : ex.type === 'cardio' ? Math.max(1, reps) * 60 : ex.type === 'time' ? Math.max(5, reps) : prefs.setSec || 45);
   const beginCount = () => { warned.current = new Set(); setCntEnd(Date.now() + 3000); setStage('count'); setNow(Date.now()); };
-  const startSet = () => { unlockAudio(); setArmed(true); beginCount(); };
+  const startSet = () => { unlockAudio(); setArmed(true); if (askW) { setEditOpen(true); return; } beginCount(); };
   const ensureSession = () => { let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); } return session; };
 
   const commit = (over) => {
@@ -78,12 +97,14 @@ export default function Workout({ pid }) {
     if (!row.feel) delete row.feel;
     pendRef.current = null; setPending(null); logSet(row); setDone((d) => [...d, row]); return row;
   };
-  const doneCount = (id) => done.filter((d) => d.exercise_id === id).length + (pendRef.current?.exercise_id === id ? 1 : 0);
-  const isDoneAt = (k, extra = 0) => doneCount(items[k].id) + extra >= (setsAll[k] || 1);
+  // Sets done for one item of the list. The finisher walk (set_no 100+) counts apart from the warm-up walk.
+  const setsDone = (x) => { const f = !!x.finisher; const m = (r) => !!r && r.exercise_id === x.id && (r.set_no >= FINISHER_SET) === f;
+    return done.filter(m).length + (m(pendRef.current) ? 1 : 0); };
+  const isDoneAt = (k) => setsDone(items[k]) >= (setsAll[k] || 1);
   // Next item that still has sets to do (after k, then from the top), not skipped. -1 = all done.
-  const nextOpen = (k, justId, sk = skipped) => {
-    const n = items.length; for (let s = 1; s < n; s++) { const j = (k + s) % n; const id = items[j].id;
-      if (!sk.includes(id) && !isDoneAt(j, id === justId ? 1 : 0)) return j; } return -1;
+  const nextOpen = (k, sk = skipped) => {
+    const n = items.length; for (let s = 1; s < n; s++) { const j = (k + s) % n;
+      if (!sk.includes(keyOf(items[j])) && !isDoneAt(j)) return j; } return -1;
   };
   // End of a set: only when the user taps Done. elapsed = seconds the timer ran.
   const endSet = (elapsed) => {
@@ -93,19 +114,19 @@ export default function Workout({ pid }) {
     const value = ex.type === 'cardio' ? Math.max(1, Math.round(Math.min(elapsed, goal) / 60)) : ex.type === 'time' ? Math.max(1, Math.round(Math.min(elapsed, goal))) : reps;
     const row = { session_id: session, exercise_id: ex.id, set_no: item.finisher ? FINISHER_SET + setNo - 1 : setNo, weight_kg: isTimed0 || ex.body ? 0 : w, reps: value, target_reps: isTimed0 ? reps : rec.reps };
     setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
-    const lastSet = doneCount(ex.id) + 1 >= totalSets;
+    const lastSet = setsDone(item) + 1 >= totalSets;
     setPend(row); setRestEdit(false);
-    const nxI = lastSet ? nextOpen(i, ex.id) : i;
+    const nxI = lastSet ? nextOpen(i) : i;
     if (nxI < 0) { setStage('done'); setFinalAsk(true); return; }
     const secs = restFor(ex);
-    if (lastSet) { setI(nxI); setSetNo(doneCount(items[nxI].id) + 1); } else setSetNo(setNo + 1);
+    if (lastSet) { setI(nxI); setSetNo(setsDone(items[nxI]) + 1); } else setSetNo(setNo + 1);
     setStage('ready'); setRestEnd(Date.now() + secs * 1000); setNow(Date.now()); setPhase('rest');
     prefs.sound && beep(520, 0.15); buzz(60);
     const nx = lastSet ? exById[items[nxI].id] : ex;
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   const endRef = useRef(null); endRef.current = endSet;
-  const restOver = () => { commit(); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); if (auto) beginCount(); else { warned.current = new Set(); setStage('ready'); } };
+  const restOver = () => { commit(); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); if (auto && !askW) beginCount(); else { warned.current = new Set(); setStage('ready'); } };
   const restRef = useRef(null); restRef.current = restOver;
 
   // One ticker for the countdown, the set timer and the rest timer
@@ -134,6 +155,17 @@ export default function Workout({ pid }) {
     return () => clearInterval(id);
   }, [phase, stage, cntEnd, go0, restEnd, auto]); // eslint-disable-line
 
+  // Restored workout: save the set that was waiting on the rest screen, and ask to finish if nothing is left
+  useEffect(() => {
+    if (!saved0) return;
+    if (restoredPend.current) { logSet(restoredPend.current); restoredPend.current = null; }
+    if (items.length && items.every((x, k) => isDoneAt(k) || skipped.includes(keyOf(x)))) setFinalAsk(true);
+  }, []); // eslint-disable-line
+  useEffect(() => {
+    if (!sid || phase === 'summary') return;
+    try { localStorage.setItem(saveKey, JSON.stringify({ day: ymd(new Date()), sid, items, i, setNo, done, pending: pendRef.current, skipped, t0: t0.current, picked })); } catch {}
+  }, [sid, items, i, setNo, done, pending, skipped, phase, picked]); // eslint-disable-line
+
   if (!planOk || !items.length) return (
     <div className="page summary"><p className="muted center">{t('notFound')}</p><button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button></div>
   );
@@ -142,7 +174,7 @@ export default function Workout({ pid }) {
   // NSCA: one light warm-up set (about half the weight, 8-10 easy reps) before the first big lift of the day
   const firstBig = ex.compound && items.findIndex((x) => exById[x.id]?.compound) === i;
   const totalSets = rec?.sets || 1;
-  const finishAll = async (session) => { commit(); const s = session || sidRef.current; if (s) await finishSession(s, pid); setFinalAsk(false); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'ওয়ার্কআউট শেষ। খুব ভালো।'); };
+  const finishAll = async (session) => { commit(); try { localStorage.removeItem(saveKey); } catch {} const s = session || sidRef.current; if (s) await finishSession(s, pid); setFinalAsk(false); setPhase('summary'); prefs.sound && chime(); say('Workout complete. Great job.', 'ওয়ার্কআউট শেষ। খুব ভালো।'); };
   // Pain: save the set as painful, drop this exercise for today, and offer a safe swap (or just go on)
   const painStop = (swap) => {
     const r = pendRef.current;
@@ -180,10 +212,10 @@ export default function Workout({ pid }) {
   const resetSet = () => { setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); if (armed) beginCount(); else setStage('ready'); };
   const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
   const skipEx = () => {
-    const sk = skipped.includes(ex.id) ? skipped : [...skipped, ex.id]; setSkipped(sk);
-    const k = nextOpen(i, ex.id, sk);
+    const sk = skipped.includes(keyOf(item)) ? skipped : [...skipped, keyOf(item)]; setSkipped(sk);
+    const k = nextOpen(i, sk);
     if (k < 0) { setQuit(true); return; } // nothing left to do: ask before ending
-    setI(k); setSetNo(doneCount(items[k].id) + 1); setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
+    setI(k); setSetNo(setsDone(items[k]) + 1); setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
   };
 
   if (phase === 'summary') {
@@ -220,9 +252,11 @@ export default function Workout({ pid }) {
   const meta = (e, wt, rp) => (e.type === 'cardio' ? `${num(rp, lang)} ${t('min')}` : e.type === 'time' ? `${num(rp, lang)} ${t('sec')}`
     : e.body ? `${num(rp, lang)} ${t('reps')}` : `${num(wt, lang)} ${e.type === 'assist' ? t('helpKg') : t('kg')} × ${num(rp, lang)}`);
   // Previous exercise: continue its set numbers, so no set is saved twice with the same number
-  const prevEx = () => { if (i === 0) return; const id = items[i - 1].id; setI(i - 1); setSetNo(doneCount(id) + 1); setPhase('work'); resetSet(); buzz(30); };
+  // Previous: the nearest earlier exercise that still has sets to do (a finished one is not opened again)
+  let prevK = -1; for (let k = i - 1; k >= 0; k--) if (!isDoneAt(k)) { prevK = k; break; }
+  const prevEx = () => { if (prevK < 0) return; setI(prevK); setSetNo(setsDone(items[prevK]) + 1); setSkipped((s) => s.filter((x) => x !== keyOf(items[prevK]))); setPhase('work'); resetSet(); buzz(30); };
   // Tap a row in the list: open that exercise. Nothing is saved for the one you leave.
-  const jumpTo = (k) => { if (k === i) return; const id = items[k].id; setI(k); setSetNo(doneCount(id) + 1); setSkipped((s) => s.filter((x) => x !== id));
+  const jumpTo = (k) => { if (k === i) return; if (isDoneAt(k)) { buzz([60, 40, 60]); return; } const key = keyOf(items[k]); setI(k); setSetNo(setsDone(items[k]) + 1); setSkipped((s) => s.filter((x) => x !== key));
     setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); buzz(30); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const cancelCount = () => { warned.current = new Set(); setStage('ready'); };
   const center = stage === 'ready' ? { ic: 'play', lb: t('start'), fn: startSet }
@@ -236,10 +270,10 @@ export default function Workout({ pid }) {
   const list = (onRest) => (
     <div className={'wk-list' + (onRest ? ' on-rest' : '')} ref={onRest ? null : listRef}>
       <div className="wk-lh"><h3>{t('todayList')}</h3><span>{num(doneN, lang)}/{num(items.length, lang)} {t('doneOf')}</span></div>
-      {items.map((x, k) => { const e = exById[x.id]; if (!e) return null; const dc = doneCount(x.id); const tot = setsAll[k] || 1;
-        const st = dc >= tot ? 'done' : k === i ? 'now' : skipped.includes(x.id) ? 'skip' : dc > 0 ? 'part' : 'todo';
+      {items.map((x, k) => { const e = exById[x.id]; if (!e) return null; const dc = setsDone(x); const tot = setsAll[k] || 1;
+        const st = dc >= tot ? 'done' : k === i ? 'now' : skipped.includes(keyOf(x)) ? 'skip' : dc > 0 ? 'part' : 'todo';
         return (
-          <button key={x.id + k} className={'wl-row ' + st} onClick={() => { if (onRest) return; jumpTo(k); }} disabled={onRest} aria-current={k === i}>
+          <button key={x.id + k} className={'wl-row ' + st} onClick={() => { if (onRest) return; jumpTo(k); }} disabled={onRest || st === 'done'} aria-current={k === i}>
             <span className="wl-n">{st === 'done' ? <Icon n="check" s={14} /> : num(k + 1, lang)}</span>
             <span className="wl-name">{pick(e.name, lang)}{st === 'skip' && <small>{t('skipped')}</small>}{st === 'now' && <small>{t(onRest ? 'nextUp' : 'nowDoing')}</small>}</span>
             <span className="wl-sets">{num(Math.min(dc, tot), lang)}/{num(tot, lang)}</span>
@@ -263,7 +297,7 @@ export default function Workout({ pid }) {
         <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
         <button className="wk-meta" onClick={() => setEditOpen(true)} aria-label={t('editSet')}>
           <span>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)}</span><i />
-          <b>{meta(ex, w, reps)}</b><Icon n="pen" s={14} />
+          <b>{askW ? t('pickW') : meta(ex, w, reps)}</b><Icon n="pen" s={14} />
         </button>
         {tip && <p className="wk-tip">{tip}</p>}
         <div className="wk-timer">
@@ -284,7 +318,7 @@ export default function Workout({ pid }) {
         </div>
       </div>
       <div className="wk-ctrl">
-        <button className="wk-side" onClick={prevEx} disabled={i === 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>
+        <button className="wk-side" onClick={prevEx} disabled={prevK < 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>
         <button className="wk-play" onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
         <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n={nextBtn.ic} s={22} /><span>{nextBtn.lb}</span></button>
       </div>
@@ -303,7 +337,7 @@ export default function Workout({ pid }) {
           <div className="r2-next">
             <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)}{auto && <> · {t('autoStart')}</>}</span>
             <b>{pick(ex.name, lang)}</b>
-            <small>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)} · {meta(ex, w, reps)}</small>
+            <small>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)} · {askW ? t('pickW') : meta(ex, w, reps)}</small>
           </div>
           {pendEx && (doneBox || feelBox) && (
             <div className="r2-last">
@@ -330,7 +364,7 @@ export default function Workout({ pid }) {
             <div className="edit-row"><label className="lbl">{t('reps')} <span className="muted">({num(rec.min, lang)}–{num(rec.max, lang)})</span></label><Stepper value={reps} onChange={setReps} min={0} max={50} /></div>
           </>
         )}
-        <button className="btn btn-primary btn-lg" onClick={() => setEditOpen(false)}><Icon n="check" s={18} />{t('doneBtn')}</button>
+        <button className="btn btn-primary btn-lg" onClick={() => { setEditOpen(false); if (askW) setPicked((p) => [...p, ex.id]); }}><Icon n="check" s={18} />{t('doneBtn')}</button>
       </Sheet>
       <Sheet open={setOpen} onClose={() => setSetOpen(false)}>
         <h3>{t('wkSettings')}</h3>

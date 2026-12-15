@@ -112,7 +112,8 @@ export function Onboarding({ edit = false, onDone }) {
   const save = async () => {
     setBusy(true);
     try {
-      const restart = !p0.days_per_week || p0.days_per_week !== dv.days || (prefs.dayMode || 'n') !== dv.mode;
+      // Editing the profile keeps the 4-week plan where it is; only a first setup starts it
+      const restart = !p0.plan_start;
       await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, level: lvl, setupSkipped: false });
       await saveProfile({ ...f, days_per_week: dv.days, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
     } catch { alert(t('error')); }

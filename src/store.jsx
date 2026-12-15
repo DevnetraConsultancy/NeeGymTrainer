@@ -10,6 +10,7 @@ import { warmFirst, conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
 const Ctx = createContext(null);
+const PREF0 = { lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true };
 // DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
 const mergeById = (db, local) => [...db, ...local.filter((p) => !db.some((d) => d.id === p.id))];
 const mergePlans = (db) => mergeById(db, PLANS);
@@ -53,7 +54,7 @@ export function AppProvider({ children }) {
   const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [ownPhoto, setOwnPhoto] = useState(null); // the user's uploaded photo (data URL) from the avatars table
-  const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
+  const [prefs, setPrefsState] = useState(() => ({ ...PREF0, ...LS.get('ng_prefs', {}) }));
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
 
   const lang = prefs.lang, theme = prefs.theme;
@@ -65,13 +66,21 @@ export function AppProvider({ children }) {
     // Use the latest prefs (a ref), so two quick changes don't overwrite each other in the database
     const n = { ...prefsRef.current, ...patch }; prefsRef.current = n;
     setPrefsState(n); LS.set('ng_prefs', n);
-    if (user) { try { await db.from('profiles').update({ prefs: n, lang: n.lang, theme: n.theme, updated_at: new Date().toISOString() }).eq('user_id', user.id); } catch {} }
+    // Through the offline queue: a failed save is retried later instead of being lost
+    if (user) await sendRef.current?.({ t: 'upd', table: 'profiles', row: { prefs: n, lang: n.lang, theme: n.theme, updated_at: new Date().toISOString() }, key: 'user_id', val: user.id });
   }, [user]);
+  const sendRef = useRef(null);
 
   // Session check
   useEffect(() => {
     (async () => {
-      try { const { data } = await db.auth.getSession(); setUser(data?.user || null); } catch { setUser(null); }
+      // Offline (no internet in the gym): keep the last signed-in user, so the app still opens with saved data
+      const cached = LS.get('ng_user', null);
+      try {
+        const { data, error } = await db.auth.getSession();
+        if (data?.user) { const u = data.user; LS.set('ng_user', { id: u.id, name: u.name, email: u.email, image: u.image }); setUser(u); }
+        else setUser(error && cached && !navigator.onLine ? cached : null);
+      } catch { setUser(cached && !navigator.onLine ? cached : null); }
     })();
   }, []);
 
@@ -90,8 +99,22 @@ export function AppProvider({ children }) {
       db.from('set_logs').select('*').order('created_at', { ascending: false }).limit(3000),
       db.from('avatars').select('img').eq('user_id', user.id).maybeSingle(),
       ]);
-    } catch { setLoadError(true); return; }
+    } catch { res = null; }
+    // Offline: use the copy saved after the last good load (per user)
+    const snapKey = 'ng_snap_' + user.id;
+    if (!res || res[0].error) {
+      const snap = LS.get(snapKey, null);
+      if (!snap?.profile) { setLoadError(true); return; }
+      setProfile(snap.profile); setRoutines(snap.routines || {}); setSessions(snap.sessions || []); setLogs(snap.logs || []);
+      if (snap.prefs) setPrefsState((x) => { const n = { ...x, ...snap.prefs }; prefsRef.current = n; return n; });
+      return;
+    }
     const [p, m, e, pl, r, s, l, av] = res;
+    // Another person used this phone before: start from clean settings (language and theme stay), not theirs
+    if (LS.get('ng_prefs_uid', null) !== user.id) {
+      setPrefsState((x) => { const n = { ...PREF0, lang: x.lang, theme: x.theme }; prefsRef.current = n; LS.set('ng_prefs', n); return n; });
+      LS.set('ng_prefs_uid', user.id);
+    }
     setOwnPhoto(av?.data?.img || null);
     // A failed profile request must not look like a new user (that would show the setup screen and overwrite the profile)
     if (p.error) { setLoadError(true); return; }
@@ -102,6 +125,7 @@ export function AppProvider({ children }) {
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
     if (s.data) setSessions(s.data);
     if (l.data) setLogs(l.data);
+    if (p.data) LS.set(snapKey, { profile: p.data, prefs: p.data.prefs || null, routines: r.data ? Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])) : {}, sessions: s.data || [], logs: (l.data || []).slice(0, 1500) });
   }, [user]);
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -273,7 +297,10 @@ export function AppProvider({ children }) {
   // Offline-safe writes: each user has an ordered queue in localStorage. Writes run in order
   // (a session before its sets), and the queue is retried on load and when the phone comes back online.
   const qKey = user ? 'ng_queue_' + user.id : null;
-  const runOp = (op) => (op.t === 'upd' ? db.from(op.table).update(op.row).eq(op.key, op.val) : db.from(op.table).insert(op.row));
+  const runOp = (op) => (op.t === 'upd' ? db.from(op.table).update(op.row).eq(op.key, op.val)
+    : op.t === 'ups' ? db.from(op.table).upsert(op.row, { onConflict: op.on })
+    : op.t === 'del' ? Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).delete())
+    : db.from(op.table).insert(op.row));
   const flushing = useRef(false);
   const flush = useCallback(async () => {
     if (!qKey || flushing.current) return; flushing.current = true;
@@ -292,6 +319,7 @@ export function AppProvider({ children }) {
     if (r?.error && !permanent(r.error)) { const q = LS.get(qKey, []); q.push(op); LS.set(qKey, q); return { queued: true }; }
     return r;
   }, [qKey, flush]); // eslint-disable-line
+  sendRef.current = qKey ? send : null;
   useEffect(() => {
     if (!qKey) return;
     // Old single-account queue (before per-user keys): move it over once
@@ -303,12 +331,12 @@ export function AppProvider({ children }) {
     // Easy-swap weeks: save the real exercise ids, so the order still fits when the swap ends
     const map = isCustom(pid) ? {} : easyFor(pid); const order = order0.map((id) => map[id] || id);
     setRoutines((r) => ({ ...r, [pid]: order }));
-    await db.from('routines').upsert({ user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() }, { onConflict: 'user_id,plan_key' });
-  }, [user, easyFor]);
+    await send({ t: 'ups', table: 'routines', on: 'user_id,plan_key', row: { user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() } });
+  }, [user, easyFor, send]);
   const resetRoutine = useCallback(async (pid) => {
     setRoutines((r) => { const n = { ...r }; delete n[pid]; return n; });
-    await db.from('routines').delete().eq('plan_key', pid).eq('user_id', user.id);
-  }, [user]);
+    await send({ t: 'del', table: 'routines', match: { plan_key: pid, user_id: user.id } });
+  }, [user, send]);
 
   // My Own: save a list (name + exercises in order) in one step; a new list gets a new id
   const saveList = useCallback(async (id0, name, ids) => {
@@ -361,7 +389,10 @@ export function AppProvider({ children }) {
     setOwnPhoto(null); await setPrefs({ photo: to });
   }, [user, ownPhoto, setPrefs]);
 
-  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go]);
+  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {}
+    // The next person on this phone must not get this person's settings or offline copy
+    try { localStorage.removeItem('ng_user'); localStorage.removeItem('ng_prefs_uid'); if (user) localStorage.removeItem('ng_snap_' + user.id); } catch {}
+    setPrefsState((x) => { const n = { ...PREF0, lang: x.lang, theme: x.theme }; prefsRef.current = n; LS.set('ng_prefs', n); return n; }); setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go, user]);
   // Delete account: send any offline sets first, then the DB function removes the login only;
   // profile and workout data stay in the DB (owner's choice, db/2026-12-11-delete-account.sql). Throws if it fails.
   const deleteAccount = useCallback(async () => {

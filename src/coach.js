@@ -65,7 +65,7 @@ export const learnCap = (ctx, cycle) => (ctx.level === 'beg' || ctx.youth) && cy
 
 // Easier swaps (machines in place of free-weight or hard moves): every beginner and youth in weeks 1-2,
 // and the whole first cycle for BMI 30+ (machines carry the body weight and are easier on the joints)
-export const easyOn = (ctx, cycle, week) => (cycle === 1 && week <= 2) || (ctx.obese && cycle === 1) || ctx.youth;
+export const easyOn = (ctx, cycle, week) => (ctx.level === 'beg' && cycle === 1 && week <= 2) || (ctx.obese && cycle === 1) || ctx.youth;
 // Under 18: machines in place of free-weight moves wherever the gym has a machine for it (safer path, light loads).
 // Light dumbbell bench press and lateral raise stay: there is no chest-press or lateral-raise machine in the catalog.
 export const YOUTH_SWAP = { goblet_squat: ['leg_press'], db_rdl: ['leg_curl'], hack_squat: ['leg_press'], pendulum_squat: ['leg_press'], bb_back_squat: ['leg_press'], bb_bench_press: ['db_bench_press'], smith_squat: ['leg_press'], tbar_row: ['seated_row'], db_row: ['seated_row', 'lat_pulldown'], incline_db_press: ['pec_fly'], hammer_curl: ['cable_curl'], bb_deadlift: ['leg_press'], bb_rdl: ['leg_curl'], bb_row: ['seated_row'], bb_ohp: ['shoulder_press'], smith_rdl: ['leg_curl'], db_bulgarian: ['leg_press'], ez_skull: ['ft_kickback'] };
