@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 // Login background: the owner's gym video (Hanuman wall, couple doing curls), full page, muted, looping.
 // 720p for small screens, 1080p for the rest; VP9 WebM first, H.264 MP4 for Safari. object-fit: cover keeps it
 // sharp and undistorted at any size. Reduced motion (or no autoplay) = the still poster only.
-const pickRes = () => (Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) > 1400 ? 1080 : 720);
+// Width decides (the video is cropped to cover a tall phone anyway): phones get the small file, tablets and computers 1080p
+const pickRes = () => (Math.min(window.innerWidth, window.innerHeight) * Math.min(2, window.devicePixelRatio || 1) > 1000 ? 1080 : 720);
 
 export default function GymWall() {
   const v = useRef(null);

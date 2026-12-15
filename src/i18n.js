@@ -245,7 +245,7 @@ export const STR = {
   autoStart: { en: "starts by itself", bn: "নিজে থেকেই শুরু হবে" }, startNow: { en: "Start now", bn: "এখনই শুরু" }, lastSetT: { en: "Last set done", bn: "শেষ সেট হয়ে গেছে" },
   autoSub: { en: "3-second countdown, beeps in the last 3 seconds. When the timer ends, tap Done to save the set. After the rest the next set starts by itself.", bn: "শুরুতে ৩ সেকেন্ড গোনা, শেষের ৩ সেকেন্ডে বিপ। টাইমার শেষ হলে “সম্পন্ন” চাপলে তবেই সেট সেভ হবে। বিশ্রাম শেষে পরের সেট নিজে থেকেই শুরু হবে।" },
   manualSub2: { en: "Same timer. A set is saved only when you tap Done. After the rest, tap Start for the next set.", bn: "একই টাইমার। “সম্পন্ন” চাপলে তবেই সেট সেভ হবে। বিশ্রাম শেষে পরের সেটের জন্য “শুরু” চাপুন।" },
-  setDone: { en: "Done", bn: "সম্পন্ন" }, todayList: { en: "Today's list", bn: "আজকের লিস্ট" }, doneOf: { en: "done", bn: "শেষ" },
+  setDone: { en: "Done", bn: "সম্পন্ন" }, pickW: { en: 'Pick weight', bn: 'ওজন বাছুন' }, notFinished: { en: 'Not finished', bn: 'অসম্পূর্ণ' }, plusWarmFin: { en: 'Also in the workout: {x}', bn: 'ওয়ার্কআউটে আরও আছে: {x}' }, finWalk: { en: '10 min walk at the end', bn: 'শেষে ১০ মিনিট হাঁটা' }, todayList: { en: "Today's list", bn: "আজকের লিস্ট" }, doneOf: { en: "done", bn: "শেষ" },
   skipped: { en: "Skipped", bn: "বাদ দেওয়া" }, nowDoing: { en: "Now", bn: "এখন" },
   setTimeRec: { en: "Recommended 45 s: about 12 reps at 2 s down, 1 s up (ACSM). Holds and cardio use their own target time.", bn: "প্রস্তাবিত ৪৫ সে: নামাতে ২ সে, তুলতে ১ সে হলে প্রায় ১২ রেপ (ACSM)। প্ল্যাঙ্ক আর কার্ডিও নিজের লক্ষ্য-সময়ে চলে।" },
   perEx: { en: "About {n} min per exercise (3 sets with rest).", bn: "প্রতি এক্সারসাইজে প্রায় {n} মিনিট (বিশ্রামসহ ৩ সেট)।" },
