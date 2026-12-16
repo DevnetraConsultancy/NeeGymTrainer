@@ -21,7 +21,7 @@ export function Library() {
         {list.map((e) => (
           <button key={e.id} className="lib-row" onClick={() => go('ex/' + e.id)}>
             <Thumb ex={e} size={44} />
-            <div className="li-main"><b>{pick(e.name, lang)}</b><span className="muted tiny">{e.primary.map((m) => pick(MUSCLES[m], lang)).join(', ')} · {e.type === 'cardio' ? '' : num((exById[e.id] || e).rx.sets, lang) + '×'}{num((exById[e.id] || e).rx.reps[0], lang)}–{num((exById[e.id] || e).rx.reps[1], lang)}{e.type === 'cardio' ? ' ' + t('min') : e.type === 'time' ? ' ' + t('sec') : ''}</span></div>
+            <div className="li-main"><b>{pick(e.name, lang)}</b><span className="muted tiny">{e.primary.map((m) => pick(MUSCLES[m], lang)).join(', ')} · {e.type === 'cardio' ? '' : num((exById[e.id] || e).rx.sets, lang) + '×'}{num((exById[e.id] || e).rx.reps[0], lang)}{(exById[e.id] || e).rx.reps[1] !== (exById[e.id] || e).rx.reps[0] ? '–' + num((exById[e.id] || e).rx.reps[1], lang) : ''}{e.type === 'cardio' ? ' ' + t('min') : e.type === 'time' ? ' ' + t('sec') : ''}</span></div>
             {e.level > 1 && <span className="lib-badge">{t('advanced')}</span>}
             <Icon n="back" s={16} className="chev" />
           </button>
@@ -53,8 +53,8 @@ export function ExerciseDetail({ id, onBack }) {
   const facts = [
     [t('startWith'), pick(e.rx.start, lang)],
     r.last && [t('last'), cardio || hold || e.body ? `${r.last.reps.map(N).join(' / ')} ${unit}` : `${N(r.last.weight)} ${e.type === 'assist' ? t('helpKg') : t('kg')} · ${r.last.reps.map(N).join(' / ')} ${t('reps')}`],
-    !cardio && [t('speed'), hold ? t('holdVal') : t('speedVal')],
-    [t('effort'), cardio ? t('effortCardio') : hold ? t('effortHold') : e.body ? t('rirWarm') : t('effortVal')],
+    !cardio && [t('speed'), e.group === 'cooldown' ? t('stretchSpeed') : hold ? t('holdVal') : t('speedVal')],
+    [t('effort'), cardio ? t('effortCardio') : e.group === 'cooldown' ? t('stretchEffort') : hold ? t('effortHold') : e.body ? t('rirWarm') : t('effortVal')],
     e.compound && e.type === 'weight' && [t('warmSet'), t('warmSetVal')],
   ].filter(Boolean);
   return (
@@ -64,7 +64,7 @@ export function ExerciseDetail({ id, onBack }) {
         <h1>{pick(e.name, lang)}</h1>
         <div className="rxline">
           {!cardio && <span><b>{N(r.sets)}</b><small>{t('sets')}</small></span>}
-          <span><b>{N(e.rx.reps[0])}–{N(e.rx.reps[1])}</b><small>{unit}</small></span>
+          <span><b>{N(e.rx.reps[0])}{e.rx.reps[1] !== e.rx.reps[0] && <>–{N(e.rx.reps[1])}</>}</b><small>{unit}</small></span>
           {!cardio && <span><b>{N(rest)}</b><small>{t('sec')} {t('restShort')}</small></span>}
           <span><b>~{N(mins)}</b><small>{t('min')} {t('totalTime')}</small></span>
         </div>

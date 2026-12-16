@@ -135,6 +135,7 @@ export function Settings() {
       </section>
       <section className="card">
         <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle label={t('warmToggle')} on={prefs.warmup !== false} onChange={(v) => setPrefs({ warmup: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('coolToggle')}</span><Toggle label={t('coolToggle')} on={prefs.cooldown !== false} onChange={(v) => setPrefs({ cooldown: v })} /></div>
         <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle label={t('sound')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>

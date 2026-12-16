@@ -67,7 +67,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   const overlay = muscles || labels ? createOverlay({ scene, fig, container, spec, muscles, lang, labels }) : null;
 
   const getPose = (ph, sec) => (spec.pose ? spec.pose((sec / (spec.cycle || 1)) % 1, fig) : lerpPose(spec.A, spec.B, ph));
-  const anchorJoints = spec.anchor === 'feet' ? [fig.joints.lAnk, fig.joints.rAnk] : spec.anchor === 'hands' ? [fig.joints.lHand, fig.joints.rHand] : null;
+  const anchorJoints = spec.anchor === 'feet' ? [fig.joints.lAnk, fig.joints.rAnk] : spec.anchor === 'hands' ? [fig.joints.lHand, fig.joints.rHand] : spec.anchor === 'lfoot' ? [fig.joints.lAnk, fig.joints.lAnk] : null;
   let anchorRef = null;
   if (anchorJoints) { fig.apply(spec.A); anchorRef = fig.world(anchorJoints[0]).add(fig.world(anchorJoints[1])).multiplyScalar(0.5); }
 

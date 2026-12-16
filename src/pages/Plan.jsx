@@ -54,8 +54,8 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile } = useApp();
-  const block = planBlock(pid); const easy = easyFor(pid);
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile, guide } = useApp();
+  const block = planBlock(pid); const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
@@ -108,6 +108,7 @@ export function PlanList({ pid, sub }) {
       <div className="day-head">
         <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.length, lang)} {t('exN')}</span></div>
         <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
+      {rest7 && !block && <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('rest7T')}</b>{t('rest7Sub')}</div></div>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
       </div>
