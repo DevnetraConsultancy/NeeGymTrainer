@@ -64,6 +64,17 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   const fig = createMannequin({ skin: theme === 'dark' ? '#d9d3ca' : '#cfc8bd', joint: theme === 'dark' ? '#7d756b' : '#6f675d' });
   scene.add(fig.root);
   const update = spec.build ? spec.build(kit, scene, fig) : null;
+  // Realistic human for animations that ask for it: it copies the mannequin's pose each frame; the mannequin
+  // stays as the hidden driver (and as the fallback while loading or if the model can't load).
+  let human = null, sync = null, gone = false;
+  if (spec.human) {
+    import('./human.js').then(({ loadHuman, bindHuman }) => loadHuman(theme).then((h) => {
+      if (gone) { h.root.traverse((o) => { o.geometry && o.geometry.dispose(); }); return; }
+      sync = bindHuman(h, fig); human = h; scene.add(h.root);
+      fig.root.traverse((o) => { if (o.isMesh) o.visible = false; });
+      if (still !== null) { pose(still, still * 0.5); renderer.render(scene, camera); overlay && overlay.render(camera); }
+    })).catch((e) => console.warn('human model:', e));
+  }
   const overlay = muscles || labels ? createOverlay({ scene, fig, container, spec, muscles, lang, labels }) : null;
 
   const getPose = (ph, sec) => (spec.pose ? spec.pose((sec / (spec.cycle || 1)) % 1, fig) : lerpPose(spec.A, spec.B, ph));
@@ -81,6 +92,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
     fig.highlight(spec.active || [], spec.hold ? 0.55 + 0.45 * Math.sin(sec * 2) : ph);
     if (spec.pump) fig.biceps.forEach((b) => { b.visible = true; b.scale.set(0.036 * (1 + 0.55 * ph), 0.085 * (1 - 0.15 * ph), 0.034 * (1 + 1.1 * ph)); });
     if (update) update(fig, ph, p);
+    if (sync) sync();
     if (overlay) overlay.update(ph, sec);
   }
 
@@ -138,7 +150,7 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
   return {
     setPaused: (v) => { paused = v; },
     dispose: () => {
-      cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls && controls.dispose();
+      gone = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls && controls.dispose();
       // Free everything on the GPU: shapes, materials, textures and the WebGL context itself
       const mats = new Set();
       scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => mats.add(m)); });

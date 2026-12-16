@@ -434,12 +434,14 @@ export const ANIMS = {
     },
   },
   bike: {
-    cam: 'side', cues: ['Knee'], active: ['thigh', 'calf', 'pelvis'], cycle: 1.0,
+    // human: show the realistic MakeHuman body (human.js) instead of the mannequin (pilot: spin bike only)
+    cam: 'side', cues: ['Knee'], active: ['thigh', 'calf', 'pelvis'], cycle: 1.0, human: true,
     pose: (t, fig) => {
       const pitch = 28, base = { yaw: S, pos: [-0.12, 0.98, 0], pitch, spine: 10, neck: -25, lSh: [62, 8], lEl: 18 };
       fig.apply({ ...base });
       const hipL = fig.world(fig.joints.lHip), hipR = fig.world(fig.joints.rHip);
-      const a = t * 2 * Math.PI, c = V(0.2, 0.285, 0), r = 0.17; // knee bend at the bottom of the stroke ~30 deg (bike-fit range 25-35)
+      // Forward pedalling: rider faces +X, so the crank turns clockwise in the side view (top of the stroke moves forward)
+      const a = -t * 2 * Math.PI, c = V(0.2, 0.285, 0), r = 0.17; // knee bend at the bottom of the stroke ~30 deg (bike-fit range 25-35)
       const pl = V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), 0), pr = V(c.x - r * Math.cos(a), c.y - r * Math.sin(a), 0);
       const [lh, lk] = legIK(hipL, pl.clone().add(V(0, 0.06, 0)), pitch);
       const [rh, rk] = legIK(hipR, pr.clone().add(V(0, 0.06, 0)), pitch);
@@ -459,7 +461,7 @@ export const ANIMS = {
       scene.add(g);
       const pedals = [k.box(0.1, 0.02, 0.08, k.C.pad), k.box(0.1, 0.02, 0.08, k.C.pad)];
       pedals.forEach((p) => scene.add(p));
-      return (fig, ph, pose) => { pose._pedals.forEach((p, i) => { pedals[i].position.copy(p); pedals[i].position.z = i ? -0.09 : 0.09; }); };
+      return (fig, ph, pose) => { pose._pedals.forEach((p, i) => { pedals[i].position.copy(p); pedals[i].position.z = i ? 0.09 : -0.09; }); }; // left leg is on the far side (-Z) when facing +X
     },
   },
   leg_press: {
