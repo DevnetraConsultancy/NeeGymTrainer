@@ -97,9 +97,11 @@ export function PlanList({ pid, sub }) {
     return sum + n * (work + 3) + (n - 1) * restOf(e, prefs, profile) + 30;
   }, 0) / 60));
   const own = isCustom(pid);
-  // My Own: back to the standard order (order.js stdOrder). Other plans: back to the plan's own order.
+  // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
+  // Full body plans: back to the plan's own order.
+  const sortable = own || plan?.kind === 'single' || plan?.kind === 'focus';
   const reset = () => {
-    if (!own) { resetRoutine(pid); setMsg(null); return; }
+    if (!sortable) { resetRoutine(pid); setMsg(null); return; }
     const n = stdOrder(order, exById); setOrder(n); saveRoutine(pid, n); buzz(30); setMsg({ kind: 'ok', text: t('stdDone') });
   };
 
@@ -114,7 +116,7 @@ export function PlanList({ pid, sub }) {
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
-        {own ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
+        {sortable ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
       </div>
       {msg && (
         <div className={'banner ' + msg.kind}>
