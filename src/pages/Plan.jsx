@@ -8,6 +8,7 @@ import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { conflicts, newConflicts, safeSwaps, explain, buzz, stdOrder } from '../order.js';
+import DayHistory, { dayOf } from './DayHistory.jsx';
 
 function Row({ id, idx, flash, over, pid, easyOf }) {
   const { exById, lang, t, go, setsOf, prefs, profile } = useApp(); const e = exById[id];
@@ -30,8 +31,10 @@ function Row({ id, idx, flash, over, pid, easyOf }) {
 }
 
 function Calendar({ sel, onPick }) {
-  const { month, lang, t, cat } = useApp();
+  const { month, lang, t, cat, sessions, logs } = useApp();
   const short = (id) => cat.plans.find((p) => p.id === id)?.short || id;
+  // Days with any saved workout (also unfinished ones or ones on a rest day) get a small dot
+  const logged = new Set(sessions.filter((s) => s && (s.finished_at || logs.some((l) => l.session_id === s.id))).map(dayOf));
   return (
     <div className="cal">
       <span />{t('days').map((d, i) => <span key={i} className="dh">{d}</span>)}
@@ -39,8 +42,8 @@ function Calendar({ sel, onPick }) {
         <React.Fragment key={w}>
           <span className="wk">{t('wkShort')}{num(w, lang)}</span>
           {month.slots.filter((s) => s.week === w).map((s) => (
-            <button key={s.key} disabled={!s.train} onClick={() => onPick(s)}
-              className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (sel === s.key ? ' sel' : '')}>
+            <button key={s.key} data-day={s.key} disabled={!s.train && !s.past && !s.today} onClick={() => onPick(s)}
+              className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (logged.has(s.key) ? ' logged' : '') + (sel === s.key ? ' sel' : '')}>
               <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? <Icon n="check" s={12} /> : short(s.plan)}</b>}
             </button>
           ))}
@@ -54,8 +57,8 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile } = useApp();
-  const block = planBlock(pid); const easy = easyFor(pid);
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile, guide } = useApp();
+  const block = planBlock(pid); const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
@@ -97,9 +100,11 @@ export function PlanList({ pid, sub }) {
     return sum + n * (work + 3) + (n - 1) * restOf(e, prefs, profile) + 30;
   }, 0) / 60));
   const own = isCustom(pid);
-  // My Own: back to the standard order (order.js stdOrder). Other plans: back to the plan's own order.
+  // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
+  // Full body plans: back to the plan's own order.
+  const sortable = own || plan?.kind === 'single' || plan?.kind === 'focus';
   const reset = () => {
-    if (!own) { resetRoutine(pid); setMsg(null); return; }
+    if (!sortable) { resetRoutine(pid); setMsg(null); return; }
     const n = stdOrder(order, exById); setOrder(n); saveRoutine(pid, n); buzz(30); setMsg({ kind: 'ok', text: t('stdDone') });
   };
 
@@ -108,12 +113,13 @@ export function PlanList({ pid, sub }) {
       <div className="day-head">
         <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.length, lang)} {t('exN')}</span></div>
         <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
+      {rest7 && !block && <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('rest7T')}</b>{t('rest7Sub')}</div></div>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
-        {own ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
+        {sortable ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
       </div>
       {msg && (
         <div className={'banner ' + msg.kind}>
@@ -185,8 +191,9 @@ export default function Plan() {
         <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} /><Icon n="check" s={12} /></span></div>
         <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
-      <h3 className="day-h3">{planTitle(plan, t, lang)}</h3>
-      <PlanList key={tab} pid={tab} sub={<><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i></>} />
+      {sel && (sel.past || sel.today) && <DayHistory date={sel.date} />}
+      {sel?.train && <><h3 className="day-h3">{planTitle(plan, t, lang)}</h3>
+      <PlanList key={tab} pid={tab} sub={<><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i></>} /></>}
     </div>
   );
 }

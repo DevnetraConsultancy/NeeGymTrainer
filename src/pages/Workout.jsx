@@ -231,7 +231,7 @@ export default function Workout({ pid }) {
     : { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) };
   // Right button: Skip before the set / after the timer (saves nothing); Done while the set runs (saves it)
   const nextBtn = stage === 'go' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) } : { ic: 'skip', lb: t('skip'), fn: skipEx };
-  const tip = firstBig && setNo === 1 ? t('warmSet') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
+  const tip = ex.group === 'cooldown' ? pick(ex.rx.start, lang) : firstBig && setNo === 1 ? t('warmSet') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
   const doneN = items.filter((_, k) => isDoneAt(k)).length;
   const list = (onRest) => (
     <div className={'wk-list' + (onRest ? ' on-rest' : '')} ref={onRest ? null : listRef}>

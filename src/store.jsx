@@ -20,7 +20,10 @@ const mergePlans = (db) => mergeById(db, PLANS);
 export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], bb_back_squat: ['smith_squat', 'leg_press'], bb_bench_press: ['db_bench_press', 'decline_press'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'], bb_deadlift: ['hip_thrust', 'db_rdl'], bb_ohp: ['shoulder_press', 'db_shoulder_press'], bb_row: ['low_row', 'seated_row'], bb_rdl: ['db_rdl', 'leg_curl'], db_bulgarian: ['db_split_squat', 'leg_press'] };
 // One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
 const SINGLE_CAP = 10;
-const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup';
+export const COOL = ['calf_stretch', 'quad_stretch', 'chest_stretch', 'hip_flexor_stretch', 'childs_pose', 'hamstring_stretch'];
+// Which trained muscles call for each stretch
+const COOL_FOR = { calf_stretch: ['calves'], quad_stretch: ['quads'], chest_stretch: ['chest', 'front_delts'], hip_flexor_stretch: ['quads', 'glutes'], childs_pose: ['lats', 'traps', 'lower_back', 'rear_delts'], hamstring_stretch: ['hamstrings', 'glutes'] };
+const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown';
 export const useApp = () => useContext(Ctx);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -100,8 +103,12 @@ export function AppProvider({ children }) {
     // Built-in exercises the DB does not have yet (new ones) are added too, so new plans work before the DB insert
     if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => tcName(x.data)), exercises: mergeById(e.data.map((x) => tcName(x.data)), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
-    if (s.data) setSessions(s.data);
-    if (l.data) setLogs(l.data);
+    // Deletes still waiting in the offline queue: hide those rows now, so a deleted workout never comes back on reload
+    const dq = LS.get('ng_queue_' + user.id, []).filter((op) => op.t === 'del');
+    const goneS = new Set(dq.filter((op) => op.table === 'sessions').map((op) => op.match.id));
+    const goneL = (x) => goneS.has(x.session_id) || dq.some((op) => op.table === 'set_logs' && Object.entries(op.match).every(([k, v]) => x[k] === v));
+    if (s.data) setSessions(s.data.filter((x) => !goneS.has(x.id)));
+    if (l.data) setLogs(l.data.filter((x) => !goneL(x)));
   }, [user]);
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -134,6 +141,7 @@ export function AppProvider({ children }) {
   const setsOf0 = useCallback((ex) => {
     let n = setsFor(ex, month.week, split === 'full' ? Math.min(3, month.setsDays) : month.setsDays, style);
     if (ex.type === 'cardio') return n;
+    if (ex.group === 'cooldown') return ex.rx.sets; // one hold per side, never cut
     if (learnCap(ctx, month.cycle)) n = Math.min(n, 2);
     if (comeback?.setsLess) n = Math.max(1, n - 1);
     return n;
@@ -182,8 +190,22 @@ export function AppProvider({ children }) {
       items.splice(at, 0, { id: 'arm_warmup' });
     }
     if (needsFinisher && exById.treadmill_walk) items.push({ id: 'treadmill_walk', finisher: true });
+    // Cool-down stretches after every lifting workout: standing ones first, then kneeling, then seated
+    // (ACSM, Garber 2011: static stretches held 10-30 s, best when the muscles are warm). Settings can turn it off.
+    // Only stretches for muscles the day's lifts worked, at most 4 (about 5 min): the most-worked first.
+    if (prefs.cooldown !== false) {
+      const lifts = items.map((x) => exById[x.id]).filter((e) => isLift(e) && e.group !== 'core');
+      // Greedy: each pick covers the most trained muscles not covered yet, so a full-body day gets legs, chest and back
+      const left = new Set(lifts.flatMap((e) => e.primary || [])); const pickd = [];
+      while (pickd.length < 4) {
+        const gain = (id) => COOL_FOR[id].filter((m) => left.has(m)).length;
+        const id = COOL.filter((c) => exById[c] && !pickd.includes(c) && !items.some((x) => x.id === c)).sort((a, b) => gain(b) - gain(a))[0];
+        if (!id || !gain(id)) break; pickd.push(id); COOL_FOR[id].forEach((m) => left.delete(m));
+      }
+      COOL.filter((id) => pickd.includes(id)).forEach((id) => items.push({ id }));
+    }
     return items;
-  }, [planOrder, needsFinisher, exById, prefs.warmup]);
+  }, [planOrder, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
@@ -214,13 +236,23 @@ export function AppProvider({ children }) {
   // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
   // session is blocked, today is a recovery day: light cardio only. The calendar's coming days follow the same order.
   const rotation = useMemo(() => rotationFor(split, daysN), [split, daysN]);
+  // At most 6 training days in any 7: after 6 days in a row with a lifting workout (cardio-only days don't
+  // count), today is a full rest day. ACSM 2009: even advanced lifters train 4-6 days a week; recovery has to be
+  // planned (Meeusen 2013 ECSS/ACSM overtraining consensus). Covers Flex mode and extra On Focus / My Own days.
+  const sixInRow = useMemo(() => {
+    const days = new Set(finished.filter((s) => s.plan_key !== 'F_CA').map((s) => ymd(new Date(s.finished_at))));
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    for (let k = 0; k < 6; k++) { d.setDate(d.getDate() - 1); if (!days.has(ymd(d))) return false; }
+    return true;
+  }, [finished]);
   const guide = useMemo(() => {
     const todayKey = ymd(new Date());
     const fin = [...finished].sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
     const last = fin.find((s) => rotation.includes(s.plan_key));
     const from = last ? (rotation.indexOf(last.plan_key) + 1) % rotation.length : 0;
     const doneToday = fin.some((s) => ymd(new Date(s.finished_at)) === todayKey && s.plan_key !== 'F_CA');
-    const trainDay = !!month.todaySlot?.train && !doneToday;
+    const rest7 = sixInRow && !doneToday;
+    const trainDay = !!month.todaySlot?.train && !doneToday && !rest7;
     let plan = rotation[from], recovery = false;
     if (trainDay) {
       // A workout of the rotation started today and not finished comes first: continue it with its full list
@@ -228,8 +260,8 @@ export function AppProvider({ children }) {
       const ok = open || rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
       if (ok) plan = ok; else { plan = 'F_CA'; recovery = true; }
     }
-    return { plan, trainDay, doneToday, recovery, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
-  }, [finished, rotation, month, planBlock, openToday]);
+    return { plan, trainDay, doneToday, recovery, rest7, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
+  }, [finished, rotation, month, planBlock, openToday, sixInRow]);
   const todayPlan = guide.plan;
   // Calendar labels: done days show what was done; today and later training days continue the guided rotation
   const monthX = useMemo(() => {
@@ -239,7 +271,7 @@ export function AppProvider({ children }) {
     const lbl = (s) => {
       if (!s.train) return s;
       if (s.done && byDay.has(s.key)) return { ...s, plan: byDay.get(s.key) };
-      if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : s;
+      if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : guide.rest7 ? { ...s, train: false, plan: null } : s;
       if (s.past) return s;
       if (split === 'full' && ['A', 'B', 'C'].includes(prev?.plan) && prev?.train) return { ...s, plan: 'F_CA' };
       const plan = rotation[k % rotation.length]; k++; return { ...s, plan };
@@ -247,7 +279,9 @@ export function AppProvider({ children }) {
     const slots = month.slots.map((s) => (prev = lbl(s)));
     const todaySlot = slots.find((x) => x.today);
     const nx = slots.find((x) => x.train && !x.past && !x.done && !x.today && x.plan !== 'F_CA');
-    const next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
+    let next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
+    // 7th day in a row: the next workout is tomorrow at the earliest
+    if (guide.rest7 && next?.today) { const d = new Date(next.date); d.setDate(d.getDate() + 1); next = { ...next, date: d, key: ymd(d), today: false, plan: guide.plan }; }
     return { ...month, slots, todaySlot, next };
   }, [month, finished, guide, rotation, split]);
   // Level-up hint: a beginner who trained ~2+ times a week for 12 weeks (ACSM 2009: novice -> intermediate)
@@ -273,7 +307,12 @@ export function AppProvider({ children }) {
   // Offline-safe writes: each user has an ordered queue in localStorage. Writes run in order
   // (a session before its sets), and the queue is retried on load and when the phone comes back online.
   const qKey = user ? 'ng_queue_' + user.id : null;
-  const runOp = (op) => (op.t === 'upd' ? db.from(op.table).update(op.row).eq(op.key, op.val) : db.from(op.table).insert(op.row));
+  const runOp = (op) => {
+    if (op.t === 'upd') return db.from(op.table).update(op.row).eq(op.key, op.val);
+    // 'del': delete the rows that match every field in op.match (RLS keeps it to the user's own rows)
+    if (op.t === 'del') return Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).delete());
+    return db.from(op.table).insert(op.row);
+  };
   const flushing = useRef(false);
   const flush = useCallback(async () => {
     if (!qKey || flushing.current) return; flushing.current = true;
@@ -347,6 +386,35 @@ export function AppProvider({ children }) {
     await send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: now }, key: 'user_id', val: user.id });
   }, [user, send]);
 
+  // Delete a workout from history (Plan calendar > day > Delete). Every number in the app is worked out from
+  // `sessions` + `logs` (calendar ticks, Today's plan rotation, 48 h muscle rest, weekly cardio, next weights,
+  // progress chart), so removing the rows here and in the DB removes the workout from all of them at once.
+  // The DB deletes go through the same ordered offline queue, after any insert of the same rows still waiting.
+  const fixNextPlan = useCallback((left) => {
+    const abc = ['A', 'B', 'C'];
+    const last = left.filter((x) => x.finished_at && abc.includes(x.plan_key)).sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at))[0];
+    const nextPlan = last ? abc[(abc.indexOf(last.plan_key) + 1) % 3] : 'A';
+    if (profile && profile.next_plan === nextPlan) return;
+    setProfile((p) => (p ? { ...p, next_plan: nextPlan } : p));
+    send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: new Date().toISOString() }, key: 'user_id', val: user.id });
+  }, [profile, user, send]);
+  const deleteSession = useCallback(async (sid) => {
+    const left = sessions.filter((x) => x.id !== sid);
+    setSessions(left); setLogs((l) => l.filter((x) => x.session_id !== sid));
+    const a = await send({ t: 'del', table: 'set_logs', match: { session_id: sid } });
+    const b = await send({ t: 'del', table: 'sessions', match: { id: sid } });
+    fixNextPlan(left);
+    if (a?.error || b?.error) throw a?.error || b?.error;
+  }, [sessions, send, fixNextPlan]);
+  // One exercise of a workout. If it was the workout's last exercise, the whole workout goes (an empty
+  // finished workout would still tick the calendar and move the rotation).
+  const deleteExercise = useCallback(async (sid, exId) => {
+    if (!logs.some((x) => x.session_id === sid && x.exercise_id !== exId)) return deleteSession(sid);
+    setLogs((l) => l.filter((x) => !(x.session_id === sid && x.exercise_id === exId)));
+    const r = await send({ t: 'del', table: 'set_logs', match: { session_id: sid, exercise_id: exId } });
+    if (r?.error) throw r.error;
+  }, [logs, send, deleteSession]);
+
   // Profile photo: prefs.photo = 'own' (uploaded) | 'none' (initial letter) | unset = Google photo
   const photo = prefs.photo === 'none' ? null : prefs.photo === 'own' ? ownPhoto : user?.image || null;
   const googlePhoto = user?.image || null;
@@ -374,6 +442,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+  if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

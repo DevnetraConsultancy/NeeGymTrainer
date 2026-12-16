@@ -15,7 +15,7 @@ const STEPS = [
   ]],
   ['bolt', L("How Today's plan thinks for you", 'আজকের প্ল্যান কীভাবে আপনার জন্য ঠিক হয়'), [
     L("Only Today's plan is chosen by the app, from your profile and your history. On Focus and Custom are your own choice.", 'শুধু "আজকের প্ল্যান" অ্যাপ বেছে দেয়, আপনার প্রোফাইল আর আগের কাজ দেখে। অন ফোকাস আর কাস্টম আপনার নিজের পছন্দ।'),
-    L('Experience: New = full body, 2 sets of 10–12. Some = 3 sets; Upper / Lower at 4+ days. A lot = up to 4 sets of 6–12; Push / Pull / Legs at 5–6 days.', 'অভিজ্ঞতা: নতুন = ফুল বডি, ১০–১২ রেপের ২ সেট। কিছুটা = ৩ সেট; ৪+ দিনে উপর / নিচ। অনেক = ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।'),
+    L('Experience (how long you trained regularly): under 6 months = full body, 2 sets of 10–12. 6 months–2 years = 3 sets; Upper / Lower at 4+ days. Over 2 years = up to 4 sets of 6–12; Push / Pull / Legs at 5–6 days.', 'অভিজ্ঞতা (কতদিন নিয়মিত জিম): ৬ মাসের কম = ফুল বডি, ১০–১২ রেপের ২ সেট। ৬ মাস–২ বছর = ৩ সেট; ৪+ দিনে উপর / নিচ। ২ বছরের বেশি = ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।'),
     L('Under 18: light weights, 10–15 reps, machines first, at most 2–3 sets, full body only. Train with an adult or trainer nearby.', '১৮-র কম: হালকা ওজন, ১০–১৫ রেপ, আগে মেশিন, বড়জোর ২–৩ সেট, শুধু ফুল বডি। পাশে কোনো বড় বা ট্রেনার রাখুন।'),
     L('BMI 30 or more: machines and easy moves for the first 4 weeks, walking or bike, cardio goal 250 min a week.', 'BMI ৩০ বা বেশি: প্রথম ৪ সপ্তাহ মেশিন আর সহজ মুভ, হাঁটা বা সাইকেল, সপ্তাহে ২৫০ মিনিট কার্ডিও।'),
     L('Missed 1–2 days: nothing is lost, the next workout in order comes. Away 8–20 days: weights −10%. Away 3+ weeks: about half the weight and 1 set less for a week, then back up in ~3 workouts.', '১–২ দিন বাদ গেলে: কিছু হারায় না, ক্রমের পরেরটা আসে। ৮–২০ দিন বিরতি: ওজন −১০%। ৩+ সপ্তাহ: এক সপ্তাহ প্রায় অর্ধেক ওজন আর ১ সেট কম, তারপর ~৩ ওয়ার্কআউটে আবার আগের জায়গায়।'),
@@ -25,6 +25,7 @@ const STEPS = [
   ['plan', L('Days a week decide the plan', 'সপ্তাহে কদিন, সেটাই প্ল্যান ঠিক করে'), [
     L('2–3 days: full body, a rest day between (never two days in a row). New lifters at 4–6 days: full body 3 days, light cardio between.', '২–৩ দিন: ফুল বডি, মাঝে একদিন বিশ্রাম (পরপর দুদিন কখনো নয়)। নতুনরা ৪–৬ দিন বাছলে: ৩ দিন ফুল বডি, মাঝে হালকা কার্ডিও।'),
     L('4 days: Upper / Lower body. 5–6 days: Push / Pull / Legs (for people who already train).', '৪ দিন: উপর / নিচ ভাগ। ৫–৬ দিন: পুশ / পুল / লেগস (যাঁরা আগে থেকে করছেন)।'),
+    L('Never 7 days: after 6 training days in a row the app gives a full rest day, also in Flex mode (ACSM: at most 6 days a week).', '৭ দিন কখনো নয়: টানা ৬ দিন ট্রেনিংয়ের পর অ্যাপ এক দিন পুরো বিশ্রাম দেয়, Flex-এও (ACSM: সপ্তাহে সর্বোচ্চ ৬ দিন)।'),
     L('Every muscle works twice a week and rests about 48 h. If a muscle worked in the last 2 days, Start stays locked and shows when it is free.', 'প্রতিটা মাসল সপ্তাহে ২ বার খাটে, মাঝে প্রায় ৪৮ ঘণ্টা বিশ্রাম। গত ২ দিনে কোনো মাসল খাটলে "শুরু" বন্ধ থাকে, কবে খুলবে লেখা থাকে।'),
   ]],
   ['clock', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [
@@ -36,7 +37,8 @@ const STEPS = [
   ['grip', L('Changing the order', 'ক্রম বদলানো'), [
     L('Hold ⋮ and drag. Green = safe, red = not safe (it moves back).', '⋮ ধরে টানুন। সবুজ = ঠিক, লাল = ঠিক না (আগের জায়গায় ফিরে যায়)।'),
     L('Rules: warm-up first, big exercises before small ones for the same muscle, core near the end.', 'নিয়ম: ওয়ার্ম-আপ আগে, একই মাসলের বড় এক্সারসাইজ ছোটটার আগে, কোর শেষের দিকে।'),
-    L('One rule for every list (As per Standard, On Focus, My Own): cardio 5–10 min, then free-hand moves (body-weight squat before leg lifts, push-up before chest or shoulder presses), then machines. The app adds missing free-hand moves itself.', 'সব তালিকায় একই নিয়ম (স্ট্যান্ডার্ড, অন ফোকাস, মাই ওন): আগে কার্ডিও ৫–১০ মিনিট, তারপর ফ্রি-হ্যান্ড (পায়ের মেশিনের আগে ফ্রি-হ্যান্ড স্কোয়াট, বুক বা কাঁধের প্রেসের আগে পুশ-আপ), তারপর মেশিন। না থাকলে অ্যাপ নিজেই যোগ করে।'),
+    L('One rule for every list (As per Standard, On Focus, My Own): cardio 5–10 min, then up to 3 free-hand moves that match the day (squat before leg lifts, glute bridge before hip lifts, push-up before presses, Y-T-W before rows, calf raise before calf work, reverse lunge before single-leg lifts), then machines. The app adds them itself.', 'সব তালিকায় একই নিয়ম (স্ট্যান্ডার্ড, অন ফোকাস, মাই ওন): আগে কার্ডিও ৫–১০ মিনিট, তারপর দিনের সাথে মিলিয়ে সর্বোচ্চ ৩টা ফ্রি-হ্যান্ড (পায়ের মেশিনের আগে স্কোয়াট, কোমরের লিফটের আগে গ্লুট ব্রিজ, প্রেসের আগে পুশ-আপ, রো-এর আগে Y-T-W, কাফের আগে কাফ রেইজ, এক পায়ের লিফটের আগে রিভার্স লাঞ্জ), তারপর মেশিন। অ্যাপ নিজেই যোগ করে।'),
+    L('At the end: up to 4 stretches for the muscles you worked, 30 s each (each side), about 5 minutes. Mild tightness, never pain (ACSM). Turn it off in Settings.', 'শেষে: আজ যে পেশি খেটেছে তার জন্য সর্বোচ্চ ৪টা স্ট্রেচ, প্রতিটা ৩০ সেকেন্ড (প্রতি পাশে), প্রায় ৫ মিনিট। শুধু হালকা টান, ব্যথা নয় (ACSM)। সেটিংসে বন্ধ করা যায়।'),
   ]],
   ['chart', L('When the weight goes up', 'ওজন কখন বাড়বে'), [
     L('All sets at the top of the rep range, two workouts in a row: the weight goes up, by at most about 10%.', 'পরপর দুই দিন সব সেটে রেপের ওপরের সংখ্যা পারলে: ওজন বাড়বে, বড়জোর প্রায় ১০%।'),
@@ -76,7 +78,7 @@ const TERMS = [
 export default function Guide() {
   const { lang, cat, exById } = useApp();
   const full = ['A', 'B', 'C'].map((id) => cat.plans.find((p) => p.id === id)).filter(Boolean);
-  const lifts = (p) => p.items.map((id) => exById[id]).filter((e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'core');
+  const lifts = (p) => p.items.map((id) => exById[id]).filter((e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'core' && e.group !== 'cooldown');
   const [first, ...rest] = STEPS;
   const Sec = ([ic, title, lines]) => (
     <section key={title.en} className="card guide-sec">
