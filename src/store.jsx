@@ -20,6 +20,12 @@ const mergePlans = (db) => mergeById(db, PLANS);
 export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], bb_back_squat: ['smith_squat', 'leg_press'], bb_bench_press: ['db_bench_press', 'decline_press'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'], bb_deadlift: ['hip_thrust', 'db_rdl'], bb_ohp: ['shoulder_press', 'db_shoulder_press'], bb_row: ['low_row', 'seated_row'], bb_rdl: ['db_rdl', 'leg_curl'], db_bulgarian: ['db_split_squat', 'leg_press'] };
 // One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
 const SINGLE_CAP = 10;
+// Extra work on the same day (On Focus / My Own after another workout today): each muscle gets at most DAY_CAP hard
+// sets in one day, counted from every workout saved today. Gains level off at ~11 sets per muscle per session
+// (Remmert, Pelland et al. 2025 meta-regression, SportRxiv 537). The next day the 48 h rule applies as before (ACSM 2009).
+export const DAY_CAP = 10;
+const isExtra = (plan) => !!plan && (plan.kind === 'single' || plan.kind === 'focus' || plan.kind === 'custom');
+const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export const COOL = ['calf_stretch', 'quad_stretch', 'chest_stretch', 'hip_flexor_stretch', 'childs_pose', 'hamstring_stretch'];
 // Which trained muscles call for each stretch
 const COOL_FOR = { calf_stretch: ['calves'], quad_stretch: ['quads'], chest_stretch: ['chest', 'front_delts'], hip_flexor_stretch: ['quads', 'glutes'], childs_pose: ['lats', 'traps', 'lower_back', 'rear_delts'], hamstring_stretch: ['hamstrings', 'glutes'] };
@@ -173,7 +179,7 @@ export function AppProvider({ children }) {
   }, [planOrder0, easyMap, exById]);
   const easyFor = useCallback((pid) => easyMap(pid, planOrder0(pid)), [easyMap, planOrder0]);
   // Sets for one exercise; an On Focus (single area) session is capped at SINGLE_CAP hard sets
-  const setsOf = useCallback((ex, pid) => {
+  const setsOfPlan = useCallback((ex, pid) => {
     const n = setsOf0(ex); const plan = pid && catX.plans.find((p) => p.id === pid);
     if (!plan || plan.kind !== 'single' || !isLift(ex)) return n;
     const lifts = planOrder(pid).map((id) => exById[id]).filter(isLift);
@@ -181,9 +187,47 @@ export function AppProvider({ children }) {
     for (let k = per.length - 1; total > SINGLE_CAP && k >= 0; k = k === 0 ? per.length - 1 : k - 1) { if (per[k] > 1) { per[k]--; total--; } else if (per.every((x) => x <= 1)) break; }
     const at = lifts.findIndex((e) => e.id === ex.id); return at < 0 ? n : per[at];
   }, [setsOf0, catX, planOrder, exById]);
+  // Today's workouts started but not finished, by plan: their own sets must not block the same plan, so a
+  // half-done workout can be continued with its full list (it is the same session, not a new one on tired muscles)
+  const openToday = useMemo(() => {
+    const k = ymd(new Date()); const m = new Map();
+    sessions.forEach((s) => { if (s && !s.finished_at && s.started_at && ymd(new Date(s.started_at)) === k) { if (!m.has(s.plan_key)) m.set(s.plan_key, new Set()); m.get(s.plan_key).add(s.id); } });
+    return m;
+  }, [sessions]);
+  // Hard sets per main muscle saved today (lifts only; core, cardio, warm-up and stretches don't count). Deleted
+  // workouts are gone from `logs`, so they never count. `skip` = this plan's own unfinished session today, so a
+  // workout in progress keeps its list.
+  const setsToday = useCallback((skip) => {
+    const since = dayStart(); const out = new Map();
+    logs.forEach((l) => { if (new Date(l.created_at).getTime() < since || l.set_no >= FINISHER_SET || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, (out.get(m) || 0) + 1)); });
+    return out;
+  }, [logs, exById]);
+  // On Focus / My Own after another workout today: sets left for each lift so no main muscle passes DAY_CAP today.
+  // Earlier lifts in the list get their sets first. null = nothing trained today (no change).
+  const dayLeft = useCallback((pid) => {
+    const plan = catX.plans.find((p) => p.id === pid); if (!isExtra(plan)) return null;
+    const done = setsToday(openToday.get(pid)); if (!done.size) return null;
+    const used = new Map(done); const left = {};
+    planOrder(pid).forEach((id) => {
+      const e = exById[id]; if (!isLift(e) || e.group === 'core' || id in left) return;
+      const room = Math.min(...(e.primary || []).map((m) => DAY_CAP - (used.get(m) || 0)));
+      const n = Math.max(0, Math.min(setsOfPlan(e, pid), room)); left[id] = n;
+      (e.primary || []).forEach((m) => used.set(m, (used.get(m) || 0) + n));
+    });
+    return { left, done, used };
+  }, [catX, setsToday, openToday, planOrder, exById, setsOfPlan]);
+  // plain = the plan as written (calendar days other than today), without today's limits
+  const setsOf = useCallback((ex, pid, plain) => {
+    const n = setsOfPlan(ex, pid); if (plain || !pid || !isLift(ex) || ex.group === 'core') return n;
+    const d = dayLeft(pid); if (!d) return n;
+    if (ex.id in d.left) return d.left[ex.id];
+    // A swap from outside the list ("Machine busy"): whatever room its muscles still have today
+    return Math.max(0, Math.min(n, ...(ex.primary || []).map((m) => DAY_CAP - (d.used.get(m) || 0))));
+  }, [setsOfPlan, dayLeft]);
   const needsFinisher = profile && (profile.goal === 'fat' || (bmi && bmi >= 25));
-  const workoutItems = useCallback((pid) => {
-    const items = planOrder(pid).map((id) => ({ id }));
+  const workoutItems = useCallback((pid, plain) => {
+    const dl = plain ? null : dayLeft(pid); // lifts with no sets left today are left out
+    const items = planOrder(pid).filter((id) => !(dl && dl.left[id] === 0)).map((id) => ({ id }));
     // Arm warm-up before full body: after the cardio warm-up, before the first lift (McCrary 2015 review)
     if (['A', 'B', 'C'].includes(pid) && prefs.warmup !== false && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
       let at = 0; while (at < items.length && exById[items[at].id]?.group === 'cardio') at++;
@@ -205,32 +249,42 @@ export function AppProvider({ children }) {
       COOL.filter((id) => pickd.includes(id)).forEach((id) => items.push({ id }));
     }
     return items;
-  }, [planOrder, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
+  }, [planOrder, dayLeft, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
-  const musclesSince = useCallback((skip) => {
+  const musclesSince = useCallback((skip, until) => {
     const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1); const since = y.getTime(); const out = new Map();
-    logs.forEach((l) => { const at = new Date(l.created_at).getTime(); if (at < since || l.set_no >= 100 || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, Math.max(out.get(m) || 0, at))); });
+    logs.forEach((l) => { const at = new Date(l.created_at).getTime(); if (at < since || (until && at >= until) || l.set_no >= 100 || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, Math.max(out.get(m) || 0, at))); });
     return out;
   }, [logs, exById]);
   const recentMuscles = useMemo(() => musclesSince(null), [musclesSince]);
   const recentAreas = useMemo(() => new Set([...recentMuscles.keys()]), [recentMuscles]);
-  // Today's workouts started but not finished, by plan: their own sets must not block the same plan, so a
-  // half-done workout can be continued with its full list (it is the same session, not a new one on tired muscles)
-  const openToday = useMemo(() => {
-    const k = ymd(new Date()); const m = new Map();
-    sessions.forEach((s) => { if (s && !s.finished_at && s.started_at && ymd(new Date(s.started_at)) === k) { if (!m.has(s.plan_key)) m.set(s.plan_key, new Set()); m.get(s.plan_key).add(s.id); } });
-    return m;
-  }, [sessions]);
-  // Why a plan can't start now: the muscles it shares with the last 2 days, and the first day it is free again
-  const planBlock = useCallback((pid) => {
+  // Why a plan can't start now: the muscles it shares with the last 2 days, and the first day it is free again.
+  // The 48 h rule on its own (today + yesterday): used for the Today's plan rotation and Full body plans
+  const planBlock48 = useCallback((pid) => {
     const rm = openToday.has(pid) ? musclesSince(openToday.get(pid)) : recentMuscles;
     const ms = new Set(); planOrder(pid).forEach((id) => { const e = exById[id]; if (isLift(e) && e.group !== 'core') (e.primary || []).forEach((m) => rm.has(m) && ms.add(m)); });
     if (!ms.size) return null;
     const last = Math.max(...[...ms].map((m) => rm.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2);
     return { muscles: [...ms], free };
   }, [planOrder, exById, recentMuscles, musclesSince, openToday]);
+  // On Focus / My Own: only muscles trained before today block (48 h); muscles trained today may get more sets the
+  // same day up to DAY_CAP, and the list is locked only when none of its lifts has a set left today.
+  const planBlock = useCallback((pid, plain) => {
+    const plan = catX.plans.find((p) => p.id === pid);
+    if (isExtra(plan) && !plain) {
+      const t0 = dayStart(); const rm = musclesSince(openToday.get(pid), t0);
+      const ms = new Set(); planOrder(pid).forEach((id) => { const e = exById[id]; if (isLift(e) && e.group !== 'core') (e.primary || []).forEach((m) => rm.has(m) && ms.add(m)); });
+      if (ms.size) { const last = Math.max(...[...ms].map((m) => rm.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2); return { muscles: [...ms], free }; }
+      const d = dayLeft(pid); const ids = d ? Object.keys(d.left) : [];
+      if (!ids.length || ids.some((id) => d.left[id] > 0)) return null;
+      const full = new Set(); ids.forEach((id) => (exById[id].primary || []).forEach((m) => (d.done.get(m) || 0) >= DAY_CAP && full.add(m)));
+      const free = new Date(t0); free.setDate(free.getDate() + 2);
+      return { muscles: [...full], free, cap: true };
+    }
+    return planBlock48(pid);
+  }, [catX, planOrder, exById, musclesSince, openToday, dayLeft, planBlock48]);
   // Today's plan, fully guided: the rotation for the user's split (full body A→B→C, upper/lower, push/pull/legs)
   // continues from the last workout really finished (not from the calendar), and a session whose main muscles
   // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
@@ -256,12 +310,12 @@ export function AppProvider({ children }) {
     let plan = rotation[from], recovery = false;
     if (trainDay) {
       // A workout of the rotation started today and not finished comes first: continue it with its full list
-      const open = rotation.find((id) => openToday.has(id) && !planBlock(id));
-      const ok = open || rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
+      const open = rotation.find((id) => openToday.has(id) && !planBlock48(id));
+      const ok = open || rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock48(id));
       if (ok) plan = ok; else { plan = 'F_CA'; recovery = true; }
     }
     return { plan, trainDay, doneToday, recovery, rest7, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
-  }, [finished, rotation, month, planBlock, openToday, sixInRow]);
+  }, [finished, rotation, month, planBlock48, openToday, sixInRow]);
   const todayPlan = guide.plan;
   // Calendar labels: done days show what was done; today and later training days continue the guided rotation
   const monthX = useMemo(() => {
@@ -441,7 +495,7 @@ export function AppProvider({ children }) {
     await signOut();
   }, [flush, qKey, signOut]);
 
-  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
+  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
     logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

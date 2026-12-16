@@ -27,6 +27,7 @@ const STEPS = [
     L('4 days: Upper / Lower body. 5–6 days: Push / Pull / Legs (for people who already train).', '৪ দিন: উপর / নিচ ভাগ। ৫–৬ দিন: পুশ / পুল / লেগস (যাঁরা আগে থেকে করছেন)।'),
     L('Never 7 days: after 6 training days in a row the app gives a full rest day, also in Flex mode (ACSM: at most 6 days a week).', '৭ দিন কখনো নয়: টানা ৬ দিন ট্রেনিংয়ের পর অ্যাপ এক দিন পুরো বিশ্রাম দেয়, Flex-এও (ACSM: সপ্তাহে সর্বোচ্চ ৬ দিন)।'),
     L('Every muscle works twice a week and rests about 48 h. If a muscle worked in the last 2 days, Start stays locked and shows when it is free.', 'প্রতিটা মাসল সপ্তাহে ২ বার খাটে, মাঝে প্রায় ৪৮ ঘণ্টা বিশ্রাম। গত ২ দিনে কোনো মাসল খাটলে "শুরু" বন্ধ থাকে, কবে খুলবে লেখা থাকে।'),
+    L('Same day, more work: after a workout you may still open On Focus or My Own. Muscles already worked today get more sets only up to 10 hard sets a day (Remmert 2025); the list shows "today 3/10" and greys out lifts with no sets left. Muscles trained yesterday stay locked (48 h).', 'একই দিনে আরও কাজ: ওয়ার্কআউটের পর On Focus বা নিজের লিস্ট খুলতে পারবেন। আজ যে পেশি খেটেছে, সেটা দিনে সর্বোচ্চ ১০টা কঠিন সেট পর্যন্ত পাবে (Remmert 2025)। লিস্টে "আজ ৩/১০" লেখা থাকে, যার সেট বাকি নেই সেটা ধূসর হয়। গতকাল খাটা পেশি বন্ধই থাকে (৪৮ ঘণ্টা)।'),
   ]],
   ['clock', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [
     L('Weeks 1–2: 2 sets of each exercise, so the body gets used to it.', 'সপ্তাহ ১–২: প্রতিটায় ২ সেট, শরীর যাতে মানিয়ে নেয়।'),
