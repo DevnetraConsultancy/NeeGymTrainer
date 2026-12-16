@@ -1028,6 +1028,89 @@ export const ANIMS = {
     B: { yaw: 0, pos: [0, 0.43, 0], roll: 72, lHip: [0, 3], lKnee: 0, lSh: [0, 8], lEl: 0, rSh: [0, 90], rEl: 90 },
     build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0.15, 0.008, 0)); },
   },
+  // ---- More free-hand warm-ups (ACE / NSCA technique). Angles checked with the pose solver: feet flat, nothing under the mat.
+  glute_bridge: {
+    cam: 'side', cues: ['Hip', 'Knee'], active: ['pelvis', 'thigh'], anchor: 'feet',
+    // On the back, knees bent, feet flat. Top: shoulders, hips and knees in one straight line, knees ~90 deg (ACE).
+    A: { yaw: S, pos: [0, 0.11, 0], pitch: -90, neck: 8, lHip: [45, 8], lKnee: 100, lAnk: -10, lSh: [0, 12], lEl: 0 },
+    B: { yaw: S, pos: [-0.03, 0.27, 0], pitch: -112, neck: 26, lHip: [0, 8], lKnee: 87, lAnk: -27, lSh: [-28, 12], lEl: 0 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0, 0.008, 0)); },
+  },
+  reverse_lunge: {
+    cam: 'side', cues: ['Knee'], active: ['thigh', 'pelvis'], anchor: 'lfoot',
+    // Step the right leg back; bottom: both knees ~90 deg, front knee over the front ankle, back knee ~6 cm above
+    // the floor, torso upright (ACE reverse lunge). The front foot stays planted.
+    A: { yaw: S, pos: [0, 0.99, 0], pitch: 0, lHip: [0, 6], lKnee: 0, lAnk: 0, rHip: [0, 6], rKnee: 0, rAnk: 0, lSh: [4, 8], lEl: 6 },
+    B: { yaw: S, pos: [-0.4, 0.59, 0], pitch: 5, lHip: [90, 6], lKnee: 88, lAnk: -9, rHip: [5, 6], rKnee: 88, rAnk: -60, lSh: [4, 8], lEl: 6 },
+    cycle: 3.2,
+    // The back foot lifts while it travels (knee bends a little more mid-step), so the toes never cut through the floor.
+    pose: (t) => {
+      const { A, B } = ANIMS.reverse_lunge; const p = 0.5 - 0.5 * Math.cos(2 * Math.PI * t), L = (a, b) => a + (b - a) * p, o = {};
+      for (const k in B) o[k] = Array.isArray(B[k]) ? B[k].map((v, i) => L(A[k][i], v)) : typeof B[k] === 'number' ? L(A[k], B[k]) : B[k];
+      const sw = Math.sqrt(Math.sin(Math.PI * p)); o.rKnee += 45 * sw; o.rHip[0] -= 10 * sw; return o;
+    },
+  },
+  prone_ytw: {
+    cam: 'front3', camDir: [0.3, 1.2, 0.55], cues: ['Sh'], active: ['back', 'delts'], anchor: null, cycle: 4.5,
+    // Face down. Y (arms overhead, ~45 deg out), T (straight out to the sides), W (elbows bent, hands by the head):
+    // each one lifted a few cm with the shoulder blades pulled down and together, then lowered. Chest stays on the mat.
+    pose: (t) => {
+      const P = [[184, 45, 0, 0], [90, 90, -10, 0], [20, 70, -48, 90]], UP = [[15, 0, 0], [0, 0, -12], [0, 0, -15]];
+      const seg = Math.min(2, Math.floor(t * 3)), u = t * 3 - seg, a = P[(seg + 2) % 3], b = P[seg];
+      const m = Math.min(1, u / 0.25), s = m * m * (3 - 2 * m), e = (i) => a[i] + (b[i] - a[i]) * s;
+      const lift = u < 0.25 ? 0 : Math.sin(Math.PI * (u - 0.25) / 0.75), arc = u < 0.25 ? Math.sin(Math.PI * m) : 0;
+      return { yaw: S, pos: [0, 0.13, 0], pitch: 90, neck: -10, lHip: [0, 4], lKnee: 0, lAnk: -70, lSh: [e(0) + UP[seg][0] * lift, e(1), e(2) + UP[seg][2] * lift - 25 * arc], lEl: e(3) };
+    },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.9, k.C.pad), 0, 0.008, 0)); },
+  },
+  bw_calf_raise: {
+    cam: 'side', cues: ['Knee'], active: ['calf'], anchor: null,
+    // Knees soft; rise straight up onto the balls of the feet, pause, lower the heels slowly.
+    A: { yaw: S, pos: [0, 0.98, 0], lKnee: 4, lAnk: 0, lSh: [4, 10], lEl: 6 },
+    B: { yaw: S, pos: [0, 1.07, 0], lKnee: 4, lAnk: -32, lSh: [4, 10], lEl: 6 },
+  },
+  // ---- Cool-down stretches: held still (ACSM: hold 10-30 s at mild tightness). Solved so feet, knees and hands rest on the floor.
+  calf_stretch: {
+    cam: 'side', cues: ['Knee'], active: ['calf'], hold: true, anchor: null,
+    // Hands on the wall at shoulder height, left foot forward with the knee bent, right leg straight back, right heel down.
+    A: { yaw: S, pos: [0, 0.91, 0], pitch: 13, lHip: [40, 4], lKnee: 19, lAnk: 11, rHip: [-6, 4], rKnee: 2, rAnk: 17, lSh: [94, 12], lEl: 18 },
+    B: { yaw: S, pos: [0, 0.905, 0], pitch: 14, lHip: [41, 4], lKnee: 20, lAnk: 12, rHip: [-6, 4], rKnee: 2, rAnk: 18, lSh: [94, 12], lEl: 18 },
+    build: (k, scene) => { scene.add(k.at(k.box(0.06, 2.2, 1.4, k.C.frame2), 0.7, 1.1, 0)); },
+  },
+  quad_stretch: {
+    cam: 'side', cues: ['Knee'], cueSide: 'l', active: ['thigh'], hold: true, anchor: null,
+    // Standing on the right leg; left hand holds the left ankle, heel toward the glute, knees side by side, thigh straight down.
+    A: { yaw: S, pos: [0, 0.99, 0], lHip: [-1, 2], lKnee: 145, lAnk: -7, rHip: [0, 4], rKnee: 3, lSh: [-25, 0, 0], lEl: 0, rSh: [20, 70], rEl: 10 },
+    B: { yaw: S, pos: [0, 0.99, 0], lHip: [-4, 2], lKnee: 147, lAnk: -7, rHip: [0, 4], rKnee: 3, lSh: [-27, 0, 0], lEl: 0, rSh: [20, 70], rEl: 10 },
+  },
+  chest_stretch: {
+    cam: 'side', camDir: [-0.55, 0.2, 1], cues: ['El'], cueSide: 'l', active: ['chest', 'delts'], hold: true, anchor: null,
+    // Hands clasped behind the low back, arms straight, lifted a little; chest up.
+    A: { yaw: S, pos: [0, 0.99, 0], lSh: [-46, -10, -17], lEl: 16 },
+    B: { yaw: S, pos: [0, 0.99, 0], lSh: [-51, -10, -17], lEl: 17 },
+  },
+  hip_flexor_stretch: {
+    cam: 'side', cues: ['Knee', 'Hip'], active: ['thigh', 'pelvis'], hold: true, anchor: null,
+    // Half-kneeling: right knee on the mat under the hip, left knee ~90 deg over the ankle, hips forward, body upright.
+    A: { yaw: S, pos: [-0.14, 0.52, 0], pitch: 4, lHip: [94, 6], lKnee: 87, lAnk: -3, rHip: [-10, 6], rKnee: 85, rAnk: -40, lSh: [27, 10], lEl: 44 },
+    B: { yaw: S, pos: [-0.13, 0.52, 0], pitch: 3, lHip: [93, 6], lKnee: 87, lAnk: -3, rHip: [-12, 6], rKnee: 86, rAnk: -40, lSh: [27, 10], lEl: 44 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.6, 0.015, 0.7, k.C.pad), -0.1, 0.008, 0)); },
+  },
+  childs_pose: {
+    cam: 'side', cues: ['Hip'], active: ['back'], hold: true, anchor: null,
+    // Knees on the mat, hips back over the heels, chest down to the thighs, arms long in front, palms on the mat.
+    A: { yaw: S, pos: [-0.14, 0.205, 0], pitch: 86, neck: 22, lHip: [158, 14], lKnee: 163, lAnk: -90, lSh: [160, 12], lEl: 1 },
+    B: { yaw: S, pos: [-0.14, 0.205, 0], pitch: 87, neck: 22, lHip: [158, 14], lKnee: 163, lAnk: -90, lSh: [162, 12], lEl: 1 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.7, k.C.pad), 0.1, 0.008, 0)); },
+  },
+  hamstring_stretch: {
+    cam: 'front3', camDir: [0.6, 0.35, 0.8], cues: ['Hip', 'Knee'], active: ['thigh'], hold: true, anchor: null,
+    // Seated: left leg straight on the mat, right sole against the left inner thigh, hinge forward from the hips
+    // with a long back, hands on the left shin.
+    A: { yaw: S, pos: [0, 0.25, 0], pitch: 38, neck: -10, lHip: [119, 4], lKnee: 3, lAnk: 10, rHip: [40, 70], rKnee: 113, rAnk: 0, lSh: [63, 10], lEl: 40 },
+    B: { yaw: S, pos: [0, 0.25, 0], pitch: 40, neck: -10, lHip: [121, 4], lKnee: 3, lAnk: 10, rHip: [40, 70], rKnee: 113, rAnk: 0, lSh: [65, 10], lEl: 40 },
+    build: (k, scene) => { scene.add(k.at(k.box(1.9, 0.015, 0.8, k.C.pad), 0.2, 0.008, 0)); },
+  },
   cable_crunch: {
     cam: 'side', cues: ['Hip'], active: ['abs'], anchor: null,
     // Kneeling, hips stay over the knees; the spine curls down, the rope stays beside the head.
@@ -1376,4 +1459,4 @@ export const ANIMS = {
 };
 
 // Machine-to-animation default for exercises added later without their own animation
-export const PATTERN_FALLBACK = { legs: 'leg_press', back: 'lat_pulldown', chest: 'pec_fly', shoulders: 'shoulder_press', arms: 'cable_curl', core: 'plank', cardio: 'treadmill_walk', warmup: 'arm_warmup' };
+export const PATTERN_FALLBACK = { legs: 'leg_press', back: 'lat_pulldown', chest: 'pec_fly', shoulders: 'shoulder_press', arms: 'cable_curl', core: 'plank', cardio: 'treadmill_walk', warmup: 'arm_warmup', cooldown: 'childs_pose' };

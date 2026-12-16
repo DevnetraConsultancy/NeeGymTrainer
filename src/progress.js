@@ -15,6 +15,8 @@ export function recommend(ex, logs = [], setsCount, now = Date.now()) {
   // Finisher sets (set_no >= 100) are a separate 10-minute block, not this exercise's own history
   const hist = groupSessions(logs.filter((l) => !(l.set_no >= 100)));
   const base = { sets, min, max };
+  // Cool-down stretches: always the same 30 s hold, no progression (ACSM: 10-30 s at mild tightness)
+  if (ex.group === 'cooldown') return { ...base, weight: 0, reps: min, reason: 'r_stretch' };
   if (!hist.length) {
     if (ex.type === 'time') return { ...base, weight: 0, reps: min, reason: 'r_first' };
     if (ex.type === 'cardio') return { ...base, weight: 0, reps: min, reason: 'r_first' };
@@ -96,7 +98,7 @@ export function bmiCat(b) { if (b == null) return null; return b < 18.5 ? 'bmi_u
 // multi-joint lifts (ACSM 2009: 1-2 min for beginners; Singer 2024: over 60 s is a little better for growth).
 export function restOf(e, prefs, profile) {
   if (!e) return 60;
-  if (prefs?.restMode !== 'mine' || e.type === 'cardio' || e.group === 'warmup') return e.rx.rest;
+  if (prefs?.restMode !== 'mine' || e.type === 'cardio' || e.group === 'warmup' || e.group === 'cooldown') return e.rx.rest;
   return Math.max(e.compound ? 90 : 60, Number(profile?.rest_sec) || 90);
 }
 

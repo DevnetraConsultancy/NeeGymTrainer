@@ -57,8 +57,8 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile } = useApp();
-  const block = planBlock(pid); const easy = easyFor(pid);
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, easyFor, cat, setsOf, prefs, profile, guide } = useApp();
+  const block = planBlock(pid); const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
@@ -100,9 +100,11 @@ export function PlanList({ pid, sub }) {
     return sum + n * (work + 3) + (n - 1) * restOf(e, prefs, profile) + 30;
   }, 0) / 60));
   const own = isCustom(pid);
-  // My Own: back to the standard order (order.js stdOrder). Other plans: back to the plan's own order.
+  // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
+  // Full body plans: back to the plan's own order.
+  const sortable = own || plan?.kind === 'single' || plan?.kind === 'focus';
   const reset = () => {
-    if (!own) { resetRoutine(pid); setMsg(null); return; }
+    if (!sortable) { resetRoutine(pid); setMsg(null); return; }
     const n = stdOrder(order, exById); setOrder(n); saveRoutine(pid, n); buzz(30); setMsg({ kind: 'ok', text: t('stdDone') });
   };
 
@@ -111,12 +113,13 @@ export function PlanList({ pid, sub }) {
       <div className="day-head">
         <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.length, lang)} {t('exN')}</span></div>
         <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t('start')}</button>
+      {rest7 && !block && <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('rest7T')}</b>{t('rest7Sub')}</div></div>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t('restBlock')}</b>{t('restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
-        {own ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
+        {sortable ? <button className="chip sm std-btn" onClick={reset}><Icon n="rotate" s={14} />{t('stdBtn')}</button> : routines[pid] && <button className="link" onClick={reset}>{t('reset')}</button>}
       </div>
       {msg && (
         <div className={'banner ' + msg.kind}>

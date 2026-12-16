@@ -20,6 +20,15 @@ function mockDb() {
     seed.set_logs = [set('h3', 'treadmill_walk', 1, 0, 20, 0), set('h2', 'treadmill_walk', 1, 0, 10, 1), set('h2', 'leg_press', 1, 60, 15, 1), set('h2', 'leg_press', 2, 60, 15, 1), set('h2', 'lat_pulldown', 1, 30, 12, 1),
       set('h1', 'leg_press', 1, 60, 15, 3), set('h1', 'leg_press', 2, 60, 15, 3)];
   }
+  // &streak=N: a finished split workout on each of the last N days (tests the 6-days-in-a-row rest); &flex = Flex days
+  const sk = Number(q.get('streak') || 0);
+  if (sk && profile) {
+    const keys = ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2']; const lift = { PU: 'db_bench_press', PL: 'lat_pulldown', LG: 'leg_press', PU2: 'shoulder_press', PL2: 'tbar_row', LG2: 'hip_thrust' };
+    seed.sessions = []; seed.set_logs = [];
+    for (let d = sk; d >= 1; d--) { const at2 = new Date(Date.now() - d * 86400000).toISOString(); const k = keys[(sk - d) % 6]; seed.sessions.push({ id: 's' + d, user_id: 'demo', plan_key: k, started_at: at2, finished_at: at2 }); seed.set_logs.push({ id: 'k' + d, user_id: 'demo', session_id: 's' + d, exercise_id: lift[k], set_no: 1, weight_kg: 20, reps: 10, created_at: at2 }); }
+    seed.sessions.reverse(); seed.set_logs.reverse();
+  }
+  if (profile && q.has('flex')) profile.prefs = { ...profile.prefs, dayMode: 'flex' };
   const chain = (table) => {
     const res = { data: table === 'profiles' ? profile : seed[table] || null, error: null };
     // upsert(row) on profiles keeps the row, so the demo can finish onboarding
