@@ -10,6 +10,16 @@ function mockDb() {
   if (profile) { if (q.get('age')) profile.age = Number(q.get('age')); if (q.get('w')) profile.weight_kg = Number(q.get('w')); if (q.get('level')) profile.prefs = { level: q.get('level') }; }
   const g = Number(q.get('gap') || 0); const at = new Date(Date.now() - g * 86400000).toISOString();
   const seed = g ? { sessions: [{ id: 'g1', user_id: 'demo', plan_key: 'A', started_at: at, finished_at: at }], set_logs: [1, 2, 3].map((n) => ({ id: 'l' + n, user_id: 'demo', session_id: 'g1', exercise_id: 'leg_press', set_no: n, weight_kg: 60, reps: 15, created_at: at })) } : {};
+  // &hist: test history for the Plan calendar's day history + delete. Leg press at the top of its range on 2 days
+  // (so the next weight goes up), a test Full body A yesterday (blocks legs for 48 h) and a cardio-only On Focus today.
+  if (q.has('hist')) {
+    const d = (n, h = 9) => { const x = new Date(); x.setDate(x.getDate() - n); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+    const ses = (id, plan, n, fin = true) => ({ id, user_id: 'demo', plan_key: plan, started_at: d(n), finished_at: fin ? d(n, 10) : null });
+    const set = (sid, ex, no, w, r, n) => ({ id: sid + ex + no, user_id: 'demo', session_id: sid, exercise_id: ex, set_no: no, weight_kg: w, reps: r, target_reps: r, created_at: d(n) });
+    seed.sessions = [ses('h3', 'F_CA', 0), ses('h2', 'A', 1), ses('h1', 'A', 3)];
+    seed.set_logs = [set('h3', 'treadmill_walk', 1, 0, 20, 0), set('h2', 'treadmill_walk', 1, 0, 10, 1), set('h2', 'leg_press', 1, 60, 15, 1), set('h2', 'leg_press', 2, 60, 15, 1), set('h2', 'lat_pulldown', 1, 30, 12, 1),
+      set('h1', 'leg_press', 1, 60, 15, 3), set('h1', 'leg_press', 2, 60, 15, 3)];
+  }
   // &streak=N: a finished split workout on each of the last N days (tests the 6-days-in-a-row rest); &flex = Flex days
   const sk = Number(q.get('streak') || 0);
   if (sk && profile) {
