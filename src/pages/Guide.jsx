@@ -15,7 +15,7 @@ const STEPS = [
   ]],
   ['bolt', L("How Today's plan thinks for you", 'আজকের প্ল্যান কীভাবে আপনার জন্য ঠিক হয়'), [
     L("Only Today's plan is chosen by the app, from your profile and your history. On Focus and Custom are your own choice.", 'শুধু "আজকের প্ল্যান" অ্যাপ বেছে দেয়, আপনার প্রোফাইল আর আগের কাজ দেখে। অন ফোকাস আর কাস্টম আপনার নিজের পছন্দ।'),
-    L('Experience: New = full body, 2 sets of 10–12. Some = 3 sets; Upper / Lower at 4+ days. A lot = up to 4 sets of 6–12; Push / Pull / Legs at 5–6 days.', 'অভিজ্ঞতা: নতুন = ফুল বডি, ১০–১২ রেপের ২ সেট। কিছুটা = ৩ সেট; ৪+ দিনে উপর / নিচ। অনেক = ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।'),
+    L('Experience (how long you trained regularly): under 6 months = full body, 2 sets of 10–12. 6 months–2 years = 3 sets; Upper / Lower at 4+ days. Over 2 years = up to 4 sets of 6–12; Push / Pull / Legs at 5–6 days.', 'অভিজ্ঞতা (কতদিন নিয়মিত জিম): ৬ মাসের কম = ফুল বডি, ১০–১২ রেপের ২ সেট। ৬ মাস–২ বছর = ৩ সেট; ৪+ দিনে উপর / নিচ। ২ বছরের বেশি = ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।'),
     L('Under 18: light weights, 10–15 reps, machines first, at most 2–3 sets, full body only. Train with an adult or trainer nearby.', '১৮-র কম: হালকা ওজন, ১০–১৫ রেপ, আগে মেশিন, বড়জোর ২–৩ সেট, শুধু ফুল বডি। পাশে কোনো বড় বা ট্রেনার রাখুন।'),
     L('BMI 30 or more: machines and easy moves for the first 4 weeks, walking or bike, cardio goal 250 min a week.', 'BMI ৩০ বা বেশি: প্রথম ৪ সপ্তাহ মেশিন আর সহজ মুভ, হাঁটা বা সাইকেল, সপ্তাহে ২৫০ মিনিট কার্ডিও।'),
     L('Missed 1–2 days: nothing is lost, the next workout in order comes. Away 8–20 days: weights −10%. Away 3+ weeks: about half the weight and 1 set less for a week, then back up in ~3 workouts.', '১–২ দিন বাদ গেলে: কিছু হারায় না, ক্রমের পরেরটা আসে। ৮–২০ দিন বিরতি: ওজন −১০%। ৩+ সপ্তাহ: এক সপ্তাহ প্রায় অর্ধেক ওজন আর ১ সেট কম, তারপর ~৩ ওয়ার্কআউটে আবার আগের জায়গায়।'),
@@ -25,6 +25,7 @@ const STEPS = [
   ['plan', L('Days a week decide the plan', 'সপ্তাহে কদিন, সেটাই প্ল্যান ঠিক করে'), [
     L('2–3 days: full body, a rest day between (never two days in a row). New lifters at 4–6 days: full body 3 days, light cardio between.', '২–৩ দিন: ফুল বডি, মাঝে একদিন বিশ্রাম (পরপর দুদিন কখনো নয়)। নতুনরা ৪–৬ দিন বাছলে: ৩ দিন ফুল বডি, মাঝে হালকা কার্ডিও।'),
     L('4 days: Upper / Lower body. 5–6 days: Push / Pull / Legs (for people who already train).', '৪ দিন: উপর / নিচ ভাগ। ৫–৬ দিন: পুশ / পুল / লেগস (যাঁরা আগে থেকে করছেন)।'),
+    L('Never 7 days: after 6 training days in a row the app gives a full rest day, also in Flex mode (ACSM: at most 6 days a week).', '৭ দিন কখনো নয়: টানা ৬ দিন ট্রেনিংয়ের পর অ্যাপ এক দিন পুরো বিশ্রাম দেয়, Flex-এও (ACSM: সপ্তাহে সর্বোচ্চ ৬ দিন)।'),
     L('Every muscle works twice a week and rests about 48 h. If a muscle worked in the last 2 days, Start stays locked and shows when it is free.', 'প্রতিটা মাসল সপ্তাহে ২ বার খাটে, মাঝে প্রায় ৪৮ ঘণ্টা বিশ্রাম। গত ২ দিনে কোনো মাসল খাটলে "শুরু" বন্ধ থাকে, কবে খুলবে লেখা থাকে।'),
   ]],
   ['clock', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [

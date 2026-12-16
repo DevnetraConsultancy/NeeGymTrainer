@@ -214,13 +214,23 @@ export function AppProvider({ children }) {
   // worked in the last 2 days is skipped for the next one in the rotation (ACSM: ~48 h per muscle). If every
   // session is blocked, today is a recovery day: light cardio only. The calendar's coming days follow the same order.
   const rotation = useMemo(() => rotationFor(split, daysN), [split, daysN]);
+  // At most 6 training days in any 7: after 6 days in a row with a lifting workout (cardio-only days don't
+  // count), today is a full rest day. ACSM 2009: even advanced lifters train 4-6 days a week; recovery has to be
+  // planned (Meeusen 2013 ECSS/ACSM overtraining consensus). Covers Flex mode and extra On Focus / My Own days.
+  const sixInRow = useMemo(() => {
+    const days = new Set(finished.filter((s) => s.plan_key !== 'F_CA').map((s) => ymd(new Date(s.finished_at))));
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    for (let k = 0; k < 6; k++) { d.setDate(d.getDate() - 1); if (!days.has(ymd(d))) return false; }
+    return true;
+  }, [finished]);
   const guide = useMemo(() => {
     const todayKey = ymd(new Date());
     const fin = [...finished].sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at));
     const last = fin.find((s) => rotation.includes(s.plan_key));
     const from = last ? (rotation.indexOf(last.plan_key) + 1) % rotation.length : 0;
     const doneToday = fin.some((s) => ymd(new Date(s.finished_at)) === todayKey && s.plan_key !== 'F_CA');
-    const trainDay = !!month.todaySlot?.train && !doneToday;
+    const rest7 = sixInRow && !doneToday;
+    const trainDay = !!month.todaySlot?.train && !doneToday && !rest7;
     let plan = rotation[from], recovery = false;
     if (trainDay) {
       // A workout of the rotation started today and not finished comes first: continue it with its full list
@@ -228,8 +238,8 @@ export function AppProvider({ children }) {
       const ok = open || rotation.map((_, k) => rotation[(from + k) % rotation.length]).find((id) => !planBlock(id));
       if (ok) plan = ok; else { plan = 'F_CA'; recovery = true; }
     }
-    return { plan, trainDay, doneToday, recovery, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
-  }, [finished, rotation, month, planBlock, openToday]);
+    return { plan, trainDay, doneToday, recovery, rest7, from: recovery || !trainDay ? from : (rotation.indexOf(plan) + 1) % rotation.length };
+  }, [finished, rotation, month, planBlock, openToday, sixInRow]);
   const todayPlan = guide.plan;
   // Calendar labels: done days show what was done; today and later training days continue the guided rotation
   const monthX = useMemo(() => {
@@ -239,7 +249,7 @@ export function AppProvider({ children }) {
     const lbl = (s) => {
       if (!s.train) return s;
       if (s.done && byDay.has(s.key)) return { ...s, plan: byDay.get(s.key) };
-      if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : s;
+      if (s.today) return guide.trainDay ? { ...s, plan: guide.plan } : guide.rest7 ? { ...s, train: false, plan: null } : s;
       if (s.past) return s;
       if (split === 'full' && ['A', 'B', 'C'].includes(prev?.plan) && prev?.train) return { ...s, plan: 'F_CA' };
       const plan = rotation[k % rotation.length]; k++; return { ...s, plan };
@@ -247,7 +257,9 @@ export function AppProvider({ children }) {
     const slots = month.slots.map((s) => (prev = lbl(s)));
     const todaySlot = slots.find((x) => x.today);
     const nx = slots.find((x) => x.train && !x.past && !x.done && !x.today && x.plan !== 'F_CA');
-    const next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
+    let next = nx || (month.next && { ...month.next, plan: rotation[k % rotation.length] });
+    // 7th day in a row: the next workout is tomorrow at the earliest
+    if (guide.rest7 && next?.today) { const d = new Date(next.date); d.setDate(d.getDate() + 1); next = { ...next, date: d, key: ymd(d), today: false, plan: guide.plan }; }
     return { ...month, slots, todaySlot, next };
   }, [month, finished, guide, rotation, split]);
   // Level-up hint: a beginner who trained ~2+ times a week for 12 weeks (ACSM 2009: novice -> intermediate)

@@ -774,9 +774,9 @@ export const PLANS = [
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
   { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'assisted_dip', 'lateral_raise', 'rope_pushdown'] },
   { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull (back, biceps)', 'পুল (পিঠ, বাইসেপস)'), items: ['bike', 'lat_pulldown', 'low_row', 'db_row', 'rear_delt_fly', 'cable_curl', 'plank'] },
-  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'hip_thrust', 'db_rdl', 'leg_extension', 'calf_raise', 'plank'] },
-  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'low_row', 'cable_curl', 'rope_pushdown'] },
-  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'hip_adduction', 'calf_raise', 'back_extension'] },
+  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'hip_thrust', 'db_rdl', 'leg_extension', 'leg_curl', 'calf_raise', 'plank'] },
+  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'low_row', 'pec_fly', 'rear_delt_fly', 'cable_curl', 'rope_pushdown'] },
+  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'leg_curl', 'hip_adduction', 'calf_raise', 'back_extension'] },
   { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B', 'পুশ B'), items: ['bike', 'incline_chest_press', 'shoulder_press', 'decline_press', 'lateral_raise', 'rope_pushdown', 'ab_crunch'] },
   { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B', 'পুল B'), items: ['treadmill_walk', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'rear_delt_fly', 'preacher_curl'] },
   { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B', 'পা B'), items: ['bike', 'belt_squat', 'hip_thrust', 'leg_curl', 'hip_abduction', 'calf_raise', 'plank'] },

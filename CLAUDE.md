@@ -43,6 +43,8 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | Weight up only after 2 sessions in a row with all sets at the top reps at the same weight, at most ~10% (2.5 kg if the machine step is too big, else +2 reps first) | `recommend` in `src/progress.js` |
 | Set flow: Start → 3-2-1 countdown → set timer (`setSec` for lifts, target for holds/cardio) with beeps in the last 3 s → stops and shows "Done". **A set is saved only when the user taps Done** (timer end, Skip, Previous or a list tap save nothing). Auto (`workModeOf` = auto, default): rest end auto-starts the next set; Manual: rest end waits for Start. Rest screen edits the pending set (reps, weight + feel); it is saved when the rest ends. The day's full list (`.wk-list`) is always under the controls and on the rest page; tap a row to open that exercise; Skip marks it skipped and goes to the next open one | `src/pages/Workout.jsx`, `workModeOf` in `src/progress.js` |
 | Own rest never under 60 s (90 s for compound lifts) | `restOf` in `src/progress.js` |
+| At most 6 training days in any 7: after 6 days in a row with a lifting workout (F_CA cardio days don't count), today is a full rest day on Home (also Flex); On Focus / My Own lists show an amber "6 days in a row" warning (not blocked). ACSM 2009 (advanced 4–6 d/wk), Meeusen 2013 | `sixInRow` / `guide.rest7` in `src/store.jsx`, Home, `PlanList` |
+| Weekly sets per muscle ~10 (ACSM 2026): Upper day has `pec_fly` + `rear_delt_fly`, Legs and Lower days have `leg_curl` (`db/2026-12-16-weekly-sets.sql`) | `PLANS` in `src/catalog.js` |
 | Weekly cardio meter, goal 150 min (WHO) | Home, `cardioWeek` in store |
 | Weekly sets (3-day full body, weeks 3–4): ~6–12 per muscle; back thigh via `leg_curl` (A) + `db_rdl` (C), calves B + C | `PLANS` in `src/catalog.js` |
 | "Stop with 2 good reps left" (RIR 2) on lists and every set; 1 light warm-up set before the first big lift | `PlanList`, Workout |
@@ -53,13 +55,13 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 ## Adaptive Today's plan (`src/coach.js`) — only the Home "Today's plan" is history-based; On Focus / Custom stay user-picked
 | Input | Effect |
 |---|---|
-| Level `prefs.level` beg/int/adv (setup step 3 + Settings, skip = beg) | split `splitFor`: beg/youth = full body always (4–6 days: cardio days between); int 4+ = Upper/Lower; adv 4 = UL, 5–6 = PPL. `adjustEx`: beg compounds ≥10 reps and 2 sets in cycle 1; adv compounds +1 set (max 4), 6–12 reps, 120 s |
+| Level `prefs.level` beg/int/adv, asked as "How long have you trained regularly?" (under 6 months / 6–24 months / 2+ years, ACSM 2009 definitions; setup step 3 + Settings, skip = beg) | split `splitFor`: beg/youth = full body always (4–6 days: cardio days between); int 4+ = Upper/Lower; adv 4 = UL, 5–6 = PPL. `adjustEx`: beg compounds ≥10 reps and 2 sets in cycle 1; adv compounds +1 set (max 4), 6–12 reps, 120 s |
 | Age < 18 | full body, ≥10 reps, ≤2–3 sets, machines (`YOUTH_SWAP`), supervision note (AAP 2020, NSCA 2009) |
 | BMI ≥ 30 | easy swaps whole first cycle, cardio goal 250 min (ACSM 2009 obesity) |
 | Gaps (`comebackOf`, `recommend`) | <8 days nothing; 8–20 days −10%; 21+ days ~55% and −1 set for the return week; ramp back +15%/session to the old weight (Bosquet 2013) |
 | Feel per set (`set_logs.feel`, `db/2026-12-11-feel.sql`, applied) | pain → stop + swap/skip, next time −20%; hard → no increase; easy at top → increase now |
 | Level-up | beginner with 24+ workouts in 12 weeks gets a "Move up" card |
-Demo knobs: `?demo&age=15&w=110&level=adv&gap=30&days=5`. Unit tests: every level × age × BMI × days × gap (see PR).
+Demo knobs: `?demo&age=15&w=110&level=adv&gap=30&days=5` (`&streak=6` = a workout on each of the last 6 days, `&flex` = Flex days). Unit tests: every level × age × BMI × days × gap (see PR).
 
 ## Design rules (keep the whole app uniform)
 The owner checks on **mobile only** (360–430px). Every page must follow the same system:

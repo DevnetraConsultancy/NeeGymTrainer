@@ -64,6 +64,7 @@ export default function Home() {
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
         </div>}
         {(restDay || guide.doneToday) && !guide.recovery && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'nextOn')} {fmtDate(month.next?.date)}</p>}
+        {guide.rest7 && <p className="ht-note"><Icon n="info" s={14} />{t('rest7Note')}</p>}
         {comeback && <p className="ht-note"><Icon n="info" s={14} />{t(comeback.setsLess ? 'backLong' : 'backShort').replace('{n}', num(comeback.gap, lang))}</p>}
         {ctx.youth ? <p className="ht-note"><Icon n="info" s={14} />{t('youthNote')}</p> : ctx.obese && <p className="ht-note"><Icon n="info" s={14} />{t('obeseNote')}</p>}
         <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
