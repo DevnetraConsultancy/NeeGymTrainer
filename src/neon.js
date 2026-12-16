@@ -28,6 +28,17 @@ function mockDb() {
     for (let d = sk; d >= 1; d--) { const at2 = new Date(Date.now() - d * 86400000).toISOString(); const k = keys[(sk - d) % 6]; seed.sessions.push({ id: 's' + d, user_id: 'demo', plan_key: k, started_at: at2, finished_at: at2 }); seed.set_logs.push({ id: 'k' + d, user_id: 'demo', session_id: 's' + d, exercise_id: lift[k], set_no: 1, weight_kg: 20, reps: 10, created_at: at2 }); }
     seed.sessions.reverse(); seed.set_logs.reverse();
   }
+  // &today=A: Full body A finished today (3 sets of each lift); &today=legs: 10 hard sets for every leg muscle today
+  // (tests On Focus / My Own after another workout on the same day: sets left per muscle, day cap 10)
+  const td = q.get('today');
+  if (td && profile) {
+    const now = new Date(); now.setMinutes(now.getMinutes() - 30); const at3 = now.toISOString();
+    const lifts = td === 'legs' ? [['leg_press', 5], ['leg_extension', 5], ['hip_thrust', 5], ['leg_curl', 5], ['db_rdl', 5], ['calf_raise', 10]] : [['leg_press', 3], ['lat_pulldown', 3], ['shoulder_press', 3], ['pec_fly', 3], ['leg_curl', 3], ['rope_pushdown', 3]];
+    seed.sessions = [...(seed.sessions || []), { id: 'td', user_id: 'demo', plan_key: td === 'legs' ? 'LG' : 'A', started_at: at3, finished_at: at3 }];
+    seed.routines = [{ user_id: 'demo', plan_key: 'CU_demo', exercise_order: ['bike', 'leg_press', 'leg_extension', 'cable_curl', 'calf_raise'] }];
+    profile.prefs = { ...profile.prefs, customLists: [{ id: 'CU_demo', name: 'My legs + arms' }] };
+    seed.set_logs = [...(seed.set_logs || []), ...lifts.flatMap(([ex, n]) => Array.from({ length: n }, (_, k) => ({ id: 'td' + ex + k, user_id: 'demo', session_id: 'td', exercise_id: ex, set_no: k + 1, weight_kg: 20, reps: 12, target_reps: 12, created_at: at3 })))];
+  }
   if (profile && q.has('flex')) profile.prefs = { ...profile.prefs, dayMode: 'flex' };
   const chain = (table) => {
     const res = { data: table === 'profiles' ? profile : seed[table] || null, error: null };

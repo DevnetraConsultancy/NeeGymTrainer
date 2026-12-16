@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useApp } from '../store.jsx';
+import { useApp, DAY_CAP } from '../store.jsx';
 import { restOf } from '../progress.js';
 import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
@@ -32,9 +32,9 @@ const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, dayLeft, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
-  const items = workoutItems(plan.id);
+  const items = workoutItems(plan.id, !guide.trainDay); // a coming day's plan: as written, without today's limits
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
   const restDay = !month.todaySlot?.train;
   const fmtDate = (d) => d?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -44,6 +44,10 @@ export default function Home() {
   const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; });
   const sets = lifts[0] ? setsOf(exById[lifts[0].id]) : 2;
   const mine = cat.plans.filter((p) => p.kind === 'custom');
+  // Extra workout on a day that already had one: the most-worked muscle of this list today, e.g. "today 3/10 sets"
+  const todayLoad = (pid) => { const d = dayLeft(pid); if (!d) return 0; return Math.max(0, ...Object.keys(d.left).flatMap((id) => (exById[id].primary || []).map((m) => d.done.get(m) || 0))); };
+  const todayTxt = (n, k = 'todaySets') => t(k).replace('{n}', num(Math.min(n, DAY_CAP), lang)).replace('{c}', num(DAY_CAP, lang));
+  const ownSub = (p) => { const b = planBlock(p.id); if (b) return t(b.cap ? 'dayFull' : 'trained1d'); const n = todayLoad(p.id); return `${num(p.items.length, lang)} ${t('exShort')}` + (n ? ' · ' + todayTxt(n) : ''); };
 
   return (
     <div className="page home">
@@ -79,14 +83,14 @@ export default function Home() {
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
           const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; }).length;
-          const tired = !!planBlock(id);
+          const blk = planBlock(id); const tired = !!blk; const today = todayLoad(id);
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (
             <button key={id} className={'ftile' + (PHOTO[ic] ? ' fphoto' : '')} onClick={() => go('list/' + id)}>
               {tired && <i className="fdot" title={t('trained1d')} />}
               {PHOTO[ic] ? <img className="ft-bg" src={`/icons/body/${PHOTO[ic]}.webp`} alt="" decoding="async" /> : <span className="fic fheart"><BodyIcon n={ic} s={26} /></span>}
               <span className="ft-txt"><b>{label}</b>
-              <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t('trained1d') : `${num(n, lang)} ${t('exShort')}`}</small></span>
+              <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t(blk.cap ? 'dayFull' : 'trained1d') : today ? todayTxt(today, 'todaySetsT') : `${num(n, lang)} ${t('exShort')}`}</small></span>
             </button>
           );
         })}
@@ -99,7 +103,7 @@ export default function Home() {
         {mine.map((p) => (
           <div key={p.id} className="own-row">
             <button className="own-main" onClick={() => go('list/' + p.id)}>
-              <b>{pick(p.name, lang)}</b><small>{num(p.items.length, lang)} {t('exShort')}</small>
+              <b>{pick(p.name, lang)}</b><small>{ownSub(p)}</small>
             </button>
             <button className="own-ic" onClick={() => go('custom/' + p.id)} aria-label={t('edit')}><Icon n="pen" s={18} /></button>
           </div>
