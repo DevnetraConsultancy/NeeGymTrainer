@@ -21,6 +21,7 @@ const paths = {
   arm: <path d="M5 18c2-1 3-3 3-6l2-5c.5-1.5 2.5-1.5 3 0l.5 2c2 0 4 1.5 4.5 4l.5 3c-3 1.5-9 2.5-13.5 2Z" />, leg: <path d="M10 3v7l-2 9h3l2-7 1 7h3l-1-9V3" />, chest: <path d="M4 9c2-3 6-3 8-1 2-2 6-2 8 1v4c-2 3-6 3-8 1-2 2-6 2-8-1z" />,
   camera: <><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.5" r="3.4" /></>, trash: <><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></>,
   google: <><path d="M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a3.9 3.9 0 0 1-1.7 2.5" /><path d="M12 20a8 8 0 1 1 5.3-14" /></>,
+  body: <><circle cx="12" cy="4.6" r="2" /><path d="M6 8.5c4 1.2 8 1.2 12 0M12 9.3v5.2M9.6 21l1.2-6.5h2.4l1.2 6.5M8.4 8.9 7.2 14M15.6 8.9l1.2 5.1" /></>,
   info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>, bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />, pen: <path d="M17.2 3.8a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4zM15 6l3 3" />, trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" /></>,
 };
 export const Icon = ({ n, s = 22, ...r }) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} {...r}>{paths[n]}</svg>;
@@ -151,7 +152,7 @@ export function TopBar({ title }) {
 function Drawer({ open, onClose }) {
   const { route, go, t, profile, bmi, lang, signOut } = useApp(); const cur = route[0];
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open, onClose]);
-  const items = [['home', 'home', 'nav_home'], ['profile', 'user', 'nav_profile'], ['plan', 'plan', 'nav_myplan'], ['library', 'dumbbell', 'nav_lib'], ['logs', 'chart', 'nav_progress'], ['guide', 'book', 'nav_guide'], ['settings', 'gear', 'nav_set']];
+  const items = [['home', 'home', 'nav_home'], ['profile', 'user', 'nav_profile'], ['plan', 'plan', 'nav_myplan'], ['library', 'dumbbell', 'nav_lib'], ['anatomy', 'body', 'nav_anatomy'], ['logs', 'chart', 'nav_progress'], ['guide', 'book', 'nav_guide'], ['settings', 'gear', 'nav_set']];
   const to = (r) => { onClose(); go(r); };
   return (
     <div className={'drawer-wrap' + (open ? ' open' : '')} aria-hidden={!open}>

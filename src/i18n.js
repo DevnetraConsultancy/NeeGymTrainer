@@ -198,6 +198,7 @@ export const STR = {
   warmSet: { en: "First, 1 light set: half the weight, 8–10 easy reps (not counted).", bn: "আগে ১টা হালকা সেট: অর্ধেক ওজনে ৮–১০টা সহজ রেপ (গোনা হবে না)।" },
   r_up_next: { en: "All reps done. Do it once more, then the weight goes up.", bn: "সব রেপ হয়েছে। আরেকবার হলে ওজন বাড়বে।" },
   r_reps_more: { en: "The next weight step is too big (>10%). Add reps first.", bn: "পরের ওজনের ধাপ বড় (১০%-এর বেশি)। আগে রেপ বাড়ান।" },
+  nav_anatomy: { en: 'Body map', bn: 'শরীরের ম্যাপ' },
   nav_guide: { en: "How it works", bn: "অ্যাপ কীভাবে চলে" },
   todayList: { en: "Workout list", bn: "ওয়ার্কআউটের তালিকা" },
   seeList: { en: "See today's list", bn: "আজকের তালিকা দেখুন" },
