@@ -117,6 +117,9 @@ Neon Auth allows localhost.
 ## Done
 Google-only login · onboarding (name, sex, age, height cm or ft+in, weight, live BMI, goal, days/week, rest mode) · 4-week calendar plan · Full Body A/B/C · drag-drop with safety check · exercise pages (vector machine, muscle map, 3D animation, setup, steps, where to feel it, breathing, mistakes, safety) · workout mode (weight/reps steppers, rest timer with beeps, voice coach, vibration, wake lock, machine-busy swap, plank/cardio timers) · logs + progress chart · fixed mannequin poses (DB bench press, T-bar row, DB row, pec fly machine arms) · settings (language, theme, days/week, height unit, rest, sound, voice) · Bangla/English · dark/light.
 
+## Realistic human (pilot, 2026-12-16)
+Spin bike (`bike` anim, `human: true` in `anims.js`) shows a realistic body: `public/models/human.glb` (~200 KB, meshopt) built by `scripts/build_human.py` from MakeHuman CC0 data (male, 1.74 m, shirt/shorts/shoes/hair painted as material regions, 36 bones). `src/three/human.js` copies the hidden mannequin's pose every frame (rotation retarget + 2-bone IK so hands/feet land on the mannequin's), so poses, angle guides and pressure dots keep working. To roll out to another exercise: add `human: true` to its `ANIMS` entry and check hands/feet against the machine. Mannequin stays as fallback while loading. Pedals now turn forward (clockwise in side view).
+
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
 - Google OAuth app is in "Testing" — publish/verify before opening to the public.
