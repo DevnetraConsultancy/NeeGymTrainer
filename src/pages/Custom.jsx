@@ -6,7 +6,7 @@ import { useApp } from '../store.jsx';
 import { Icon, Thumb, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
-import { conflicts, newConflicts, explain, buzz, insertStd } from '../order.js';
+import { conflicts, newConflicts, explain, buzz, insertStd, stdOrder } from '../order.js';
 
 // My Own list editor (#/custom = new list, #/custom/<id> = edit one): name, add/remove exercises and
 // ⋮ drag order on one screen. A new exercise goes to its standard place (order.js insertStd); every drag
@@ -32,7 +32,7 @@ export default function Custom() {
   const [ids, setIds] = useState(() => (lid ? routines[lid] || [] : []).filter((id) => exById[id]));
   const [name, setName] = useState(() => (lid ? customLists.find((l) => l.id === lid)?.name : '') || '');
   const [adding, setAdding] = useState(!lid); const [grp, setGrp] = useState('all');
-  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null); const [flash, setFlash] = useState({});
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null); const [flash, setFlash] = useState({}); const [ok, setOk] = useState(false);
   const nameRef = useRef(null); const [askDel, setAskDel] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const groups = ['all', ...Object.keys(GROUPS)];
@@ -42,7 +42,7 @@ export default function Custom() {
     if (!over || active.id === over.id) return;
     const n = arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id)); const b = newConflicts(ids, n, exById);
     if (b.length) { buzz([120, 60, 120]); setFlash({ [active.id]: 'red' }); setTimeout(() => setFlash({}), 950); setMsg(explain(b[0], exById, t, lang, MUSCLES)); return; }
-    buzz(30); setIds(n); setMsg(null); setFlash({ [active.id]: 'green' }); setTimeout(() => setFlash({}), 950);
+    buzz(30); setIds(n); setMsg(null); setOk(false); setFlash({ [active.id]: 'green' }); setTimeout(() => setFlash({}), 950);
   };
   const save = async () => {
     if (!name.trim()) { nameRef.current?.focus(); setMsg(t('needName')); return; }
@@ -57,8 +57,10 @@ export default function Custom() {
         <span className="name-row"><input ref={nameRef} className="name-in" placeholder={t('myWorkout')} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} enterKeyHint="done" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /><Icon n="pen" s={18} /></span>
       </label>
       {!ids.length && <div className="empty-card"><span className="empty-ic"><Icon n="dumbbell" s={28} /></span><h3>{t('customTile')}</h3><p className="muted small">{t('emptyCustom')}</p><button className="btn btn-primary" onClick={() => setAdding(true)}><Icon n="plus" s={16} />{t('addEx')}</button></div>}
-      {ids.length > 0 && <p className="tiny muted pick-note">{t('editNote')}</p>}
+      {ids.length > 0 && <div className="row-between list-sub"><p className="tiny muted pick-note">{t('editNote')}</p>
+        <button className="chip sm std-btn" onClick={() => { setIds(stdOrder(ids, exById)); setMsg(null); setOk(true); buzz(30); }}><Icon n="rotate" s={14} />{t('stdBtn')}</button></div>}
       {msg && <div className="banner bad"><Icon n="info" s={18} /><div>{msg}</div></div>}
+      {ok && !msg && <div className="banner ok"><Icon n="check" s={18} /><div>{t('stdDone')}</div></div>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <div className="plist">{ids.map((id, i) => <ERow key={id} id={id} idx={i} flash={flash[id] || (bad.some((c) => c.a === id) ? 'stay-red' : undefined)} onRemove={(x) => setIds(ids.filter((y) => y !== x))} />)}</div>
