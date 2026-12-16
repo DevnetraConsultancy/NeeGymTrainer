@@ -8,6 +8,7 @@ import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { conflicts, newConflicts, safeSwaps, explain, buzz, stdOrder } from '../order.js';
+import DayHistory, { dayOf } from './DayHistory.jsx';
 
 function Row({ id, idx, flash, over, pid, easyOf }) {
   const { exById, lang, t, go, setsOf, prefs, profile } = useApp(); const e = exById[id];
@@ -30,8 +31,10 @@ function Row({ id, idx, flash, over, pid, easyOf }) {
 }
 
 function Calendar({ sel, onPick }) {
-  const { month, lang, t, cat } = useApp();
+  const { month, lang, t, cat, sessions, logs } = useApp();
   const short = (id) => cat.plans.find((p) => p.id === id)?.short || id;
+  // Days with any saved workout (also unfinished ones or ones on a rest day) get a small dot
+  const logged = new Set(sessions.filter((s) => s && (s.finished_at || logs.some((l) => l.session_id === s.id))).map(dayOf));
   return (
     <div className="cal">
       <span />{t('days').map((d, i) => <span key={i} className="dh">{d}</span>)}
@@ -39,8 +42,8 @@ function Calendar({ sel, onPick }) {
         <React.Fragment key={w}>
           <span className="wk">{t('wkShort')}{num(w, lang)}</span>
           {month.slots.filter((s) => s.week === w).map((s) => (
-            <button key={s.key} disabled={!s.train} onClick={() => onPick(s)}
-              className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (sel === s.key ? ' sel' : '')}>
+            <button key={s.key} data-day={s.key} disabled={!s.train && !s.past && !s.today} onClick={() => onPick(s)}
+              className={'cell' + (s.train ? ' train' : '') + (s.done ? ' done' : '') + (s.today ? ' today' : '') + (s.past ? ' past' : '') + (logged.has(s.key) ? ' logged' : '') + (sel === s.key ? ' sel' : '')}>
               <span>{num(s.date.getDate(), lang)}</span>{s.train && <b>{s.done ? <Icon n="check" s={12} /> : short(s.plan)}</b>}
             </button>
           ))}
@@ -185,8 +188,9 @@ export default function Plan() {
         <div className="cal-legend"><span><i style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)' }} />{t('dayWorkout')} {style === 'focus' ? [...new Set(month.slots.filter((s) => s.train).map((s) => s.plan))].map((id) => cat.plans.find((p) => p.id === id)?.short || id).join('/') : 'A/B/C'}</span><span><i style={{ background: 'var(--card2)' }} />{t('restDayLbl')}</span><span><i style={{ background: 'var(--accent)' }} /><Icon n="check" s={12} /></span></div>
         <div className="week-note tiny muted"><span>{t('wk12')}</span><span>{t('wk34')}</span>{style === 'focus' && <span>{month.slots.filter((s) => s.train && s.week === 1).map((s) => pick(cat.plans.find((p) => p.id === s.plan)?.name, lang)).join(' · ')}</span>}</div>
       </section>
-      <h3 className="day-h3">{planTitle(plan, t, lang)}</h3>
-      <PlanList key={tab} pid={tab} sub={<><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i></>} />
+      {sel && (sel.past || sel.today) && <DayHistory date={sel.date} />}
+      {sel?.train && <><h3 className="day-h3">{planTitle(plan, t, lang)}</h3>
+      <PlanList key={tab} pid={tab} sub={<><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i></>} /></>}
     </div>
   );
 }

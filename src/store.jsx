@@ -100,8 +100,12 @@ export function AppProvider({ children }) {
     // Built-in exercises the DB does not have yet (new ones) are added too, so new plans work before the DB insert
     if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => tcName(x.data)), exercises: mergeById(e.data.map((x) => tcName(x.data)), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
     if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
-    if (s.data) setSessions(s.data);
-    if (l.data) setLogs(l.data);
+    // Deletes still waiting in the offline queue: hide those rows now, so a deleted workout never comes back on reload
+    const dq = LS.get('ng_queue_' + user.id, []).filter((op) => op.t === 'del');
+    const goneS = new Set(dq.filter((op) => op.table === 'sessions').map((op) => op.match.id));
+    const goneL = (x) => goneS.has(x.session_id) || dq.some((op) => op.table === 'set_logs' && Object.entries(op.match).every(([k, v]) => x[k] === v));
+    if (s.data) setSessions(s.data.filter((x) => !goneS.has(x.id)));
+    if (l.data) setLogs(l.data.filter((x) => !goneL(x)));
   }, [user]);
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -273,7 +277,12 @@ export function AppProvider({ children }) {
   // Offline-safe writes: each user has an ordered queue in localStorage. Writes run in order
   // (a session before its sets), and the queue is retried on load and when the phone comes back online.
   const qKey = user ? 'ng_queue_' + user.id : null;
-  const runOp = (op) => (op.t === 'upd' ? db.from(op.table).update(op.row).eq(op.key, op.val) : db.from(op.table).insert(op.row));
+  const runOp = (op) => {
+    if (op.t === 'upd') return db.from(op.table).update(op.row).eq(op.key, op.val);
+    // 'del': delete the rows that match every field in op.match (RLS keeps it to the user's own rows)
+    if (op.t === 'del') return Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).delete());
+    return db.from(op.table).insert(op.row);
+  };
   const flushing = useRef(false);
   const flush = useCallback(async () => {
     if (!qKey || flushing.current) return; flushing.current = true;
@@ -347,6 +356,35 @@ export function AppProvider({ children }) {
     await send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: now }, key: 'user_id', val: user.id });
   }, [user, send]);
 
+  // Delete a workout from history (Plan calendar > day > Delete). Every number in the app is worked out from
+  // `sessions` + `logs` (calendar ticks, Today's plan rotation, 48 h muscle rest, weekly cardio, next weights,
+  // progress chart), so removing the rows here and in the DB removes the workout from all of them at once.
+  // The DB deletes go through the same ordered offline queue, after any insert of the same rows still waiting.
+  const fixNextPlan = useCallback((left) => {
+    const abc = ['A', 'B', 'C'];
+    const last = left.filter((x) => x.finished_at && abc.includes(x.plan_key)).sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at))[0];
+    const nextPlan = last ? abc[(abc.indexOf(last.plan_key) + 1) % 3] : 'A';
+    if (profile && profile.next_plan === nextPlan) return;
+    setProfile((p) => (p ? { ...p, next_plan: nextPlan } : p));
+    send({ t: 'upd', table: 'profiles', row: { next_plan: nextPlan, updated_at: new Date().toISOString() }, key: 'user_id', val: user.id });
+  }, [profile, user, send]);
+  const deleteSession = useCallback(async (sid) => {
+    const left = sessions.filter((x) => x.id !== sid);
+    setSessions(left); setLogs((l) => l.filter((x) => x.session_id !== sid));
+    const a = await send({ t: 'del', table: 'set_logs', match: { session_id: sid } });
+    const b = await send({ t: 'del', table: 'sessions', match: { id: sid } });
+    fixNextPlan(left);
+    if (a?.error || b?.error) throw a?.error || b?.error;
+  }, [sessions, send, fixNextPlan]);
+  // One exercise of a workout. If it was the workout's last exercise, the whole workout goes (an empty
+  // finished workout would still tick the calendar and move the rotation).
+  const deleteExercise = useCallback(async (sid, exId) => {
+    if (!logs.some((x) => x.session_id === sid && x.exercise_id !== exId)) return deleteSession(sid);
+    setLogs((l) => l.filter((x) => !(x.session_id === sid && x.exercise_id === exId)));
+    const r = await send({ t: 'del', table: 'set_logs', match: { session_id: sid, exercise_id: exId } });
+    if (r?.error) throw r.error;
+  }, [logs, send, deleteSession]);
+
   // Profile photo: prefs.photo = 'own' (uploaded) | 'none' (initial letter) | unset = Google photo
   const photo = prefs.photo === 'none' ? null : prefs.photo === 'own' ? ownPhoto : user?.image || null;
   const googlePhoto = user?.image || null;
@@ -374,6 +412,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+  if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

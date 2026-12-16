@@ -267,6 +267,13 @@ export const STR = {
   readyQ: { en: 'Ready?', bn: 'তৈরি?' }, prevEx: { en: 'Previous', bn: 'আগের' }, secS: { en: 's', bn: 'সে' },
   nextOf: { en: 'Next', bn: 'পরের' }, lastSet: { en: 'Last set', bn: 'এইমাত্র করা সেট' }, doneBtn: { en: 'Done', bn: 'ঠিক আছে' },
   totalMin: { en: 'min', bn: 'মিনিট' }, exN: { en: 'exercises', bn: 'টি ব্যায়াম' },
+  // Plan calendar > day history
+  histTitle: { en: 'Done this day', bn: 'এই দিনে যা করেছেন' }, histNone: { en: 'No workout saved on this day.', bn: 'এই দিনে কোনো ওয়ার্কআউট সেভ নেই।' },
+  hk_std: { en: 'As per standard', bn: 'স্ট্যান্ডার্ড অনুযায়ী' }, hk_focus: { en: 'On focus', bn: 'অন ফোকাস' }, hk_own: { en: 'My own', bn: 'আমার নিজের' },
+  histOpen: { en: 'not finished', bn: 'শেষ হয়নি' }, histFinisher: { en: 'finisher', bn: 'শেষের হাঁটা' },
+  histDelW: { en: 'Delete workout', bn: 'ওয়ার্কআউট মুছুন' }, histDelE: { en: 'Delete exercise', bn: 'ব্যায়াম মুছুন' },
+  histQW: { en: 'Delete “{x}” from this day?', bn: 'এই দিনের “{x}” মুছে ফেলবেন?' }, histQE: { en: 'Delete “{x}” from this workout?', bn: 'এই ওয়ার্কআউট থেকে “{x}” মুছে ফেলবেন?' },
+  histSub: { en: 'It is removed everywhere: history, calendar, Today’s plan, 48-hour muscle rest, weekly stats and your next weights. This cannot be undone.', bn: 'সব জায়গা থেকে মুছে যাবে: ইতিহাস, ক্যালেন্ডার, আজকের প্ল্যান, ৪৮ ঘণ্টার পেশি-বিশ্রাম, সাপ্তাহিক হিসাব আর পরের বারের ওজন। আর ফেরানো যাবে না।' },
 };
 
 // Short daily lines (our own text). One per day, same for everyone that day.
