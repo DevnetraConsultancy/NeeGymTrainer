@@ -756,6 +756,121 @@ export const EXERCISES = [
     rx: { sets, reps, rest, inc: 2.5, start: L(...start.split('|')) }, setup, steps, feel,
     breathe: L('Out on the effort, in on the way back.', 'জোর দেওয়ার সময় শ্বাস ছাড়ুন, ফেরার সময় নিন।'), mistakes, safety, ...(extra || {}),
   })),
+  // ---- More free-hand warm-up moves (NSCA specific warm-up: light moves like the session's lifts; ACE technique).
+  // warmFirst (order.js) adds each one only when the day has a lift for the same muscles.
+  {
+    id: 'glute_bridge', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'glute_bridge',
+    name: L('Glute Bridge', 'গ্লুট ব্রিজ'), primary: ['glutes', 'hamstrings'], secondary: ['lower_back', 'abs'],
+    rx: { sets: 2, reps: [10, 15], rest: 30, inc: 0, start: L('No weight. Squeeze the glutes 1 second at the top.', 'ওজন ছাড়া। উপরে ১ সেকেন্ড নিতম্ব চেপে ধরুন।') },
+    setup: L(['Lie on your back on the mat, knees bent, feet flat and hip-width apart.', 'Arms by your sides, palms down.'], ['ম্যাটে চিত হয়ে শুয়ে পড়ুন, হাঁটু ভাঁজ, পায়ের পাতা মেঝেতে, কোমরের সমান ফাঁক।', 'হাত শরীরের দুই পাশে, তালু নিচে।']),
+    steps: L(['Push through the heels and lift the hips.', 'Stop when shoulders, hips and knees make one straight line.', 'Hold 1 second, then lower slowly.'], ['গোড়ালি দিয়ে চাপ দিয়ে কোমর তুলুন।', 'কাঁধ, কোমর আর হাঁটু এক সরল রেখায় এলে থামুন।', '১ সেকেন্ড ধরে রাখুন, তারপর ধীরে নামান।']),
+    feel: L('Glutes and back of the thighs.', 'নিতম্ব আর উরুর পেছনে।'),
+    breathe: L('Out while lifting, in while lowering.', 'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় নিন।'),
+    mistakes: L(['Arching the low back at the top.', 'Pushing with the toes, not the heels.', 'Knees falling in or out.'], ['উপরে কোমর বেশি বাঁকানো।', 'গোড়ালির বদলে আঙুল দিয়ে ঠেলা।', 'হাঁটু ভেতরে বা বাইরে পড়ে যাওয়া।']),
+    safety: L('Stop at a straight line; do not push the hips higher. Stop if the low back hurts.', 'সরল রেখায় থামুন; কোমর আরও উঁচু করবেন না। কোমরে ব্যথা হলে থামুন।'),
+  },
+  {
+    id: 'reverse_lunge', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'reverse_lunge',
+    name: L('Reverse Lunge', 'রিভার্স লাঞ্জ'), primary: ['quads', 'glutes'], secondary: ['hamstrings', 'calves'],
+    rx: { sets: 1, reps: [6, 10], rest: 30, inc: 0, start: L('No weight. Reps are per leg: step back with one leg, then the other.', 'ওজন ছাড়া। রেপ প্রতি পায়ে: এক পা পেছনে, তারপর অন্য পা।') },
+    setup: L(['Stand tall, feet hip-width apart, hands on the hips.'], ['সোজা হয়ে দাঁড়ান, পা কোমরের সমান ফাঁক, হাত কোমরে।']),
+    steps: L(['Take a long step back with one leg.', 'Bend both knees to about 90°; the back knee stops just above the floor.', 'Front knee stays over the front ankle.', 'Push through the front heel to step back up.'], ['এক পা লম্বা করে পেছনে নিন।', 'দুই হাঁটু প্রায় ৯০° ভাঁজ করুন; পেছনের হাঁটু মেঝের ঠিক উপরে থামবে।', 'সামনের হাঁটু সামনের গোড়ালির উপরেই থাকবে।', 'সামনের গোড়ালি দিয়ে ঠেলে আবার দাঁড়ান।']),
+    feel: L('Front of the thigh and the glute of the front leg.', 'সামনের পায়ের উরুর সামনে আর নিতম্বে।'),
+    breathe: L('In going down, out standing up.', 'নামার সময় শ্বাস নিন, ওঠার সময় ছাড়ুন।'),
+    mistakes: L(['Front knee falling inward.', 'Leaning far forward.', 'Back knee banging the floor.'], ['সামনের হাঁটু ভেতরে ঢুকে যাওয়া।', 'অনেক সামনে ঝুঁকে পড়া।', 'পেছনের হাঁটু মেঝেতে ঠুকে যাওয়া।']),
+    safety: L('Hold a rack or wall for balance if needed. Stop if a knee hurts. Warm-up: do not go to failure.', 'দরকার হলে ভারসাম্যের জন্য র‍্যাক বা দেয়াল ধরুন। হাঁটুতে ব্যথা হলে থামুন। ওয়ার্ম-আপ: শেষ শক্তি পর্যন্ত নয়।'),
+  },
+  {
+    id: 'prone_ytw', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'prone_ytw',
+    name: L('Prone Y-T-W', 'উপুড় হয়ে Y-T-W'), primary: ['traps', 'rear_delts'], secondary: ['lower_back', 'side_delts'],
+    rx: { sets: 1, reps: [5, 8], rest: 30, inc: 0, start: L('No weight. One rep = Y, then T, then W.', 'ওজন ছাড়া। ১ রেপ = Y, তারপর T, তারপর W।') },
+    setup: L(['Lie face down on the mat, legs straight, forehead just above the mat.', 'Thumbs point up in every letter.'], ['ম্যাটে উপুড় হয়ে শুয়ে পড়ুন, পা সোজা, কপাল ম্যাটের ঠিক উপরে।', 'প্রতিটা অক্ষরে বুড়ো আঙুল উপরের দিকে।']),
+    steps: L(['Y: arms overhead in a Y. Lift them a few cm, pull the shoulder blades down, lower.', 'T: arms straight out to the sides. Lift, squeeze the shoulder blades together, lower.', 'W: elbows bent, hands by the head. Lift, pull the elbows down and back, lower.'], ['Y: দুই হাত মাথার উপরে Y-এর মতো। কয়েক সেমি তুলুন, কাঁধের হাড় নিচে টানুন, নামান।', 'T: দুই হাত দুই পাশে সোজা। তুলুন, কাঁধের হাড় একসাথে চাপুন, নামান।', 'W: কনুই ভাঁজ, হাত মাথার পাশে। তুলুন, কনুই নিচে আর পেছনে টানুন, নামান।']),
+    feel: L('Between the shoulder blades and the back of the shoulders.', 'দুই কাঁধের হাড়ের মাঝে আর কাঁধের পেছনে।'),
+    breathe: L('Out while lifting, in while lowering.', 'তোলার সময় শ্বাস ছাড়ুন, নামানোর সময় নিন।'),
+    mistakes: L(['Lifting the chest high off the mat (low back does the work).', 'Shrugging the shoulders to the ears.', 'Swinging the arms fast.'], ['বুক ম্যাট থেকে অনেক তুলে ফেলা (কোমর কাজ করে)।', 'কাঁধ কানের দিকে তোলা।', 'জোরে হাত দোলানো।']),
+    safety: L('Small, slow moves. Stop if a shoulder pinches.', 'ছোট আর ধীর মুভ। কাঁধে চিমটি কাটার মতো লাগলে থামুন।'),
+  },
+  {
+    id: 'bw_calf_raise', machine: 'floor', group: 'warmup', type: 'weight', body: true, level: 1, anim: 'bw_calf_raise',
+    name: L('Free-Hand Calf Raise', 'ফ্রি-হ্যান্ড কাফ রেইজ'), primary: ['calves'], secondary: [],
+    rx: { sets: 1, reps: [15, 20], rest: 30, inc: 0, start: L('No weight. Touch a wall or rack for balance.', 'ওজন ছাড়া। ভারসাম্যের জন্য দেয়াল বা র‍্যাক ছুঁয়ে থাকুন।') },
+    setup: L(['Stand tall, feet hip-width apart, knees soft.'], ['সোজা দাঁড়ান, পা কোমরের সমান ফাঁক, হাঁটু নরম।']),
+    steps: L(['Rise up onto the balls of the feet as high as you can.', 'Pause 1 second at the top.', 'Lower the heels slowly to the floor.'], ['পায়ের সামনের অংশে ভর দিয়ে যতটা পারেন উঁচু হন।', 'উপরে ১ সেকেন্ড থামুন।', 'ধীরে গোড়ালি মেঝেতে নামান।']),
+    feel: L('Calves.', 'পায়ের ডিমে।'),
+    breathe: L('Out going up, in coming down.', 'ওঠার সময় শ্বাস ছাড়ুন, নামার সময় নিন।'),
+    mistakes: L(['Bouncing fast.', 'Rolling onto the outside of the feet.'], ['দ্রুত লাফানো।', 'পায়ের বাইরের কিনারায় ভর চলে যাওয়া।']),
+    safety: L('Hold on to something if your balance is poor.', 'ভারসাম্য কম হলে কিছু ধরে রাখুন।'),
+  },
+  // ---- Cool-down stretches, added at the end of every workout (Settings can turn them off).
+  // ACSM (Garber 2011 position stand): static stretch each major muscle group, hold 10-30 s, to a point of mild
+  // tightness, at least 2-3 days a week, best when the muscles are warm (after the workout).
+  {
+    id: 'calf_stretch', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'calf_stretch',
+    name: L('Wall Calf Stretch', 'দেয়ালে কাফ স্ট্রেচ'), primary: ['calves'], secondary: [],
+    rx: { sets: 2, reps: [30, 30], rest: 5, inc: 0, start: L('30 seconds each leg: set 1 = left, set 2 = right.', 'প্রতি পায়ে ৩০ সেকেন্ড: সেট ১ = বাঁ পা, সেট ২ = ডান পা।') },
+    setup: L(['Face a wall, hands on it at shoulder height.', 'One foot forward with the knee bent, the other leg straight back.'], ['দেয়ালের দিকে মুখ করে দাঁড়ান, কাঁধের উচ্চতায় দুই হাত দেয়ালে।', 'এক পা সামনে হাঁটু ভাঁজ করে, অন্য পা পেছনে সোজা।']),
+    steps: L(['Keep the back heel on the floor and the back knee straight.', 'Lean toward the wall until the back calf feels a mild stretch.', 'Hold still, then switch legs.'], ['পেছনের গোড়ালি মেঝেতে আর পেছনের হাঁটু সোজা রাখুন।', 'পেছনের পায়ের ডিমে হালকা টান লাগা পর্যন্ত দেয়ালের দিকে ঝুঁকুন।', 'স্থির থাকুন, তারপর পা বদলান।']),
+    feel: L('Calf of the back leg.', 'পেছনের পায়ের ডিমে।'),
+    breathe: L('Slow, easy breaths.', 'ধীরে, আরামে শ্বাস।'),
+    mistakes: L(['Back heel lifting.', 'Bouncing.'], ['পেছনের গোড়ালি উঠে যাওয়া।', 'দোলা দেওয়া।']),
+    safety: L('Mild stretch only, never pain.', 'শুধু হালকা টান, ব্যথা কখনো নয়।'),
+  },
+  {
+    id: 'quad_stretch', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'quad_stretch',
+    name: L('Standing Quad Stretch', 'দাঁড়িয়ে উরুর সামনের স্ট্রেচ'), primary: ['quads'], secondary: [],
+    rx: { sets: 2, reps: [30, 30], rest: 5, inc: 0, start: L('30 seconds each leg: set 1 = left, set 2 = right.', 'প্রতি পায়ে ৩০ সেকেন্ড: সেট ১ = বাঁ পা, সেট ২ = ডান পা।') },
+    setup: L(['Stand on one leg; hold a wall or rack with the free hand if needed.'], ['এক পায়ে দাঁড়ান; দরকার হলে অন্য হাতে দেয়াল বা র‍্যাক ধরুন।']),
+    steps: L(['Bend the other knee and hold that ankle behind you.', 'Bring the heel toward the glute; knees side by side, thigh pointing down.', 'Push the hip a little forward until the front of the thigh feels a mild stretch.'], ['অন্য হাঁটু ভাঁজ করে পেছনে সেই পায়ের গোড়ালি ধরুন।', 'গোড়ালি নিতম্বের দিকে আনুন; দুই হাঁটু পাশাপাশি, উরু নিচের দিকে।', 'উরুর সামনে হালকা টান লাগা পর্যন্ত কোমর সামান্য সামনে ঠেলুন।']),
+    feel: L('Front of the thigh.', 'উরুর সামনে।'),
+    breathe: L('Slow, easy breaths.', 'ধীরে, আরামে শ্বাস।'),
+    mistakes: L(['Knee pulled out to the side.', 'Arching the low back.'], ['হাঁটু পাশে সরে যাওয়া।', 'কোমর বেশি বাঁকানো।']),
+    safety: L('Knee pain: hold the trouser leg or use a towel instead of pulling the ankle hard.', 'হাঁটুতে ব্যথা হলে গোড়ালি জোরে না টেনে প্যান্ট বা তোয়ালে দিয়ে ধরুন।'),
+  },
+  {
+    id: 'chest_stretch', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'chest_stretch',
+    name: L('Behind-the-Back Chest Stretch', 'পেছনে হাত রেখে বুকের স্ট্রেচ'), primary: ['chest', 'front_delts'], secondary: ['biceps'],
+    rx: { sets: 1, reps: [30, 30], rest: 5, inc: 0, start: L('Hold 30 seconds.', '৩০ সেকেন্ড ধরে রাখুন।') },
+    setup: L(['Stand tall, feet hip-width apart.', 'Clasp the hands behind the lower back.'], ['সোজা দাঁড়ান, পা কোমরের সমান ফাঁক।', 'কোমরের পেছনে দুই হাত আঁকড়ে ধরুন।']),
+    steps: L(['Straighten the arms and squeeze the shoulder blades together.', 'Lift the hands a little away from the back until the chest feels a mild stretch.', 'Keep the chest up and the chin level.'], ['হাত সোজা করে কাঁধের হাড় একসাথে চাপুন।', 'বুকে হালকা টান লাগা পর্যন্ত হাত পিঠ থেকে একটু উপরে তুলুন।', 'বুক উঁচু, থুতনি সোজা রাখুন।']),
+    feel: L('Chest and the front of the shoulders.', 'বুক আর কাঁধের সামনে।'),
+    breathe: L('Slow, easy breaths.', 'ধীরে, আরামে শ্বাস।'),
+    mistakes: L(['Bending forward at the waist.', 'Shrugging the shoulders.'], ['কোমর থেকে সামনে ঝুঁকে পড়া।', 'কাঁধ উঁচু করা।']),
+    safety: L('Mild stretch only. Stop if the front of a shoulder pinches.', 'শুধু হালকা টান। কাঁধের সামনে চিমটি কাটার মতো লাগলে থামুন।'),
+  },
+  {
+    id: 'hip_flexor_stretch', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'hip_flexor_stretch',
+    name: L('Half-Kneeling Hip Flexor Stretch', 'এক হাঁটু গেড়ে কোমরের সামনের স্ট্রেচ'), primary: ['quads'], secondary: ['glutes'],
+    rx: { sets: 2, reps: [30, 30], rest: 5, inc: 0, start: L('30 seconds each side: set 1 = left knee down, set 2 = right.', 'প্রতি পাশে ৩০ সেকেন্ড: সেট ১ = বাঁ হাঁটু নিচে, সেট ২ = ডান।') },
+    setup: L(['Kneel on the mat on one knee, the other foot flat in front, both knees at about 90°.'], ['ম্যাটে এক হাঁটু গেড়ে বসুন, অন্য পা সামনে মেঝেতে, দুই হাঁটু প্রায় ৯০°।']),
+    steps: L(['Tuck the tailbone under and squeeze the glute of the back leg.', 'Shift the hips a little forward until the front of the back hip feels a mild stretch.', 'Keep the body upright, hands on the front knee.'], ['লেজের হাড় সামান্য নিচে গুঁজে পেছনের পায়ের নিতম্ব চেপে ধরুন।', 'পেছনের পায়ের কোমরের সামনে হালকা টান লাগা পর্যন্ত কোমর একটু সামনে নিন।', 'শরীর সোজা, হাত সামনের হাঁটুর উপর।']),
+    feel: L('Front of the hip of the kneeling leg.', 'যে পা গেড়ে আছেন, তার কোমরের সামনে।'),
+    breathe: L('Slow, easy breaths.', 'ধীরে, আরামে শ্বাস।'),
+    mistakes: L(['Arching the low back instead of moving the hips.', 'Front knee far past the toes.'], ['কোমর না সরিয়ে পিঠ বাঁকানো।', 'সামনের হাঁটু আঙুল ছাড়িয়ে অনেক সামনে।']),
+    safety: L('Put a folded towel under the knee. Stop if the knee hurts.', 'হাঁটুর নিচে ভাঁজ করা তোয়ালে রাখুন। হাঁটুতে ব্যথা হলে থামুন।'),
+  },
+  {
+    id: 'childs_pose', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'childs_pose',
+    name: L("Child's Pose (back stretch)", 'চাইল্ড পোজ (পিঠের স্ট্রেচ)'), primary: ['lats', 'lower_back'], secondary: ['glutes'],
+    rx: { sets: 1, reps: [30, 30], rest: 5, inc: 0, start: L('Hold 30 seconds.', '৩০ সেকেন্ড ধরে রাখুন।') },
+    setup: L(['Kneel on the mat, big toes together, knees about hip-width apart.'], ['ম্যাটে হাঁটু গেড়ে বসুন, দুই বুড়ো আঙুল একসাথে, হাঁটু কোমরের সমান ফাঁক।']),
+    steps: L(['Sit the hips back toward the heels.', 'Lower the chest toward the mat and reach the arms long in front, palms down.', 'Let the forehead rest on the mat and breathe into the back.'], ['কোমর পেছনে গোড়ালির দিকে বসান।', 'বুক ম্যাটের দিকে নামান, হাত সামনে লম্বা করে, তালু নিচে।', 'কপাল ম্যাটে রাখুন, পিঠে শ্বাস নিন।']),
+    feel: L('Sides of the back and the low back.', 'পিঠের দুই পাশে আর কোমরে।'),
+    breathe: L('Slow, deep breaths.', 'ধীরে, গভীর শ্বাস।'),
+    mistakes: L(['Forcing the hips down.'], ['জোর করে কোমর নামানো।']),
+    safety: L('Knee pain: put a pillow between the hips and heels, or skip it.', 'হাঁটুতে ব্যথা হলে কোমর আর গোড়ালির মাঝে বালিশ রাখুন, বা বাদ দিন।'),
+  },
+  {
+    id: 'hamstring_stretch', machine: 'floor', group: 'cooldown', type: 'time', body: true, level: 1, anim: 'hamstring_stretch',
+    name: L('Seated Hamstring Stretch', 'বসে উরুর পেছনের স্ট্রেচ'), primary: ['hamstrings'], secondary: ['lower_back', 'calves'],
+    rx: { sets: 2, reps: [30, 30], rest: 5, inc: 0, start: L('30 seconds each leg: set 1 = left, set 2 = right.', 'প্রতি পায়ে ৩০ সেকেন্ড: সেট ১ = বাঁ পা, সেট ২ = ডান পা।') },
+    setup: L(['Sit on the mat, one leg straight forward, the other bent with the sole against the inner thigh.'], ['ম্যাটে বসুন, এক পা সামনে সোজা, অন্য পা ভাঁজ করে পায়ের তলা উরুর ভেতরে।']),
+    steps: L(['Sit tall, then lean forward from the hips with a long back.', 'Slide the hands down the straight leg until the back of the thigh feels a mild stretch.', 'Hold still, then switch legs.'], ['সোজা হয়ে বসুন, তারপর পিঠ লম্বা রেখে কোমর থেকে সামনে ঝুঁকুন।', 'উরুর পেছনে হালকা টান লাগা পর্যন্ত সোজা পায়ের উপর দিয়ে হাত নামান।', 'স্থির থাকুন, তারপর পা বদলান।']),
+    feel: L('Back of the thigh of the straight leg.', 'সোজা পায়ের উরুর পেছনে।'),
+    breathe: L('Slow, easy breaths.', 'ধীরে, আরামে শ্বাস।'),
+    mistakes: L(['Rounding the back to reach the toes.', 'Locking the knee hard.'], ['আঙুল ছুঁতে পিঠ গোল করা।', 'হাঁটু জোরে লক করা।']),
+    safety: L('Mild stretch only. A tingling or pulling feeling down the leg: stop.', 'শুধু হালকা টান। পায়ে ঝিনঝিন বা নিচে টানার মতো লাগলে থামুন।'),
+  },
 ];
 
 // Full-body plans: each day trains legs, a pull, a push, shoulders and arms or core.
@@ -796,7 +911,7 @@ export const MUSCLES = {
   quads: L('Front thighs', 'উরুর সামনে'), hamstrings: L('Back thighs', 'উরুর পেছনে'), glutes: L('Glutes', 'নিতম্ব'), calves: L('Calves', 'পায়ের ডিম'),
   adductors: L('Inner thighs', 'উরুর ভেতর'), lats: L('Lats', 'পিঠের পাশ'), traps: L('Upper back', 'পিঠের উপর'), lower_back: L('Lower back', 'কোমর'),
 };
-export const GROUPS = { legs: L('Legs', 'পা'), back: L('Back', 'পিঠ'), chest: L('Chest', 'বুক'), shoulders: L('Shoulders', 'কাঁধ'), arms: L('Arms', 'হাত'), core: L('Core', 'কোর'), cardio: L('Cardio', 'কার্ডিও'), warmup: L('Warm-up', 'ওয়ার্ম-আপ') };
+export const GROUPS = { legs: L('Legs', 'পা'), back: L('Back', 'পিঠ'), chest: L('Chest', 'বুক'), shoulders: L('Shoulders', 'কাঁধ'), arms: L('Arms', 'হাত'), core: L('Core', 'কোর'), cardio: L('Cardio', 'কার্ডিও'), warmup: L('Warm-up', 'ওয়ার্ম-আপ'), cooldown: L('Stretch', 'স্ট্রেচ') };
 
 // How to handle free weights safely (NSCA Essentials of Strength Training, ch. 15: free-weight technique and spotting).
 // Shown on every dumbbell exercise page (and in a workout via the info button). bench / row add their own steps.

@@ -20,7 +20,10 @@ const mergePlans = (db) => mergeById(db, PLANS);
 export const EASY_SWAP = { hack_squat: ['leg_press', 'goblet_squat'], pendulum_squat: ['leg_press', 'goblet_squat'], bb_back_squat: ['smith_squat', 'leg_press'], bb_bench_press: ['db_bench_press', 'decline_press'], db_rdl: ['leg_curl'], tbar_row: ['seated_row', 'db_row', 'lat_pulldown'], cable_crunch: ['dead_bug', 'pallof_press'], bb_deadlift: ['hip_thrust', 'db_rdl'], bb_ohp: ['shoulder_press', 'db_shoulder_press'], bb_row: ['low_row', 'seated_row'], bb_rdl: ['db_rdl', 'leg_curl'], db_bulgarian: ['db_split_squat', 'leg_press'] };
 // One On Focus session stops at about 10 hard sets for its area; more sets in one session add little (Pelland 2024).
 const SINGLE_CAP = 10;
-const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup';
+export const COOL = ['calf_stretch', 'quad_stretch', 'chest_stretch', 'hip_flexor_stretch', 'childs_pose', 'hamstring_stretch'];
+// Which trained muscles call for each stretch
+const COOL_FOR = { calf_stretch: ['calves'], quad_stretch: ['quads'], chest_stretch: ['chest', 'front_delts'], hip_flexor_stretch: ['quads', 'glutes'], childs_pose: ['lats', 'traps', 'lower_back', 'rear_delts'], hamstring_stretch: ['hamstrings', 'glutes'] };
+const isLift = (e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown';
 export const useApp = () => useContext(Ctx);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
@@ -134,6 +137,7 @@ export function AppProvider({ children }) {
   const setsOf0 = useCallback((ex) => {
     let n = setsFor(ex, month.week, split === 'full' ? Math.min(3, month.setsDays) : month.setsDays, style);
     if (ex.type === 'cardio') return n;
+    if (ex.group === 'cooldown') return ex.rx.sets; // one hold per side, never cut
     if (learnCap(ctx, month.cycle)) n = Math.min(n, 2);
     if (comeback?.setsLess) n = Math.max(1, n - 1);
     return n;
@@ -182,8 +186,22 @@ export function AppProvider({ children }) {
       items.splice(at, 0, { id: 'arm_warmup' });
     }
     if (needsFinisher && exById.treadmill_walk) items.push({ id: 'treadmill_walk', finisher: true });
+    // Cool-down stretches after every lifting workout: standing ones first, then kneeling, then seated
+    // (ACSM, Garber 2011: static stretches held 10-30 s, best when the muscles are warm). Settings can turn it off.
+    // Only stretches for muscles the day's lifts worked, at most 4 (about 5 min): the most-worked first.
+    if (prefs.cooldown !== false) {
+      const lifts = items.map((x) => exById[x.id]).filter((e) => isLift(e) && e.group !== 'core');
+      // Greedy: each pick covers the most trained muscles not covered yet, so a full-body day gets legs, chest and back
+      const left = new Set(lifts.flatMap((e) => e.primary || [])); const pickd = [];
+      while (pickd.length < 4) {
+        const gain = (id) => COOL_FOR[id].filter((m) => left.has(m)).length;
+        const id = COOL.filter((c) => exById[c] && !pickd.includes(c) && !items.some((x) => x.id === c)).sort((a, b) => gain(b) - gain(a))[0];
+        if (!id || !gain(id)) break; pickd.push(id); COOL_FOR[id].forEach((m) => left.delete(m));
+      }
+      COOL.filter((id) => pickd.includes(id)).forEach((id) => items.push({ id }));
+    }
     return items;
-  }, [planOrder, needsFinisher, exById, prefs.warmup]);
+  }, [planOrder, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.

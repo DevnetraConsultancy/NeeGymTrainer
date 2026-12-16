@@ -35,8 +35,9 @@ export default function Custom() {
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(null); const [flash, setFlash] = useState({});
   const nameRef = useRef(null); const [askDel, setAskDel] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-  const groups = ['all', ...Object.keys(GROUPS)];
-  const pool = cat.exercises.filter((e) => !e.retired && !ids.includes(e.id) && (grp === 'all' || e.group === grp));
+  const groups = ['all', ...Object.keys(GROUPS).filter((g) => g !== 'cooldown')];
+  // Stretches are added at the end of every workout by themselves, so they are not offered here
+  const pool = cat.exercises.filter((e) => !e.retired && e.group !== 'cooldown' && !ids.includes(e.id) && (grp === 'all' || e.group === grp));
   const bad = conflicts(ids, exById);
   const onEnd = ({ active, over }) => {
     if (!over || active.id === over.id) return;

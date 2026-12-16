@@ -41,7 +41,7 @@ export default function Home() {
   const week = useMemo(() => month.slots.filter((x) => x.week === month.week), [month]);
   const h = new Date().getHours(); const greet = t(h < 12 ? 'gm' : h < 17 ? 'ga' : 'ge');
   const day = Math.floor(Date.now() / 86400000); const q = QUOTES[day % QUOTES.length][lang === 'bn' ? 1 : 0];
-  const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; });
+  const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; });
   const sets = lifts[0] ? setsOf(exById[lifts[0].id]) : 2;
   const mine = cat.plans.filter((p) => p.kind === 'custom');
 
@@ -62,6 +62,7 @@ export default function Home() {
           <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
           <span>{t('week1sets').replace('{n}', num(sets, lang))}</span>
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
+          {items.some((i) => exById[i.id]?.group === 'cooldown') && <span><Icon n="check" s={13} />{t('coolChip')}</span>}
         </div>}
         {(restDay || guide.doneToday) && !guide.recovery && <p className="ht-rest">{t(month.flex ? 'flexWait' : 'nextOn')} {fmtDate(month.next?.date)}</p>}
         {guide.rest7 && <p className="ht-note"><Icon n="info" s={14} />{t('rest7Note')}</p>}
@@ -77,7 +78,7 @@ export default function Home() {
       <div className="focus-grid">
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
-          const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && !i.finisher; }).length;
+          const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; }).length;
           const tired = !!planBlock(id);
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (

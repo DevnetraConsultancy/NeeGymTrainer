@@ -37,7 +37,8 @@ const STEPS = [
   ['grip', L('Changing the order', 'ক্রম বদলানো'), [
     L('Hold ⋮ and drag. Green = safe, red = not safe (it moves back).', '⋮ ধরে টানুন। সবুজ = ঠিক, লাল = ঠিক না (আগের জায়গায় ফিরে যায়)।'),
     L('Rules: warm-up first, big exercises before small ones for the same muscle, core near the end.', 'নিয়ম: ওয়ার্ম-আপ আগে, একই মাসলের বড় এক্সারসাইজ ছোটটার আগে, কোর শেষের দিকে।'),
-    L('One rule for every list (As per Standard, On Focus, My Own): cardio 5–10 min, then free-hand moves (body-weight squat before leg lifts, push-up before chest or shoulder presses), then machines. The app adds missing free-hand moves itself.', 'সব তালিকায় একই নিয়ম (স্ট্যান্ডার্ড, অন ফোকাস, মাই ওন): আগে কার্ডিও ৫–১০ মিনিট, তারপর ফ্রি-হ্যান্ড (পায়ের মেশিনের আগে ফ্রি-হ্যান্ড স্কোয়াট, বুক বা কাঁধের প্রেসের আগে পুশ-আপ), তারপর মেশিন। না থাকলে অ্যাপ নিজেই যোগ করে।'),
+    L('One rule for every list (As per Standard, On Focus, My Own): cardio 5–10 min, then up to 3 free-hand moves that match the day (squat before leg lifts, glute bridge before hip lifts, push-up before presses, Y-T-W before rows, calf raise before calf work, reverse lunge before single-leg lifts), then machines. The app adds them itself.', 'সব তালিকায় একই নিয়ম (স্ট্যান্ডার্ড, অন ফোকাস, মাই ওন): আগে কার্ডিও ৫–১০ মিনিট, তারপর দিনের সাথে মিলিয়ে সর্বোচ্চ ৩টা ফ্রি-হ্যান্ড (পায়ের মেশিনের আগে স্কোয়াট, কোমরের লিফটের আগে গ্লুট ব্রিজ, প্রেসের আগে পুশ-আপ, রো-এর আগে Y-T-W, কাফের আগে কাফ রেইজ, এক পায়ের লিফটের আগে রিভার্স লাঞ্জ), তারপর মেশিন। অ্যাপ নিজেই যোগ করে।'),
+    L('At the end: up to 4 stretches for the muscles you worked, 30 s each (each side), about 5 minutes. Mild tightness, never pain (ACSM). Turn it off in Settings.', 'শেষে: আজ যে পেশি খেটেছে তার জন্য সর্বোচ্চ ৪টা স্ট্রেচ, প্রতিটা ৩০ সেকেন্ড (প্রতি পাশে), প্রায় ৫ মিনিট। শুধু হালকা টান, ব্যথা নয় (ACSM)। সেটিংসে বন্ধ করা যায়।'),
   ]],
   ['chart', L('When the weight goes up', 'ওজন কখন বাড়বে'), [
     L('All sets at the top of the rep range, two workouts in a row: the weight goes up, by at most about 10%.', 'পরপর দুই দিন সব সেটে রেপের ওপরের সংখ্যা পারলে: ওজন বাড়বে, বড়জোর প্রায় ১০%।'),
@@ -77,7 +78,7 @@ const TERMS = [
 export default function Guide() {
   const { lang, cat, exById } = useApp();
   const full = ['A', 'B', 'C'].map((id) => cat.plans.find((p) => p.id === id)).filter(Boolean);
-  const lifts = (p) => p.items.map((id) => exById[id]).filter((e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'core');
+  const lifts = (p) => p.items.map((id) => exById[id]).filter((e) => e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'core' && e.group !== 'cooldown');
   const [first, ...rest] = STEPS;
   const Sec = ([ic, title, lines]) => (
     <section key={title.en} className="card guide-sec">
