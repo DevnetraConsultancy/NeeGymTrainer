@@ -7,7 +7,7 @@ import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { hasAdjacent } from '../schedule.js';
 import { num } from '../i18n.js';
-import { HealthQuestions, HealthResult, healthState, hqDone, hqSave } from '../health.jsx';
+import { HealthQuestions, HealthResult, LimitsPick, healthState, hqDone, hqSave } from '../health.jsx';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
 
 const GoogleG = () => (
@@ -157,6 +157,7 @@ export function Onboarding({ edit = false, onDone }) {
     ...(askHealth ? [<div key="h" className="ob-step">
       <label className="lbl">{t('hqTitle')}</label>
       <HealthQuestions value={hv} onChange={setHv} sex={f.sex} />
+      {hv.joint && <div style={{ marginTop: 8 }}><LimitsPick value={prefs.limits} onChange={(l) => setPrefs({ limits: l })} /></div>}
       {hqDone(hv, f.sex) && <div style={{ marginTop: 12 }}><HealthResult state={healthState({ health: hqSave(hv) })} /></div>}
     </div>] : []),
     <div key="2" className="ob-step">

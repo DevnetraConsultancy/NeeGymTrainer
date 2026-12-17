@@ -11,7 +11,7 @@ import { conflicts, newConflicts, safeSwaps, explain, buzz, stdOrder } from '../
 import DayHistory, { dayOf } from './DayHistory.jsx';
 
 function Row({ id, idx, flash, over, pid, easyOf, plain, off }) {
-  const { exById, lang, t, go, setsOf, prefs, profile } = useApp(); const e = exById[id];
+  const { exById, lang, t, go, setsOf, prefs, profile, avoided } = useApp(); const e = exById[id];
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 5 : 'auto' };
   const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('reps');
@@ -23,7 +23,7 @@ function Row({ id, idx, flash, over, pid, easyOf, plain, off }) {
       <button className="prow-main" onClick={() => go('ex/' + id)}>
         <Thumb ex={e} size={40} />
         <div><b>{pick(e.name, lang)}</b>
-          {off ? <span className="off-tag">{t('dayFullEx')}</span> : <span className="muted tiny pmeta"><i>{num(setsOf(e, pid, plain), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span>}{easyOf && <span className="easy-tag">{t('easyFor').replace('{x}', pick(exById[easyOf]?.name, lang))}</span>}</div>
+          {off ? <span className="off-tag">{t('dayFullEx')}</span> : <span className="muted tiny pmeta"><i>{num(setsOf(e, pid, plain), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span>}{easyOf && <span className="easy-tag">{t(avoided.has(easyOf) ? 'limitFor' : 'easyFor').replace('{x}', pick(exById[easyOf]?.name, lang))}</span>}</div>
       </button>
       <button className="grip" {...attributes} {...listeners} aria-label="drag"><Icon n="grip" /></button>
     </div>

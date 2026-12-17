@@ -3,7 +3,7 @@ import { useApp } from './store.jsx';
 import { Icon, Seg } from './ui.jsx';
 import { pick } from './i18n.js';
 import { ymd } from './schedule.js';
-import { healthState, healthCaution } from './coach.js';
+import { healthState, healthCaution, LIMITS } from './coach.js';
 
 // Health check before training (pre-participation screening).
 // ACSM 2015 (Riebe et al., MSSE 47:2473): screen by current activity, known heart / metabolic / kidney disease and
@@ -42,6 +42,21 @@ export function HealthQuestions({ value, onChange, sex }) {
 export const hqDone = (value, sex) => HQ.filter(([, , only]) => !only || only === sex).every(([id]) => typeof value[id] === 'boolean');
 export const hqSave = (value) => ({ at: ymd(new Date()), yes: Object.keys(value).filter((k) => value[k]), cleared: null });
 
+// Problem areas (audit H7): tap to mark; the plans then swap the moves that load that joint the most (coach.js)
+export function LimitsPick({ value, onChange }) {
+  const { t } = useApp();
+  const on = new Set(value || []);
+  return (
+    <div className="lim">
+      <span className="hq-q">{t('limQ')}</span>
+      <div className="chips lim-chips">{LIMITS.map((a) => (
+        <button key={a} className={on.has(a) ? 'on' : ''} aria-pressed={on.has(a)} onClick={() => { const n = new Set(on); n.has(a) ? n.delete(a) : n.add(a); onChange(LIMITS.filter((x) => n.has(x))); }}>{t('lim_' + a)}</button>
+      ))}</div>
+      <p className="tiny muted">{t('limSub')}</p>
+    </div>
+  );
+}
+
 // What the answers mean, under the questions and on Home
 export function HealthResult({ state, onCleared }) {
   const { t } = useApp();
@@ -69,6 +84,9 @@ export function HealthPage() {
       <section className="card" style={{ marginTop: state !== 'ask' ? 'var(--gap-sec)' : 0 }}>
         <HealthQuestions value={v} onChange={setV} sex={profile?.sex} />
         <button className="btn btn-primary" style={{ marginTop: 14, width: '100%' }} disabled={busy || !hqDone(v, profile?.sex)} onClick={save}>{t('save')}</button>
+      </section>
+      <section className="card" style={{ marginTop: 'var(--gap-sec)' }}>
+        <LimitsPick value={prefs.limits} onChange={(l) => setPrefs({ limits: l })} />
       </section>
       <button className="btn btn-ghost" style={{ marginTop: 12, width: '100%' }} onClick={() => go('home')}>{t('toHome')}</button>
       <p className="tiny muted" style={{ marginTop: 12 }}>{t('hqSrc')}</p>

@@ -5,11 +5,13 @@ import { tr, titleCase } from './i18n.js';
 const tcName = (x) => (x && x.name ? { ...x, name: { ...x.name, en: titleCase(x.name.en) } } : x);
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor, hasAdjacent, ymd } from './schedule.js';
-import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP, healthCaution } from './coach.js';
+import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP, healthCaution, limitsOf, limitSwap } from './coach.js';
 import { warmFirst, conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
 const Ctx = createContext(null);
+// Settings a new person starts with (language and theme stay from the phone's last use)
+const PREF0 = { lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true };
 // DB plans win; built-in plans the DB does not have yet (e.g. new focus plans) are added after them.
 const mergeById = (db, local) => [...db, ...local.filter((p) => !db.some((d) => d.id === p.id))];
 const mergePlans = (db) => mergeById(db, PLANS);
@@ -38,7 +40,7 @@ const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4x
 const permanent = (err) => !!err?.code && /^[0-9A-Z]{5}$/.test(err.code) && !err.code.startsWith('PGRST');
 // Columns added on 2026-12-17 (tracking). If the Data API does not know one yet (PGRST204 = column not in the
 // schema cache), the write is sent again without them, so the set itself is never stuck or lost.
-const NEW_COLS = ['sec', 'status', 'active_sec', 'skipped', 'state'];
+const NEW_COLS = ['sec', 'status', 'active_sec', 'skipped', 'state', 'client_id'];
 const stripNew = (row) => Object.fromEntries(Object.entries(row || {}).filter(([k]) => !NEW_COLS.includes(k)));
 // The workout in progress (list, current exercise, set, time), kept on the phone so it can be continued
 export const liveKey = (uid) => 'ng_live_' + uid;
@@ -69,7 +71,7 @@ export function AppProvider({ children }) {
   const [sessions, setSessions] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [ownPhoto, setOwnPhoto] = useState(null); // the user's uploaded photo (data URL) from the avatars table
-  const [prefs, setPrefsState] = useState(() => ({ lang: 'bn', theme: 'dark', restMode: 'auto', sound: true, voice: true, workMode: 'manual', setSec: 45, warmup: true, ...LS.get('ng_prefs', {}) }));
+  const [prefs, setPrefsState] = useState(() => ({ ...PREF0, ...LS.get('ng_prefs', {}) }));
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
 
   const lang = prefs.lang, theme = prefs.theme;
@@ -81,13 +83,20 @@ export function AppProvider({ children }) {
     // Use the latest prefs (a ref), so two quick changes don't overwrite each other in the database
     const n = { ...prefsRef.current, ...patch }; prefsRef.current = n;
     setPrefsState(n); LS.set('ng_prefs', n);
-    if (user) { try { await db.from('profiles').update({ prefs: n, lang: n.lang, theme: n.theme, updated_at: new Date().toISOString() }).eq('user_id', user.id); } catch {} }
+    // Through the offline queue (audit H6): a failed save is retried later instead of being lost
+    if (user) await sendRef.current?.({ t: 'upd', table: 'profiles', row: { prefs: n, lang: n.lang, theme: n.theme, updated_at: new Date().toISOString() }, key: 'user_id', val: user.id });
   }, [user]);
 
   // Session check
   useEffect(() => {
     (async () => {
-      try { const { data } = await db.auth.getSession(); setUser(data?.user || null); } catch { setUser(null); }
+      // No signal in the gym (audit H4): keep the last signed-in user on this phone, so the app opens with its saved copy
+      const cached = LS.get('ng_user', null);
+      try {
+        const { data, error } = await db.auth.getSession();
+        if (data?.user) { const u = data.user; LS.set('ng_user', { id: u.id, name: u.name, email: u.email, image: u.image }); setUser(u); }
+        else setUser(error && cached ? cached : null);
+      } catch { setUser(cached || null); }
     })();
   }, []);
 
@@ -106,16 +115,39 @@ export function AppProvider({ children }) {
       db.from('set_logs').select('*').order('created_at', { ascending: false }).limit(3000),
       db.from('avatars').select('img').eq('user_id', user.id).maybeSingle(),
       ]);
-    } catch { setLoadError(true); return; }
+    } catch { res = null; }
+    // Offline: the copy saved after the last good load (per user), then the queued writes on top, as online
+    const snapKey = 'ng_snap_' + user.id;
+    if (!res || res[0].error) {
+      const snap = LS.get(snapKey, null);
+      if (!snap?.profile) { setLoadError(true); return; }
+      res = [{ data: snap.profile }, {}, {}, {}, { data: snap.routines || [] }, { data: snap.sessions || [] }, { data: snap.logs || [] }, { data: null }];
+    } else {
+      const [p1, , , , r1, s1, l1] = res;
+      if (p1.data) LS.set(snapKey, { profile: p1.data, routines: r1.data || [], sessions: (s1.data || []).slice(0, 60), logs: (l1.data || []).slice(0, 1500) });
+    }
     const [p, m, e, pl, r, s, l, av] = res;
+    // Another person used this phone before (audit H5): start from clean settings (language and theme stay), not theirs
+    if (LS.get('ng_prefs_uid', null) !== user.id) {
+      setPrefsState((x) => { const n = { ...PREF0, lang: x.lang, theme: x.theme }; prefsRef.current = n; LS.set('ng_prefs', n); return n; });
+      LS.set('ng_prefs_uid', user.id);
+    }
+    // Settings and list orders still waiting in the queue win over the DB copy, so an offline change is not undone on reload
+    const q0 = LS.get('ng_queue_' + user.id, []);
+    const qPrefs = q0.filter((op) => op.t === 'upd' && op.table === 'profiles' && op.row?.prefs).pop();
+    if (qPrefs && p.data) p.data = { ...p.data, prefs: qPrefs.row.prefs };
     setOwnPhoto(av?.data?.img || null);
     // A failed profile request must not look like a new user (that would show the setup screen and overwrite the profile)
     if (p.error) { setLoadError(true); return; }
-    if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; LS.set('ng_prefs', n); return n; }); } }
+    if (p.data) { setProfile(p.data); if (p.data.prefs && Object.keys(p.data.prefs).length) { setPrefsState((x) => { const n = { ...x, ...p.data.prefs }; prefsRef.current = n; LS.set('ng_prefs', n); return n; }); } }
     else setProfile(false);
     // Built-in exercises the DB does not have yet (new ones) are added too, so new plans work before the DB insert
     if (m.data?.length && e.data?.length) setCat({ machines: m.data.map((x) => tcName(x.data)), exercises: mergeById(e.data.map((x) => tcName(x.data)), EXERCISES), plans: mergePlans(pl.data?.length ? pl.data.map((x) => x.data) : []) });
-    if (r.data) setRoutines(Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order])));
+    if (r.data) {
+      const rt = Object.fromEntries(r.data.map((x) => [x.plan_key, x.exercise_order]));
+      q0.forEach((op) => { if (op.table !== 'routines') return; if (op.t === 'ups') rt[op.row.plan_key] = op.row.exercise_order; if (op.t === 'del') delete rt[op.match.plan_key]; });
+      setRoutines(rt);
+    }
     // Deletes still waiting in the offline queue: hide those rows now, so a deleted workout never comes back on reload
     const dq = LS.get('ng_queue_' + user.id, []).filter((op) => op.t === 'del');
     const goneS = new Set(dq.filter((op) => op.table === 'sessions').map((op) => op.match.id));
@@ -189,14 +221,23 @@ export function AppProvider({ children }) {
     return [...saved, ...plan.items.filter((id) => !saved.includes(id) && exById[id])];
   }, [catX, routines, exById]);
   // easy[pid] = { swappedInId: originalId } for the plans that get easier moves this week
+  // Problem areas (prefs.limits, coach.js LIMIT_SWAP): moves to swap out, and their gentler choices
+  const limits = useMemo(() => limitsOf(prefs), [prefs.limits]); // eslint-disable-line
+  const LSW = useMemo(() => limitSwap(limits), [limits]);
+  const avoided = useMemo(() => new Set(Object.keys(LSW)), [LSW]);
   const easyMap = useCallback((pid, ids) => {
-    const map = {}; if (!easyWeeks || isCustom(pid)) return map;
+    const map = {};
+    // Problem areas first (every plan, My Own too), then the easy weeks' swaps for what is left
+    ids.forEach((id) => { const alt = (LSW[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
+    if (!easyWeeks || isCustom(pid)) return map;
     const SW = ctx.youth ? { ...EASY_SWAP, ...YOUTH_SWAP } : EASY_SWAP;
-    ids.forEach((id) => { const alt = (SW[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a)); if (alt) map[alt] = id; });
+    ids.forEach((id) => { if (Object.values(map).includes(id) || LSW[id]) return; const alt = (SW[id] || []).find((a) => exById[a] && !ids.includes(a) && !Object.keys(map).includes(a) && !LSW[a]); if (alt) map[alt] = id; });
     return map;
-  }, [easyWeeks, exById, ctx]);
+  }, [easyWeeks, exById, ctx, LSW]);
   const planOrder = useCallback((pid) => {
-    const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return warmFirst(ids, exById);
+    // A limited move with no gentler choice left in the list is left out; warm-ups added later get the same check
+    const fit = (list) => { const out2 = []; list.forEach((id) => { if (!LSW[id]) { out2.push(id); return; } const alt = LSW[id].find((a) => exById[a] && !list.includes(a) && !out2.includes(a)); if (alt) out2.push(alt); }); return out2; };
+    const ids = planOrder0(pid); const map = easyMap(pid, ids); if (!Object.keys(map).length) return fit(warmFirst(ids, exById));
     const back = Object.fromEntries(Object.entries(map).map(([a, o]) => [o, a]));
     let out = ids.map((id) => back[id] || id);
     // A swapped-in small exercise that now sits before a big lift for the same muscle moves to after it
@@ -204,8 +245,8 @@ export function AppProvider({ children }) {
       const c = conflicts(out, exById).find((x) => map[x.a]); if (!c) break;
       out = out.filter((x) => x !== c.a); out.splice(out.indexOf(c.b) + 1, 0, c.a);
     }
-    return warmFirst(out, exById);
-  }, [planOrder0, easyMap, exById]);
+    return fit(warmFirst(out, exById));
+  }, [planOrder0, easyMap, exById, LSW]);
   const easyFor = useCallback((pid) => easyMap(pid, planOrder0(pid)), [easyMap, planOrder0]);
   // Sets for one exercise; an On Focus (single area) session is capped at SINGLE_CAP hard sets
   const setsOfPlan = useCallback((ex, pid) => {
@@ -402,6 +443,8 @@ export function AppProvider({ children }) {
     if (op.t === 'upd') return db.from(op.table).update(op.row).eq(op.key, op.val);
     // 'del': delete the rows that match every field in op.match (RLS keeps it to the user's own rows)
     if (op.t === 'del') return Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).delete());
+    // 'ups': insert or update on op.on (e.g. a list order: one row per user + plan)
+    if (op.t === 'ups') return db.from(op.table).upsert(op.row, { onConflict: op.on });
     return db.from(op.table).insert(op.row);
   };
   const runOp = async (op) => {
@@ -441,14 +484,16 @@ export function AppProvider({ children }) {
 
   const saveRoutine = useCallback(async (pid, order0) => {
     // Easy-swap weeks: save the real exercise ids, so the order still fits when the swap ends
-    const map = isCustom(pid) ? {} : easyFor(pid); const order = order0.map((id) => map[id] || id);
+    // Problem-area swaps too: the list keeps the real moves, and one left out for a problem area stays in it (at the end)
+    const map = easyFor(pid); const order1 = order0.map((id) => map[id] || id);
+    const order = [...order1, ...planOrder0(pid).filter((id) => avoided.has(id) && !order1.includes(id))];
     setRoutines((r) => ({ ...r, [pid]: order }));
-    await db.from('routines').upsert({ user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() }, { onConflict: 'user_id,plan_key' });
-  }, [user, easyFor]);
+    await send({ t: 'ups', table: 'routines', row: { user_id: user.id, plan_key: pid, exercise_order: order, updated_at: new Date().toISOString() }, on: 'user_id,plan_key' });
+  }, [user, easyFor, send, planOrder0, avoided]);
   const resetRoutine = useCallback(async (pid) => {
     setRoutines((r) => { const n = { ...r }; delete n[pid]; return n; });
-    await db.from('routines').delete().eq('plan_key', pid).eq('user_id', user.id);
-  }, [user]);
+    await send({ t: 'del', table: 'routines', match: { plan_key: pid, user_id: user.id } });
+  }, [user, send]);
 
   // My Own: save a list (name + exercises in order) in one step; a new list gets a new id
   const saveList = useCallback(async (id0, name, ids) => {
@@ -471,7 +516,8 @@ export function AppProvider({ children }) {
     return row.id;
   }, [user, send]);
   const logSet = useCallback(async (row) => {
-    const full = { user_id: user.id, ...row, created_at: new Date().toISOString() };
+    // client_id: made on the phone, unique in the DB (audit H8), so a set sent twice on a weak signal is saved once
+    const full = { user_id: user.id, client_id: uuid(), ...row, created_at: new Date().toISOString() };
     const temp = { ...full, id: 'tmp' + Math.random() };
     setLogs((l) => [temp, ...l]);
     await send({ t: 'ins', table: 'set_logs', row: full });
@@ -544,7 +590,9 @@ export function AppProvider({ children }) {
     setOwnPhoto(null); await setPrefs({ photo: to });
   }, [user, ownPhoto, setPrefs]);
 
-  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go]);
+  // Sign out: this person's settings and the saved offline copy leave the phone (language and theme stay)
+  const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {}
+    try { const k = prefsRef.current; LS.set('ng_prefs', { lang: k.lang, theme: k.theme }); localStorage.removeItem('ng_prefs_uid'); localStorage.removeItem('ng_user'); if (user) localStorage.removeItem('ng_snap_' + user.id); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go, user]);
   // Delete account: send any offline sets first, then the DB function erases the login and all the person's data
   // (profile, workouts, sets, lists, photo; db/2026-12-17-erase-and-age.sql, DPDP Act 2023 s.12). Throws if it fails.
   // The copies on this phone go too.
@@ -558,7 +606,7 @@ export function AppProvider({ children }) {
     await signOut();
   }, [flush, qKey, signOut, user]);
 
-  const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
+  const value = { avoided, limits, route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
     logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

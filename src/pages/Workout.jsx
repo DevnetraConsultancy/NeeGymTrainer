@@ -13,7 +13,7 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs: logs0, sessions, user, startSession, logSet, updSet, updSession, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx } = useApp();
+  const { t, lang, exById, workoutItems, logs: logs0, sessions, user, startSession, logSet, updSet, updSession, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx, avoided } = useApp();
   const planOk = cat.plans.some((p) => p.id === pid);
   // Continue a workout of this plan left midway today: the phone's own copy first, else the state saved in the DB
   // (another phone / cleared browser), else an older unfinished session that only has its saved sets.
@@ -257,6 +257,16 @@ export default function Workout({ pid }) {
       <Stepper value={pending.reps} onChange={(v) => setPend({ ...pendRef.current, reps: v })} min={0} max={60} unit={t('reps')} />
       {!pendEx.body && !item.finisher && <Stepper value={Number(pending.weight_kg) || 0} onChange={(v) => { setPend({ ...pendRef.current, weight_kg: v }); if (pendEx.id === ex.id) setW(v); }} step={pendEx.rx.inc || 1} max={400} unit={pendEx.type === 'assist' ? t('helpKg') : t('kg')} />}
     </div>);
+  // "How many reps?" right after Done (audit H2): one tap fixes the saved reps, so the next target uses the real
+  // number, not the planned one (double progression needs true reps; ACSM 2009, Helms 2016 RIR)
+  const repsBox = pendEx && !(pendEx.type === 'time' || pendEx.type === 'cardio') && (() => {
+    const tg = Number(pending.target_reps) || Number(pending.reps) || 10;
+    const opts = [tg - 3, tg - 2, tg - 1, tg, tg + 1, tg + 2].filter((n) => n >= 0);
+    return (
+      <div className="feel reps-q"><span className="tiny muted">{t('howMany')}</span>
+        <div className="chips reps">{opts.map((n) => <button key={n} className={pending.reps === n ? 'on' : ''} aria-pressed={pending.reps === n} onClick={() => setPend({ ...pendRef.current, reps: n })}>{num(n, lang)}</button>)}</div>
+      </div>);
+  })();
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);
   const swapOptions = items.slice(i + 1).filter((x) => !x.finisher).map((x) => {
@@ -264,7 +274,7 @@ export default function Workout({ pid }) {
     const bad = newConflicts(ids, n, exById); return { item: x, bad };
   });
   // Or the same muscles on another machine (beginners and under-18s only get level-1 moves)
-  const alts = ex && !item.finisher ? altsFor(ex, exById, ids, ctx && (ctx.level === 'beg' || ctx.youth) ? 1 : 2) : [];
+  const alts = ex && !item.finisher ? altsFor(ex, exById, [...ids, ...avoided], ctx && (ctx.level === 'beg' || ctx.youth) ? 1 : 2) : [];
   const altTo = (e2) => { const n = [...items]; n[i] = { ...items[i], id: e2.id }; setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
   const resetSet = () => { setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); if (armed) beginCount(); else setStage('ready'); };
   const swapTo = (x) => { const n = [...items]; n.splice(n.indexOf(x), 1); n.splice(i, 0, x); setItems(n); setSetNo(1); setBusyOpen(false); buzz(30); resetSet(); };
@@ -406,6 +416,7 @@ export default function Workout({ pid }) {
                 <button className="r2-sum" onClick={() => setRestEdit(true)}>
                   <span>{t('lastSet')}</span><b>{meta(pendEx, pending.weight_kg, pending.reps)}</b><Icon n="pen" s={14} />
                 </button>))}
+              {!restEdit && repsBox}
               {feelBox}
             </div>
           )}
