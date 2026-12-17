@@ -209,7 +209,7 @@ export function AppProvider({ children }) {
   const comeback = useMemo(() => comebackOf(finished.map((s) => new Date(s.finished_at).getTime())), [finished]);
   // Full body never runs on 2 days in a row, so at 4-6 days it still happens ~3 times a week: sets as for 3 days
   const setsOf0 = useCallback((ex) => {
-    let n = setsFor(ex, month.week, split === 'full' ? Math.min(3, month.setsDays) : month.setsDays, style);
+    let n = setsFor(ex, month.week, split === 'full' ? Math.min(3, month.setsDays) : month.setsDays, style, month.cycle);
     if (ex.type === 'cardio') return n;
     if (ex.group === 'cooldown') return ex.rx.sets; // one hold per side, never cut
     if (learnCap(ctx, month.cycle)) n = Math.min(n, 2);

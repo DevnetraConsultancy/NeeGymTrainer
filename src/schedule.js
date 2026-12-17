@@ -24,9 +24,13 @@ export const FOCUS_WEEK = { 2: ['UP', 'LO'], 3: ['PU', 'PL', 'LG'], 4: ['UP', 'L
 // sets a week in weeks 3-4 (ACSM 2026 position stand: ~10 sets per muscle per week for growth; ACSM 2009: beginners
 // 2-3 days a week). Equal weekly volume gives similar results at 3 or 6 days (Saric 2019; Schoenfeld 2019 meta-analysis).
 // Focus plans train each area only ~2x a week, so they keep full sets in weeks 3-4.
-export function setsFor(ex, week, days, style = 'full') {
+// Audit M5: the 2-set learning weeks are only for the first cycle. From cycle 2: weeks 1-3 full sets, week 4 a
+// light week (deload: about 40% fewer sets, same weights, 2-3 reps in reserve; Bell 2023 Delphi consensus,
+// deload every 4-8 weeks for 5-7 days by cutting volume).
+export const isDeload = (cycle, week) => cycle > 1 && week === 4;
+export function setsFor(ex, week, days, style = 'full', cycle = 1) {
   if (ex.type === 'cardio') return 1;
-  const base = week <= 2 ? Math.min(2, ex.rx.sets) : ex.rx.sets;
+  const base = cycle <= 1 ? (week <= 2 ? Math.min(2, ex.rx.sets) : ex.rx.sets) : isDeload(cycle, week) ? Math.max(1, Math.round(ex.rx.sets * 0.6)) : ex.rx.sets;
   if (style === 'focus' || days <= 3) return base;
   return Math.max(1, Math.ceil((base * 3) / days - 0.5));
 }
