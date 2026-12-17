@@ -40,8 +40,22 @@ function mockDb() {
     seed.set_logs = [...(seed.set_logs || []), ...lifts.flatMap(([ex, n]) => Array.from({ length: n }, (_, k) => ({ id: 'td' + ex + k, user_id: 'demo', session_id: 'td', exercise_id: ex, set_no: k + 1, weight_kg: 20, reps: 12, target_reps: 12, created_at: at3 })))];
   }
   if (profile && q.has('flex')) profile.prefs = { ...profile.prefs, dayMode: 'flex' };
+  // &keep: workouts saved in the demo stay after a reload (to test Continue unfinished workout)
+  const keep = q.has('keep');
+  if (keep) { try { const k = JSON.parse(localStorage.getItem('ng_demo_db') || '{}'); ['sessions', 'set_logs'].forEach((t) => { if (k[t]) seed[t] = [...(seed[t] || []), ...k[t]]; }); } catch {} }
+  const save = () => { if (keep) localStorage.setItem('ng_demo_db', JSON.stringify({ sessions: seed.sessions || [], set_logs: seed.set_logs || [] })); };
   const chain = (table) => {
     const res = { data: table === 'profiles' ? profile : seed[table] || null, error: null };
+    if (keep && (table === 'sessions' || table === 'set_logs')) {
+      const eqs = []; let op = null, row = null;
+      const run = () => { const rows = seed[table] || (seed[table] = []);
+        if (op === 'ins') rows.push({ id: 'x' + Math.random(), ...row });
+        if (op === 'upd') rows.forEach((r, i) => { if (eqs.every(([k, v]) => r[k] === v)) rows[i] = { ...r, ...row }; });
+        if (op === 'del') seed[table] = rows.filter((r) => !eqs.every(([k, v]) => r[k] === v));
+        save(); return { data: op ? null : [...(seed[table] || [])].sort((a, b) => String(b.started_at || b.created_at).localeCompare(String(a.started_at || a.created_at))), error: null }; };
+      const k2 = new Proxy(function () {}, { get: (_, k) => (k === 'then' ? (r) => r(run()) : k === 'insert' ? (x) => { op = 'ins'; row = x; return k2; } : k === 'update' ? (x) => { op = 'upd'; row = x; return k2; } : k === 'delete' ? () => { op = 'del'; return k2; } : k === 'eq' ? (a, v) => { eqs.push([a, v]); return k2; } : () => k2), apply: () => k2 });
+      return k2;
+    }
     // upsert(row) on profiles keeps the row, so the demo can finish onboarding
     const p = new Proxy(function () {}, { get: (_, k) => (k === 'then' ? (r) => r(res) : k === 'upsert' && table === 'profiles' ? (row) => { profile = { ...profile, ...row }; res.data = profile; return p; } : () => p), apply: () => p });
     return p;

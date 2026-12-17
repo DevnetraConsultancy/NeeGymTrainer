@@ -36,6 +36,13 @@ const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4x
 // A Postgres error (5-character SQLSTATE such as 23505) will never succeed on retry, so the queued write is dropped.
 // Network and PostgREST/auth errors (PGRST…) are kept and retried later.
 const permanent = (err) => !!err?.code && /^[0-9A-Z]{5}$/.test(err.code) && !err.code.startsWith('PGRST');
+// Columns added on 2026-12-17 (tracking). If the Data API does not know one yet (PGRST204 = column not in the
+// schema cache), the write is sent again without them, so the set itself is never stuck or lost.
+const NEW_COLS = ['sec', 'status', 'active_sec', 'skipped', 'state'];
+const stripNew = (row) => Object.fromEntries(Object.entries(row || {}).filter(([k]) => !NEW_COLS.includes(k)));
+// The workout in progress (list, current exercise, set, time), kept on the phone so it can be continued
+export const liveKey = (uid) => 'ng_live_' + uid;
+export const LSX = { get: (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
 // Finisher sets are saved with set_no from 100 so they don't count as the warm-up's history.
 export const FINISHER_SET = 100;
 export const isCustom = (pid) => pid === 'CUSTOM' || String(pid || '').startsWith('CU_');
@@ -113,9 +120,31 @@ export function AppProvider({ children }) {
     const dq = LS.get('ng_queue_' + user.id, []).filter((op) => op.t === 'del');
     const goneS = new Set(dq.filter((op) => op.table === 'sessions').map((op) => op.match.id));
     const goneL = (x) => goneS.has(x.session_id) || dq.some((op) => op.table === 'set_logs' && Object.entries(op.match).every(([k, v]) => x[k] === v));
-    if (s.data) setSessions(s.data.filter((x) => !goneS.has(x.id)));
-    if (l.data) setLogs(l.data.filter((x) => !goneL(x)));
+    // Writes still waiting on this phone (no signal in the gym): show them now, so a workout done offline is
+    // in the history, the calendar and the stats at once, before it reaches the DB.
+    const q = LS.get('ng_queue_' + user.id, []);
+    let ss = (s.data || []).filter((x) => !goneS.has(x.id)); let ll = (l.data || []).filter((x) => !goneL(x));
+    q.forEach((op) => {
+      if (op.t === 'ins' && op.table === 'sessions' && !ss.some((x) => x.id === op.row.id)) ss = [{ finished_at: null, ...op.row }, ...ss];
+      if (op.t === 'ins' && op.table === 'set_logs' && !ll.some((x) => x.session_id === op.row.session_id && x.exercise_id === op.row.exercise_id && x.set_no === op.row.set_no)) ll = [{ ...op.row, id: 'tmp' + Math.random() }, ...ll];
+      if (op.t === 'upd' && op.table === 'sessions' && op.key === 'id') ss = ss.map((x) => (x.id === op.val ? { ...x, ...op.row } : x));
+      if (op.t === 'upd' && op.table === 'set_logs' && op.match) ll = ll.map((x) => (Object.entries(op.match).every(([k, v]) => x[k] === v) ? { ...x, ...op.row } : x));
+    });
+    // A workout left unfinished on an earlier day is closed as "partial": what was done stays recorded on that
+    // day (finished at its last saved set). Empty ones are left alone (they count nowhere).
+    const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+    const close = [];
+    ss = ss.map((x) => {
+      if (x.finished_at || !x.started_at || new Date(x.started_at) >= today0) return x;
+      const mine = ll.filter((r) => r.session_id === x.id); if (!mine.length) return x;
+      const last = mine.reduce((m, r) => (new Date(r.created_at) > new Date(m) ? r.created_at : m), x.started_at);
+      const row = { finished_at: last, status: 'partial' }; close.push([x.id, row]); return { ...x, ...row };
+    });
+    setSessions(ss); setLogs(ll);
+    close.forEach(([id, row]) => sendRef.current?.({ t: 'upd', table: 'sessions', row, key: 'id', val: id }));
+    const live = LS.get(liveKey(user.id), null); if (live && close.some(([id]) => id === live.sid)) localStorage.removeItem(liveKey(user.id));
   }, [user]);
+  const sendRef = useRef(null);
   useEffect(() => { loadAll(); }, [loadAll]);
 
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
@@ -187,6 +216,11 @@ export function AppProvider({ children }) {
     for (let k = per.length - 1; total > SINGLE_CAP && k >= 0; k = k === 0 ? per.length - 1 : k - 1) { if (per[k] > 1) { per[k]--; total--; } else if (per.every((x) => x <= 1)) break; }
     const at = lifts.findIndex((e) => e.id === ex.id); return at < 0 ? n : per[at];
   }, [setsOf0, catX, planOrder, exById]);
+  // The workout left midway today (newest): Home shows "Continue unfinished workout" for it
+  const openSession = useMemo(() => {
+    const k = ymd(new Date());
+    return sessions.find((s) => s && !s.finished_at && s.started_at && ymd(new Date(s.started_at)) === k && logs.some((l) => l.session_id === s.id)) || null;
+  }, [sessions, logs]);
   // Today's workouts started but not finished, by plan: their own sets must not block the same plan, so a
   // half-done workout can be continued with its full list (it is the same session, not a new one on tired muscles)
   const openToday = useMemo(() => {
@@ -348,7 +382,7 @@ export function AppProvider({ children }) {
   // Cardio minutes this week (Monday to today); WHO 2020: 150-300 min of moderate cardio a week
   const cardioWeek = useMemo(() => {
     const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-    return logs.reduce((s, l) => { const e = exById[l.exercise_id]; return e && e.type === 'cardio' && new Date(l.created_at) >= mon ? s + (Number(l.reps) || 0) : s; }, 0);
+    return logs.reduce((s, l) => { const e = exById[l.exercise_id]; return e && e.type === 'cardio' && new Date(l.created_at) >= mon ? s + (l.sec != null ? Number(l.sec) / 60 : Number(l.reps) || 0) : s; }, 0);
   }, [logs, exById]);
 
   const saveProfile = useCallback(async (patch) => {
@@ -361,11 +395,20 @@ export function AppProvider({ children }) {
   // Offline-safe writes: each user has an ordered queue in localStorage. Writes run in order
   // (a session before its sets), and the queue is retried on load and when the phone comes back online.
   const qKey = user ? 'ng_queue_' + user.id : null;
-  const runOp = (op) => {
+  const [queued, setQueued] = useState(0); // writes still waiting on this phone (badge in the side menu / Home)
+  const countQ = () => setQueued(qKey ? LS.get(qKey, []).length : 0);
+  const runOp0 = (op) => {
+    if (op.t === 'upd' && op.match) return Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).update(op.row));
     if (op.t === 'upd') return db.from(op.table).update(op.row).eq(op.key, op.val);
     // 'del': delete the rows that match every field in op.match (RLS keeps it to the user's own rows)
     if (op.t === 'del') return Object.entries(op.match).reduce((q, [k, v]) => q.eq(k, v), db.from(op.table).delete());
     return db.from(op.table).insert(op.row);
+  };
+  const runOp = async (op) => {
+    const r = await runOp0(op);
+    // Unknown new column: send it again without the new fields (an update with only new fields is just dropped)
+    if (r?.error?.code === 'PGRST204' && op.row) { const row = stripNew(op.row); if (!Object.keys(row).length) return {}; return runOp0({ ...op, row }); }
+    return r;
   };
   const flushing = useRef(false);
   const flush = useCallback(async () => {
@@ -377,19 +420,23 @@ export function AppProvider({ children }) {
         if (r?.error && !permanent(r.error)) break;
         q = LS.get(qKey, []); q.shift(); LS.set(qKey, q);
       }
-    } finally { flushing.current = false; }
+    } finally { flushing.current = false; countQ(); }
   }, [qKey]); // eslint-disable-line
   const send = useCallback(async (op) => {
-    if (LS.get(qKey, []).length) { const q = LS.get(qKey, []); q.push(op); LS.set(qKey, q); flush(); return { queued: true }; }
+    if (LS.get(qKey, []).length) { const q = LS.get(qKey, []); q.push(op); LS.set(qKey, q); countQ(); flush(); return { queued: true }; }
     let r; try { r = await runOp(op); } catch (err) { r = { error: err }; }
-    if (r?.error && !permanent(r.error)) { const q = LS.get(qKey, []); q.push(op); LS.set(qKey, q); return { queued: true }; }
+    if (r?.error && !permanent(r.error)) { const q = LS.get(qKey, []); q.push(op); LS.set(qKey, q); countQ(); return { queued: true }; }
     return r;
   }, [qKey, flush]); // eslint-disable-line
+  sendRef.current = send;
   useEffect(() => {
     if (!qKey) return;
     // Old single-account queue (before per-user keys): move it over once
     const old = LS.get('ng_queue', null); if (old?.length) { LS.set(qKey, [...old.map((row) => ({ t: 'ins', table: 'set_logs', row })), ...LS.get(qKey, [])]); localStorage.removeItem('ng_queue'); }
-    flush(); window.addEventListener('online', flush); return () => window.removeEventListener('online', flush);
+    flush(); window.addEventListener('online', flush);
+    // Try again every 30 s while something is waiting (a gym with weak signal does not always fire 'online')
+    const iv = setInterval(() => { if (LS.get(qKey, []).length) flush(); }, 30000);
+    return () => { window.removeEventListener('online', flush); clearInterval(iv); };
   }, [qKey, flush]);
 
   const saveRoutine = useCallback(async (pid, order0) => {
@@ -418,8 +465,8 @@ export function AppProvider({ children }) {
 
   // The session id is made on the phone, so a workout works offline and the id is known at once (no double sessions on a double tap)
   const startSession = useCallback((pid) => {
-    const row = { id: uuid(), user_id: user.id, plan_key: pid, started_at: new Date().toISOString() };
-    setSessions((s) => [{ ...row, finished_at: null }, ...s]);
+    const row = { id: uuid(), user_id: user.id, plan_key: pid, started_at: new Date().toISOString(), status: 'active' };
+    setSessions((s) => [{ ...row, finished_at: null, skipped: [], state: null, active_sec: 0 }, ...s]);
     send({ t: 'ins', table: 'sessions', row });
     return row.id;
   }, [user, send]);
@@ -430,10 +477,24 @@ export function AppProvider({ children }) {
     await send({ t: 'ins', table: 'set_logs', row: full });
     return temp;
   }, [user, send]);
-  const finishSession = useCallback(async (sid, pid) => {
+  // Change a set already saved (reps / weight / feel edited on the rest screen). A set is found by session + exercise + set number.
+  const updSet = useCallback(async (key, patch) => {
+    const match = { session_id: key.session_id, exercise_id: key.exercise_id, set_no: key.set_no };
+    setLogs((l) => l.map((x) => (x.session_id === match.session_id && x.exercise_id === match.exercise_id && x.set_no === match.set_no ? { ...x, ...patch } : x)));
+    await send({ t: 'upd', table: 'set_logs', row: patch, match });
+  }, [send]);
+  // Save where a running workout is (state, time, skipped), so it can be continued later or on another phone
+  const updSession = useCallback(async (sid, patch) => {
+    setSessions((s) => s.map((x) => (x.id === sid ? { ...x, ...patch } : x)));
+    await send({ t: 'upd', table: 'sessions', row: patch, key: 'id', val: sid });
+  }, [send]);
+  // extra = { status: 'done' | 'partial', active_sec, skipped, state }
+  const finishSession = useCallback(async (sid, pid, extra = {}) => {
     const order = ['A', 'B', 'C']; const now = new Date().toISOString();
-    setSessions((s) => s.map((x) => (x.id === sid ? { ...x, finished_at: now } : x)));
-    await send({ t: 'upd', table: 'sessions', row: { finished_at: now }, key: 'id', val: sid });
+    const row = { finished_at: now, status: 'done', ...extra };
+    setSessions((s) => s.map((x) => (x.id === sid ? { ...x, ...row } : x)));
+    if (user) { const live = LS.get(liveKey(user.id), null); if (live?.sid === sid) localStorage.removeItem(liveKey(user.id)); }
+    await send({ t: 'upd', table: 'sessions', row, key: 'id', val: sid });
     if (!order.includes(pid)) return; // focus and custom plans follow the calendar, not next_plan
     const nextPlan = order[(order.indexOf(pid) + 1) % 3];
     setProfile((p) => ({ ...p, next_plan: nextPlan }));
@@ -498,7 +559,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut, user]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

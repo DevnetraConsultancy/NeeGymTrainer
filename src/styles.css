@@ -851,3 +851,19 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .hq-row .seg button { height: 40px; }
 .hq-ok { display: flex; margin-top: 10px; min-height: 40px; }
 .home-health { margin-bottom: var(--gap-sec); }
+/* Workout tracking and resume (2026-12-17) */
+.cont-card { position: relative; border-radius: 20px; padding: 16px; margin-bottom: var(--gap-sec); background: var(--grad); color: #fff; display: flex; flex-direction: column; gap: 4px; cursor: pointer; box-shadow: 0 0 0 2px rgba(255,255,255,.35) inset; }
+.cont-card .cc-k { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .9; }
+.cont-card b { font-size: 20px; font-weight: 800; }
+.cont-card small { font-size: 13px; opacity: .92; }
+.cc-btns { display: flex; gap: 10px; margin-top: 10px; }
+.cc-btns .btn { flex: 1; min-height: 44px; border-radius: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cc-go { background: #fff; color: #000; border: 0; }
+.cc-end { background: rgba(0,0,0,.25); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.sync-note { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sub); color: var(--muted); margin: -12px 0 var(--gap-sec); }
+.wk-status { align-self: flex-start; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); color: var(--muted); }
+.wk-status.st-done { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.summary .wk-status { align-self: center; font-size: 13px; padding: 4px 12px; }
+.wk-resume { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px 14px 0; padding: 8px 12px; min-height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); font-size: 13px; font-weight: 700; }
+.quit-col { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.hist-skip { margin: 0; }
