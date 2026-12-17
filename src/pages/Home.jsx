@@ -4,6 +4,8 @@ import { restOf } from '../progress.js';
 import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
+import { HealthResult, healthState } from '../health.jsx';
+import { ymd } from '../schedule.js';
 
 export function estMinutes(items, exById, prefs, profile, setsOf) {
   let s = 0;
@@ -77,6 +79,7 @@ export default function Home() {
         <h1>{greet}, {profile?.name?.split(' ')[0] || ''}</h1>
         <p className="quote">“{q}”</p>
       </header>
+      <HealthCard />
 
       <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
 
@@ -147,4 +150,18 @@ export default function Home() {
       </button>
     </div>
   );
+}
+
+// Health check on Home: asks until answered (and again after 12 months); after a "yes" keeps the doctor
+// warning on top until the user says a doctor gave the OK. Nothing is shown when all is fine.
+function HealthCard() {
+  const { t, prefs, setPrefs, go } = useApp();
+  const st = healthState(prefs);
+  if (st === 'ok') return null;
+  if (st === 'ask') return (
+    <div className="banner warn home-health" role="button" onClick={() => go('health')}>
+      <Icon n="heart" s={18} /><div><b>{t('hqAskT')}</b>{t('hqAskSub')}<button className="btn btn-primary sm hq-ok">{t('hqOpen')}</button></div>
+    </div>
+  );
+  return <div className="home-health"><HealthResult state={st} onCleared={() => setPrefs({ health: { ...prefs.health, cleared: ymd(new Date()) } })} /></div>;
 }

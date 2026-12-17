@@ -3,6 +3,7 @@ import { AppProvider, useApp } from './store.jsx';
 import { TopBar, Logo, COPYRIGHT } from './ui.jsx';
 import { Login, Onboarding, DaysPrompt } from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
+import { HealthPage } from './health.jsx';
 
 // Pages other than Home load in their own small files, so the first screen on a phone opens faster.
 // After the app starts they are all fetched in the background, so they still open instantly (and in a gym with bad signal).
@@ -52,7 +53,7 @@ function Shell() {
   prefetchPages();
   const [r, a] = route;
   if (r === 'workout') { const pid = a || todayPlan; return <React.Suspense fallback={<Splash />}><Workout key={pid} pid={pid} /></React.Suspense>; }
-  const pages = { plan: [Plan, 'nav_myplan'], library: [Library, 'nav_lib'], logs: [Logs, 'nav_progress'], settings: [Settings, 'nav_set'], profile: [Profile, 'nav_profile'], custom: [Custom, 'customTile'], guide: [Guide, 'nav_guide'], anatomy: [Anatomy, 'nav_anatomy'] };
+  const pages = { plan: [Plan, 'nav_myplan'], library: [Library, 'nav_lib'], logs: [Logs, 'nav_progress'], settings: [Settings, 'nav_set'], profile: [Profile, 'nav_profile'], custom: [Custom, 'customTile'], guide: [Guide, 'nav_guide'], anatomy: [Anatomy, 'nav_anatomy'], health: [HealthPage, 'hqTitle'] };
   const [P, title] = pages[r] || [];
   const page = r === 'ex' ? <ExerciseDetail id={a} key={a} /> : r === 'list' ? <PlanDay pid={a || todayPlan} /> : P ? <P /> : <Home />;
   return <><TopBar title={r === 'ex' ? null : r === 'list' ? 'todayList' : title} /><main className="main" key={r + (a || '')}><React.Suspense fallback={<div className="page"><div className="spin" style={{ margin: '40px auto' }} /></div>}>{page}</React.Suspense></main></>;

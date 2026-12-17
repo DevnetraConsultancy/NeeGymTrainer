@@ -53,6 +53,8 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | On Focus session capped at 10 hard sets for its area; Custom warns if legs/push/pull is missing | store `setsOf(ex, pid)`, `Balance` in Plan.jsx |
 | One order rule for every list (Standard, On Focus, My Own): cardio first, then free-hand warm-up moves (`bw_squat` before leg compounds, `glute_bridge` before hip lifts, `reverse_lunge` before single-leg lifts, `push_up` before chest/shoulder presses, `prone_ytw` before back compounds, `bw_calf_raise` before calf work; `body: true`, group `warmup`, rank 2, easy, +1 rep progression; at most 3 added, for the earliest lifts), then machines. Missing ones are added automatically (`warmFirst`); a free-hand move after a machine is red (`c_free`). NSCA warm-up; Calatayud 2015 (push-up ≈ bench press) | `warmFirst` in `src/order.js`, `planOrder` in store |
 | Cool-down stretches (group `cooldown`, `type: 'time'`, 30 s holds, 2 sets = left/right for one-sided ones, 5 s rest, no progression `r_stretch`): `workoutItems` appends up to 4 for the day's trained muscles (greedy cover, `COOL` / `COOL_FOR` in store), standing → kneeling → seated. Not counted for 48 h, sets or On Focus cap; not offered in My Own. `prefs.cooldown` (Settings) turns it off. ACSM Garber 2011: 10–30 s, mild tightness, 2–3 d/wk. SQL `db/2026-12-16-freehand-stretch.sql` | `src/store.jsx`, `src/catalog.js`, `anims.js` |
+| Health check before training (PAR-Q+ 2023 general questions + pregnancy for women; ACSM 2015 Riebe screening; ACOG 2020): setup step 3, Home card until answered, re-asked after 12 months, `#/health` + Settings. Any "yes" = `ctx.caution` (plan as a beginner: full body, 2 sets, easy swaps) and a doctor banner on Home until "My doctor said OK"; chest pain / fainting / doctor's order = red "see a doctor before you train". Stored in `prefs.health` {at, yes, cleared} | `src/health.jsx`, `healthState` in `src/coach.js` |
+| Adults only (18+, owner 2026-12-17; DPDP Act 2023 treats under 18 as a child). Youth rules stay in the code but no new under-18 profile can be made. Delete account erases all the person's rows (`db/2026-12-17-erase-and-age.sql`) | `Auth.jsx`, `store.jsx` `deleteAccount`, `public/privacy.html` |
 
 ## Adaptive Today's plan (`src/coach.js`) — only the Home "Today's plan" is history-based; On Focus / Custom stay user-picked
 | Input | Effect |
@@ -141,5 +143,4 @@ Spin bike (`bike` anim, `human: true` in `anims.js`) shows a realistic body: `pu
 
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
-- Google OAuth app is in "Testing" — publish/verify before opening to the public.
 - iPhone Safari cannot vibrate; only the red flash shows there.
