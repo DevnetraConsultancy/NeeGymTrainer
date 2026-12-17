@@ -30,9 +30,9 @@ const STEPS = [
     L('Same day, more work: after a workout you may still open On Focus or My Own. Muscles already worked today get more sets only up to 10 hard sets a day (Remmert 2025); the list shows "today 3/10" and greys out lifts with no sets left. Muscles trained yesterday stay locked (48 h).', 'একই দিনে আরও কাজ: ওয়ার্কআউটের পর On Focus বা নিজের লিস্ট খুলতে পারবেন। আজ যে পেশি খেটেছে, সেটা দিনে সর্বোচ্চ ১০টা কঠিন সেট পর্যন্ত পাবে (Remmert 2025)। লিস্টে "আজ ৩/১০" লেখা থাকে, যার সেট বাকি নেই সেটা ধূসর হয়। গতকাল খাটা পেশি বন্ধই থাকে (৪৮ ঘণ্টা)।'),
   ]],
   ['clock', L('4-week plan', '৪ সপ্তাহের প্ল্যান'), [
-    L('Weeks 1–2: 2 sets of each exercise, so the body gets used to it.', 'সপ্তাহ ১–২: প্রতিটায় ২ সেট, শরীর যাতে মানিয়ে নেয়।'),
-    L('Weeks 3–4: the full sets shown in the list (e.g. 3 × 10–12).', 'সপ্তাহ ৩–৪: তালিকায় যত সেট লেখা, পুরোটা (যেমন ৩ × ১০–১২)।'),
-    L('First 2 weeks: harder moves (e.g. hack squat) are swapped for easier ones (e.g. leg press).', 'প্রথম ২ সপ্তাহ: কঠিন মুভ (যেমন হ্যাক স্কোয়াট) বদলে সহজটা (যেমন লেগ প্রেস) দেওয়া হয়।'),
+    L('First 4 weeks: weeks 1–2 have 2 sets of each exercise, so the body gets used to it; weeks 3–4 the full sets (e.g. 3 × 10–12).', 'প্রথম ৪ সপ্তাহ: সপ্তাহ ১–২-এ প্রতিটায় ২ সেট, শরীর যাতে মানিয়ে নেয়; সপ্তাহ ৩–৪-এ পুরো সেট (যেমন ৩ × ১০–১২)।'),
+    L('After that: weeks 1–3 full sets, week 4 a light week (fewer sets, same weight) so the body recovers (Bell 2023).', 'তার পরে: সপ্তাহ ১–৩ পুরো সেট, সপ্তাহ ৪ হালকা সপ্তাহ (কম সেট, একই ওজন), যাতে শরীর সেরে ওঠে (Bell 2023)।'),
+    L('Beginners, first 2 weeks: harder moves (e.g. hack squat) are swapped for easier ones (e.g. leg press).', 'নতুনদের প্রথম ২ সপ্তাহ: কঠিন মুভ (যেমন হ্যাক স্কোয়াট) বদলে সহজটা (যেমন লেগ প্রেস) দেওয়া হয়।'),
     L('Stop each set when you could still do 2 more good reps. Rest at least 60 s.', 'প্রতি সেটে থামুন যখন আরও ২টা ভালো রেপ পারতেন। বিশ্রাম কমপক্ষে ৬০ সেকেন্ড।'),
   ]],
   ['grip', L('Changing the order', 'ক্রম বদলানো'), [

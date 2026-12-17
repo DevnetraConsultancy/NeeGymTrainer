@@ -6,7 +6,7 @@ import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
 import { HealthResult, healthState } from '../health.jsx';
-import { ymd } from '../schedule.js';
+import { ymd, isDeload } from '../schedule.js';
 
 // On Focus tiles: plan id, icon, the body areas it uses (for the "trained < 48 h" dot)
 const FOCUS = [
@@ -84,6 +84,7 @@ export default function Home() {
         {!guide.recovery && <div className="ht-chips">
           <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
           <span>{t('week1sets').replace('{n}', num(sets, lang))}</span>
+          {isDeload(month.cycle, month.week) && <span>{t('deloadChip')}</span>}
           {items.some((i) => i.id === 'arm_warmup') && <span><Icon n="check" s={13} />{t('armWarm')}</span>}
           {items.some((i) => exById[i.id]?.group === 'cooldown') && <span><Icon n="check" s={13} />{t('coolChip')}</span>}
         </div>}

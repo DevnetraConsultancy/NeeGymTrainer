@@ -4,7 +4,7 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);
   --ok: #2fbf71; --warn: #f5a524; --bad: #ef4444;
   --r: 16px; --r-sm: 12px;
-  --font: 'Geologica', 'Anek Bangla', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Geologica Variable', 'Anek Bangla Variable', 'Geologica', 'Anek Bangla', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 [data-theme='dark'] {
