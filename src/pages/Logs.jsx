@@ -7,6 +7,7 @@ import { BmiGauge, Onboarding, DaysPicker, daysOk, LevelPick } from './Auth.jsx'
 import { ACCENTS, accentFor } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
 import { ProfilePhoto } from '../photo.jsx';
+import { FoodCard, CalendarCard, weightsOf } from '../extras.jsx';
 import { unlockAudio, chime, speak } from '../audio.js';
 
 function Chart({ points, lang }) {
@@ -81,6 +82,8 @@ export function Profile() {
         <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : t('cmU')}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
         {!prefs.setupSkipped && <BmiGauge bmi={bmi} />}
       </section>
+      {weightsOf(prefs).length > 1 && <section className="card"><h3>{t('weightChart')}</h3><p className="muted tiny">{t('kg')}</p><Chart points={weightsOf(prefs).map((w) => ({ y: Number(w.kg) }))} lang={lang} /></section>}
+      {!prefs.setupSkipped && <FoodCard />}
       <p className="tiny muted pad">{t('disclaimer')}</p>
     </div>
   );
@@ -144,6 +147,7 @@ export function Settings() {
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
         <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>
+      <CalendarCard />
       <section className="card">
         <h3>{t('hqTitle')}</h3>
         <p className="tiny muted">{t('hqAskSub')}</p>

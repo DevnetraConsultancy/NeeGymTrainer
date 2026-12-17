@@ -7,6 +7,7 @@ import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
 import { HealthResult, healthState } from '../health.jsx';
 import { ymd, isDeload } from '../schedule.js';
+import { WeighCard, RestartCard } from '../extras.jsx';
 
 // On Focus tiles: plan id, icon, the body areas it uses (for the "trained < 48 h" dot)
 const FOCUS = [
@@ -95,6 +96,8 @@ export default function Home() {
         <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
       </section>
 
+      <RestartCard />
+      <WeighCard />
       {levelUp && <section className="card lvl-up"><h3>{t('levelUpT')}</h3><p className="tiny muted">{t('levelUpSub')}</p><button className="btn btn-primary" onClick={() => setPrefs({ level: 'int' })}>{t('levelUpBtn')}</button></section>}
 
       <section className="sec-tile">

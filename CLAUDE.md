@@ -122,6 +122,21 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 | Also from audit PR #51: finisher walk counted per list item (`setsDone`, `keyOf`), Previous / list tap skip finished items, targets from past sessions only, first weight picked by the user (`askW`), unfinished workouts in Logs | `Workout.jsx`, `Logs.jsx` |
 SQL `db/2026-12-17-tracking.sql` (applied 2026-12-17, schema cache refreshed). Demo: `?demo&keep` keeps demo workouts after a reload.
 
+## Audit fixes before public release (2026-12-17, PR 60–64)
+| Rule | Where |
+|---|---|
+| Set timer: `prefs.setTime` = 'auto' (reps × 3 s + 3, cardio = minutes, holds = target) or 30–120 s; `estMinutes` in `progress.js` is the one time estimate for Home, list page and Library | `setSecOf`, `estMinutes` in `src/progress.js` |
+| One light warm-up set (about 50%, 8 reps, not saved, 60 s rest) before the first compound weight lift | `warmNow` in `Workout.jsx`, `warmWeight` |
+| Light week: from cycle 2, week 4 = sets × 0.6 (min 1), Home chip "Light week" (Bell 2023) | `isDeload`/`setsFor` in `src/schedule.js` |
+| "End here" keeps the real active time; history loads all rows in pages of 1000 (no 120-workout limit) | `ContinueCard` in Home, `allRows` in store |
+| Security headers (CSP: self + `*.neon.tech`, frame deny, HSTS…) | `vercel.json` — add any new outside host to the CSP |
+| Fonts are self-hosted (`@fontsource-variable/geologica`, `anek-bangla`), no Google Fonts | `src/main.jsx` |
+| Accessibility: no text under 12px, `:focus-visible` ring, `Sheet` = dialog (focus, Escape), reduced motion = CSS motion off and 3D starts paused, translated `aria-label` on icon buttons | `styles.css`, `ui.jsx` |
+| Weekly weigh-in card on Home (`prefs.weights` [{d,kg}], also sets `profiles.weight_kg`), weight chart on Profile | `src/extras.jsx` |
+| Food card on Profile: protein 1.6 g/kg (1.2 for "fit"; BMI 30+ uses weight at BMI 25), ~0.4 g/kg per meal, energy hint per goal (Morton 2018, ISSN 2017, ACSM 2009, Iraki 2019) | `FoodCard` in `src/extras.jsx` |
+| After 12+ weeks off: "Start again as a beginner?" card (`prefs.restartAsked`) | `RestartCard` |
+| Reminders: Settings downloads a weekly .ics with a 30-min alarm for the training days (`prefs.remindAt`) | `CalendarCard` |
+
 ## Database changes
 Full schema: `db/schema.sql` (from the live DB, 2026-12-17). Catalog sync from code: `node scripts/catalog-sql.mjs <date>` → `db/<date>-catalog-sync.sql`. `db/2026-12-17-set-client-id.sql` and `db/2026-12-17-catalog-sync.sql` were applied on 2026-12-17 (schema cache refreshed).
 SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
