@@ -3,7 +3,7 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor, 
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useApp, isCustom, DAY_CAP } from '../store.jsx';
-import { restOf } from '../progress.js';
+import { restOf, estMinutes } from '../progress.js';
 import { Icon, Thumb, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
@@ -25,7 +25,7 @@ function Row({ id, idx, flash, over, pid, easyOf, plain, off }) {
         <div><b>{pick(e.name, lang)}</b>
           {off ? <span className="off-tag">{t('dayFullEx')}</span> : <span className="muted tiny pmeta"><i>{num(setsOf(e, pid, plain), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</i> · <i>{num(rest, lang)} {t('sec')} {t('restShort')}</i></span>}{easyOf && <span className="easy-tag">{t(avoided.has(easyOf) ? 'limitFor' : 'easyFor').replace('{x}', pick(exById[easyOf]?.name, lang))}</span>}</div>
       </button>
-      <button className="grip" {...attributes} {...listeners} aria-label="drag"><Icon n="grip" /></button>
+      <button className="grip" {...attributes} {...listeners} aria-label={t('dragLbl')}><Icon n="grip" /></button>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function Calendar({ sel, onPick }) {
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
 export function PlanList({ pid, sub, plain }) {
-  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, dayLeft, easyFor, cat, setsOf, prefs, profile, guide, openSession } = useApp();
+  const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, dayLeft, easyFor, cat, setsOf, prefs, profile, guide, openSession, workoutItems } = useApp();
   const block = planBlock(pid, plain);
   const cont = !plain && openSession?.plan_key === pid; // a workout of this list left midway today: Start continues it
   // On Focus / My Own after another workout today: sets already done per muscle; lifts with none left are greyed
@@ -97,11 +97,10 @@ export function PlanList({ pid, sub, plain }) {
   };
   const doAlt = (id) => { const n = [...order]; n.splice(n.indexOf(id), 1); n.splice(msg.pos, 0, id); setOrder(n); saveRoutine(pid, n); setMsg({ kind: 'ok', text: t('okMove') }); buzz(30); setFlash({ [id]: 'green' }); setTimeout(() => setFlash({}), 950); };
   // Day summary like a timer app: about how long it takes, how many exercises, one big Start
-  const mins = Math.max(1, Math.round(order.reduce((sum, id) => {
-    const e = exById[id]; if (!e || isOff(id)) return sum; const n = setsOf(e, pid, plain) || 1;
-    const work = e.type === 'cardio' ? e.rx.reps[0] * 60 : e.type === 'time' ? e.rx.reps[0] : prefs.setSec || 45;
-    return sum + n * (work + 3) + (n - 1) * restOf(e, prefs, profile) + 30;
-  }, 0) / 60));
+  // Same count and minutes as Home and the workout screen: the list plus the warm-up, finisher walk and stretches it adds
+  const full = workoutItems(pid, plain);
+  const extras = full.filter((x) => x.finisher || !order.includes(x.id));
+  const mins = estMinutes([...order.filter((id) => !isOff(id)).map((id) => ({ id })), ...extras], exById, prefs, profile, (e) => setsOf(e, pid, plain), pid);
   const own = isCustom(pid);
   // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
   // Full body plans: back to the plan's own order.
@@ -114,12 +113,13 @@ export function PlanList({ pid, sub, plain }) {
   return (
     <>
       <div className="day-head">
-        <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.filter((id) => !isOff(id)).length, lang)} {t('exN')}</span></div>
+        <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.filter((id) => !isOff(id)).length + extras.length, lang)} {t('exN')}</span></div>
         <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t(cont ? 'contBtn' : 'start')}</button>
       {rest7 && !block && <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('rest7T')}</b>{t('rest7Sub')}</div></div>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t(block.cap ? 'dayFullT' : 'restBlock')}</b>{t(block.cap ? 'dayFullSub' : 'restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {!block && dl && <TodayDone dl={dl} order={order} />}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
+        {extras.length > 0 && <p className="tiny muted center">{t('plusWarmFin').replace('{x}', [...extras.filter((x) => exById[x.id]?.group !== 'cooldown').map((x) => (x.finisher ? t('finWalk') : pick(exById[x.id]?.name, lang))), ...(extras.some((x) => exById[x.id]?.group === 'cooldown') ? [t('nStretch').replace('{n}', num(extras.filter((x) => exById[x.id]?.group === 'cooldown').length, lang))] : [])].join(', '))}</p>}
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>

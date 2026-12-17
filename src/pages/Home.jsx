@@ -1,25 +1,12 @@
 import React, { useMemo } from 'react';
-import { useApp, DAY_CAP } from '../store.jsx';
-import { restOf } from '../progress.js';
+import { useApp, DAY_CAP, LSX, liveKey } from '../store.jsx';
+import { estMinutes } from '../progress.js';
+export { estMinutes };
 import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
 import { num, pick, QUOTES } from '../i18n.js';
 import { HealthResult, healthState } from '../health.jsx';
 import { ymd } from '../schedule.js';
-
-export function estMinutes(items, exById, prefs, profile, setsOf) {
-  let s = 0;
-  items.forEach(({ id, finisher }) => {
-    const e = exById[id]; if (!e) return;
-    if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
-    if (e.group === 'warmup' && e.type === 'time') { s += e.rx.reps[0]; return; }
-    const sets = setsOf ? setsOf(e) : Math.min(2, e.rx.sets); const rest = restOf(e, prefs, profile);
-    // Each set: 3 s countdown + the set timer (time per set from Settings; holds use their target) + rest
-    const work = e.type === 'time' ? e.rx.reps[0] : prefs.setSec || 45;
-    s += sets * (3 + work + rest) + 30;
-  });
-  return Math.round(s / 60);
-}
 
 // On Focus tiles: plan id, icon, the body areas it uses (for the "trained < 48 h" dot)
 const FOCUS = [
@@ -35,13 +22,17 @@ const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', a
 
 // A workout left midway today: continue it where it stopped, or end it here (what was done stays saved)
 function ContinueCard({ s }) {
-  const { t, lang, cat, logs, go, finishSession, workoutItems } = useApp();
+  const { t, lang, cat, logs, go, finishSession, workoutItems, user } = useApp();
   const plan = cat.plans.find((p) => p.id === s.plan_key);
   const mine = logs.filter((l) => l.session_id === s.id);
   const exDone = new Set(mine.filter((l) => !(l.set_no >= 100)).map((l) => l.exercise_id)).size;
   const total = s.state?.items?.length || workoutItems(s.plan_key).length;
   const mins = Math.max(1, Math.round((Number(s.active_sec) || mine.reduce((a, l) => a + (Number(l.sec) || 0), 0)) / 60));
-  const end = (e) => { e.stopPropagation(); finishSession(s.id, s.plan_key, { status: 'partial' }); };
+  // End here: keep the newest time on the workout screen (the phone's copy can be ahead of the DB) and end at the last set
+  const end = (e) => { e.stopPropagation(); const live = LSX.get(liveKey(user?.id), null);
+    const act = Math.max(Number(s.active_sec) || 0, Number(s.state?.active) || 0, live?.sid === s.id ? Number(live.active) || 0 : 0);
+    const last = mine.reduce((m, l) => (l.created_at && l.created_at > m ? l.created_at : m), '');
+    finishSession(s.id, s.plan_key, { status: 'partial', ...(act ? { active_sec: act } : {}), ...(last ? { finished_at: last } : {}) }); };
   return (
     <section className="cont-card" onClick={() => go('workout/' + s.plan_key)} role="button">
       <span className="cc-k">{t('contT')}</span>
@@ -59,7 +50,7 @@ export default function Home() {
   const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, dayLeft, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs, openSession, logs, finishSession, queued } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id, !guide.trainDay); // a coming day's plan: as written, without today's limits
-  const mins = estMinutes(items, exById, prefs, profile, setsOf);
+  const mins = estMinutes(items, exById, prefs, profile, setsOf, plan.id);
   const restDay = !month.todaySlot?.train;
   const fmtDate = (d) => d?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   const week = useMemo(() => month.slots.filter((x) => x.week === month.week), [month]);
@@ -89,7 +80,7 @@ export default function Home() {
       <section className="hero-tile" onClick={() => go('list/' + plan.id)} role="button">
         <h3 className="home-h">{t('secStd')}</h3>
         <h2>{t(guide.recovery ? 'recoveryDay' : guide.doneToday ? 'todayDone' : restDay ? 'restTitle' : 'todayPlan')}<Icon n="next" s={22} className="ht-chev" /></h2>
-        <p>{guide.recovery ? t('recoverySub') : <>{restDay || guide.doneToday ? t('nextPlan') + ' ' : ''}{planTitle(plan, t, lang)} · {num(lifts.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</>}</p>
+        <p>{guide.recovery ? t('recoverySub') : <>{restDay || guide.doneToday ? t('nextPlan') + ' ' : ''}{planTitle(plan, t, lang)} · {num(items.length, lang)}{lang === 'bn' ? '' : ' '}{t('exercises')}{plan.kind === 'full' ? ' · ' + t('allMuscles') : ''}</>}</p>
         {!guide.recovery && <div className="ht-chips">
           <span><Icon n="clock" s={13} />~{num(mins, lang)} {t('min')}</span>
           <span>{t('week1sets').replace('{n}', num(sets, lang))}</span>
@@ -110,7 +101,7 @@ export default function Home() {
       <div className="focus-grid">
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
-          const n = workoutItems(id).filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; }).length;
+          const n = workoutItems(id).length;
           const blk = planBlock(id); const tired = !!blk; const today = todayLoad(id);
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (
@@ -118,7 +109,7 @@ export default function Home() {
               {tired && <i className="fdot" title={t('trained1d')} />}
               {PHOTO[ic] ? <img className="ft-bg" src={`/icons/body/${PHOTO[ic]}.webp`} alt="" decoding="async" /> : <span className="fic fheart"><BodyIcon n={ic} s={26} /></span>}
               <span className="ft-txt"><b>{label}</b>
-              <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf), lang)} ${t('min')}` : tired ? t(blk.cap ? 'dayFull' : 'trained1d') : today ? todayTxt(today, 'todaySetsT') : `${num(n, lang)} ${t('exShort')}`}</small></span>
+              <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf, id), lang)} ${t('min')}` : tired ? t(blk.cap ? 'dayFull' : 'trained1d') : today ? todayTxt(today, 'todaySetsT') : `${num(n, lang)} ${t('exShort')}`}</small></span>
             </button>
           );
         })}

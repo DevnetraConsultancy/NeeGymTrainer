@@ -3,7 +3,7 @@ import { useApp, FINISHER_SET, liveKey, LSX } from '../store.jsx';
 import { ymd } from '../schedule.js';
 import { ExerciseDetail } from './Exercises.jsx';
 import { Icon, Viewer3D, Stepper, Sheet, Seg, Toggle } from '../ui.jsx';
-import { recommend, restOf, workModeOf } from '../progress.js';
+import { recommend, restOf, workModeOf, setSecOf, warmWeight, WARM_REPS } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
 import { newConflicts, altsFor } from '../order.js';
@@ -62,6 +62,7 @@ export default function Workout({ pid }) {
   // First time on a weighted machine there is no recommendation: the user picks the weight first (askW)
   const needPick = (e, r) => e && r && r.weight == null && !e.body && (e.type === 'weight' || e.type === 'assist');
   const [picked, setPicked] = useState([]); // exercise ids whose first weight the user set
+  const [warmDone, setWarmDone] = useState([]); // exercise ids whose warm-up set is done or skipped
   const [w, setW] = useState(0); const [reps, setReps] = useState(10);
   // Weight for the set: the weight already used today for this exercise, else the recommendation
   useEffect(() => {
@@ -142,7 +143,7 @@ export default function Workout({ pid }) {
   const [restEnd, setRestEnd] = useState(0); const [now, setNow] = useState(Date.now()); const warned = useRef(new Set());
   const setPend = (r) => { pendRef.current = r; setPending(r); };
   const isTimed0 = ex && (ex.type === 'time' || ex.type === 'cardio');
-  const durOf = () => (!ex ? 45 : ex.type === 'cardio' ? Math.max(1, reps) * 60 : ex.type === 'time' ? Math.max(5, reps) : prefs.setSec || 45);
+  const durOf = () => (!ex ? 45 : setSecOf(ex, warmNow ? WARM_REPS : reps, prefs));
   const beginCount = () => { warned.current = new Set(); setCntEnd(Date.now() + 3000); setStage('count'); setNow(Date.now()); };
   const startSet = () => { unlockAudio(); setArmed(true); if (askW) { setEditOpen(true); return; } beginCount(); };
   const ensureSession = () => { let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); } return session; };
@@ -170,6 +171,11 @@ export default function Workout({ pid }) {
   // End of a set: only when the user taps Done. elapsed = seconds the timer ran.
   const endSet = (elapsed) => {
     if (lockRef.current) return; lockRef.current = true; setTimeout(() => { lockRef.current = false; }, 600);
+    if (warmNow) { // warm-up set: not saved, a short rest, then the first work set
+      commit(); setWarmDone((x) => [...x, ex.id]); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
+      setStage('ready'); setRestEnd(Date.now() + 60000); setNow(Date.now()); setPhase('rest'); prefs.sound && beep(520, 0.15); buzz(60);
+      say('Warm-up done. Rest 60 seconds.', 'ওয়ার্ম-আপ শেষ। বিশ্রাম ৬০ সেকেন্ড।'); return;
+    }
     const session = ensureSession();
     const goal = durOf();
     // Real time: cardio minutes and hold seconds are what the timer really ran (6 s on the treadmill is 0 min, not 1)
@@ -226,6 +232,9 @@ export default function Workout({ pid }) {
   const isTimed = isTimed0;
   // NSCA: one light warm-up set (about half the weight, 8-10 easy reps) before the first big lift of the day
   const firstBig = ex.compound && items.findIndex((x) => exById[x.id]?.compound) === i;
+  // M10: that warm-up is its own step (timer and all), shown as "Warm-up set", not saved and not counted
+  const warmNow = firstBig && setNo === 1 && ex.type === 'weight' && !ex.body && !item.finisher && !askW && Number(w) > 0 && !warmDone.includes(ex.id) && !done.some((d) => d.exercise_id === ex.id);
+  const warmW = warmNow ? warmWeight(w, ex.rx.inc) : 0;
   const totalSets = rec?.sets || 1;
   // Whole list reached (every exercise done or skipped) = complete; ended early = partial. Both keep every saved set.
   const allDone = () => items.every((x, k) => skipped.includes(keyOf(x)) || isDoneAt(k));
@@ -334,8 +343,8 @@ export default function Workout({ pid }) {
     : { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) };
   // Right button: Skip only before the set starts (saves nothing). While the set runs and after the timer ends it is
   // Done (saves it): before, a tap here after "Complete" skipped the exercise and lost the set.
-  const nextBtn = stage === 'go' || stage === 'done' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) } : { ic: 'skip', lb: t('skip'), fn: skipEx };
-  const tip = ex.group === 'cooldown' ? pick(ex.rx.start, lang) : firstBig && setNo === 1 ? t('warmSet') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
+  const nextBtn = stage === 'go' || stage === 'done' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) } : warmNow ? { ic: 'skip', lb: t('skipWarm'), fn: () => setWarmDone((x) => [...x, ex.id]) } : { ic: 'skip', lb: t('skip'), fn: skipEx };
+  const tip = ex.group === 'cooldown' ? pick(ex.rx.start, lang) : warmNow ? t('warmTip') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
   const doneN = items.filter((_, k) => isDoneAt(k)).length;
   const list = (onRest) => (
     <div className={'wk-list' + (onRest ? ' on-rest' : '')} ref={onRest ? null : listRef}>
@@ -367,8 +376,8 @@ export default function Workout({ pid }) {
         {item.finisher && <span className="tag">{t('finisher')}</span>}
         <h2 onClick={() => setInfo(ex.id)} className="wk-name">{pick(ex.name, lang)} <Icon n="info" s={16} /></h2>
         <button className="wk-meta" onClick={() => setEditOpen(true)} aria-label={t('editSet')}>
-          <span>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)}</span><i />
-          <b>{askW ? t('pickW') : meta(ex, w, reps)}</b><Icon n="pen" s={14} />
+          <span>{warmNow ? t('warmStep') : <>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)}</>}</span><i />
+          <b>{askW ? t('pickW') : warmNow ? meta(ex, warmW, WARM_REPS) : meta(ex, w, reps)}</b><Icon n="pen" s={14} />
         </button>
         {tip && <p className="wk-tip">{tip}</p>}
         <div className="wk-timer">
@@ -446,7 +455,7 @@ export default function Workout({ pid }) {
           <Seg options={[['auto', t('mAuto')], ['manual', t('mManual')]]} value={workModeOf(prefs)} onChange={(v) => setPrefs({ workMode: v, modeV2: true })} />
           <p className="tiny muted">{t(auto ? 'autoSub' : 'manualSub2')}</p></div>
         <div className="ws-block"><span className="srow-l">{t('setTime')} ({t('sec')})</span>
-          <Seg options={[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])} value={prefs.setSec || 45} onChange={(v) => setPrefs({ setSec: Number(v) })} /></div>
+          <Seg options={[['auto', t('mAutoT')], ...[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])]} value={typeof prefs.setTime === 'number' ? prefs.setTime : 'auto'} onChange={(v) => setPrefs({ setTime: v === 'auto' ? 'auto' : Number(v) })} /></div>
         <div className="ws-block"><span className="srow-l">{t('restTimer')}</span>
           <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={restMine ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
           {restMine && <Stepper value={restSecNow} step={15} min={60} max={180} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} />}</div>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Icon, Seg, Toggle, Stepper, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
-import { groupSessions , workModeOf } from '../progress.js';
+import { groupSessions, workModeOf, TEMPO } from '../progress.js';
 import { BmiGauge, Onboarding, DaysPicker, daysOk, LevelPick } from './Auth.jsx';
 import { ACCENTS, accentFor } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
@@ -99,9 +99,9 @@ export function Settings() {
   const dv = { mode: prefs.dayMode || ((profile?.days_per_week || 3) === 3 ? 'rec' : 'n'), days: profile?.days_per_week || 3, customDays: prefs.customDays };
   const changeDays = async (x) => {
     if (!daysOk(x)) { setPrefs({ dayMode: x.mode, customDays: x.customDays }); return; }
-    const restart = x.days !== profile?.days_per_week || (x.mode === 'custom') !== (dv.mode === 'custom') || (x.mode === 'flex') !== (dv.mode === 'flex') || (x.mode === 'custom' && String(x.customDays) !== String(dv.customDays));
+    // A new day choice keeps the 4-week plan where it is (week 3 stays week 3); only a profile without a start date gets one
     await setPrefs({ dayMode: x.mode, customDays: x.customDays });
-    if (restart) await save({ days_per_week: x.days, plan_start: mondayOf(new Date()) });
+    if (x.days !== profile?.days_per_week || !profile?.plan_start) await save({ days_per_week: x.days, ...(profile?.plan_start ? {} : { plan_start: mondayOf(new Date()) }) });
   };
   return (
     <div className="page settings">
@@ -126,8 +126,8 @@ export function Settings() {
         <Seg options={[['auto', t('mAuto')], ['manual', t('mManual')]]} value={workModeOf(prefs)} onChange={(v) => setPrefs({ workMode: v, modeV2: true })} />
         <p className="tiny muted" style={{ marginTop: 8 }}>{t(workModeOf(prefs) === 'auto' ? 'autoSub' : 'manualSub2')}</p>
         <div className="srow"><span className="srow-l">{t('setTime')} ({t('sec')})</span></div>
-        <Seg options={[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])} value={prefs.setSec || 45} onChange={(v) => setPrefs({ setSec: Number(v) })} />
-        <p className="tiny muted" style={{ marginTop: 8 }}>{t('setTimeRec')} {t('perEx').replace('{n}', num(Math.round((3 * (prefs.setSec || 45) + 2 * (prefs.restMode === 'mine' ? Math.max(60, restSec) : 90) + 9) / 60), lang))}</p>
+        <Seg options={[['auto', t('mAutoT')], ...[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])]} value={typeof prefs.setTime === 'number' ? prefs.setTime : 'auto'} onChange={(v) => setPrefs({ setTime: v === 'auto' ? 'auto' : Number(v) })} />
+        <p className="tiny muted" style={{ marginTop: 8 }}>{t('setTimeRec2')} {t('perEx').replace('{n}', num(Math.round((3 * (typeof prefs.setTime === 'number' ? prefs.setTime : 12 * TEMPO + 3) + 2 * (prefs.restMode === 'mine' ? Math.max(60, restSec) : 90) + 9) / 60), lang))}</p>
       </section>
       <section className="card">
         <LevelPick value={prefs.level || 'beg'} onChange={(v) => setPrefs({ level: v })} age={profile?.age} head />

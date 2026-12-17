@@ -103,6 +103,9 @@ export function AppProvider({ children }) {
   const loadAll = useCallback(async () => {
     if (!user) return;
     setLoadError(false);
+    // Whole history, page by page (audit M8: before, only the last 120 workouts / 3000 sets, so old charts and records
+    // were lost after ~9 months). 1000 rows a page, up to 100 pages.
+    const allRows = async (mk) => { const out = []; for (let pg = 0; pg < 100; pg++) { const r = await mk().range(pg * 1000, pg * 1000 + 999); if (r.error) return pg ? { data: out } : r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) break; } return { data: out }; };
     let res;
     try {
       res = await Promise.all([
@@ -111,8 +114,8 @@ export function AppProvider({ children }) {
       db.from('exercises').select('id,data,sort').eq('active', true).order('sort'),
       db.from('plans').select('id,data,sort').eq('active', true).order('sort'),
       db.from('routines').select('*'),
-      db.from('sessions').select('*').order('started_at', { ascending: false }).limit(120),
-      db.from('set_logs').select('*').order('created_at', { ascending: false }).limit(3000),
+      allRows(() => db.from('sessions').select('*').order('started_at', { ascending: false })),
+      allRows(() => db.from('set_logs').select('*').order('created_at', { ascending: false })),
       db.from('avatars').select('img').eq('user_id', user.id).maybeSingle(),
       ]);
     } catch { res = null; }

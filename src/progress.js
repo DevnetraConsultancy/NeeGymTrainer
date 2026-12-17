@@ -105,3 +105,38 @@ export function restOf(e, prefs, profile) {
 // Workout mode: 'auto' (timer ends -> rest by itself) or 'manual' (timer ends -> Complete, then Next).
 // Old settings ('timed' / 'manual' from before the timer flow) start on Auto until the user picks again (modeV2).
 export const workModeOf = (prefs) => (prefs?.modeV2 && prefs.workMode === 'manual' ? 'manual' : 'auto');
+
+// Set timer for one set (seconds). Cardio: minutes; holds: their target. Lifts: "Auto" (default) = reps at a
+// controlled tempo, about 2 s down and 1 s up (ACSM 2009 progression models: slow-to-moderate speed for novices),
+// plus a few seconds to get set; one-side-at-a-time moves (ex.side) do both sides. A fixed time from Settings
+// (prefs.setTime 30-120) wins when the user picked one.
+export const TEMPO = 3;
+export function setSecOf(e, reps, prefs) {
+  if (!e) return 45;
+  if (e.type === 'cardio') return Math.max(1, reps) * 60;
+  if (e.type === 'time') return Math.max(5, reps);
+  if (typeof prefs?.setTime === 'number') return prefs.setTime;
+  const one = Math.max(1, Number(reps) || e.rx?.reps?.[1] || 10) * TEMPO;
+  return Math.min(150, Math.max(20, Math.round(e.side ? one * 2 + 8 : one + 3)));
+}
+
+// About how long a workout takes: the same number on Home, the list page and the tiles.
+// items = the full workout (warm-ups, finisher walk and stretches included), as the workout screen runs it.
+export function estMinutes(items, exById, prefs, profile, setsOf, pid) {
+  let s = 0;
+  items.forEach(({ id, finisher }) => {
+    const e = exById[id]; if (!e) return;
+    if (e.type === 'cardio') { s += (finisher ? 10 : e.rx.reps[0]) * 60; return; }
+    if (e.group === 'warmup' && e.type === 'time') { s += e.rx.reps[0]; return; }
+    const sets = setsOf ? setsOf(e, pid) || 0 : Math.min(2, e.rx.sets); if (!sets) return;
+    // Each set: 3 s countdown + the set timer + rest between sets
+    const work = setSecOf(e, e.type === 'time' ? e.rx.reps[0] : e.rx.reps[1], prefs);
+    s += sets * (3 + work) + (sets - 1) * restOf(e, prefs, profile) + 30;
+  });
+  return Math.max(1, Math.round(s / 60));
+}
+
+// Warm-up set before the first big lift of the day (NSCA: a light set at about 50% of the work weight for
+// 6-10 easy reps). Not saved, so it never counts as a work set or as history.
+export const WARM_REPS = 8;
+export const warmWeight = (w, inc) => { const s = inc || 2.5; return Math.max(0, Math.round((Number(w) || 0) * 0.5 / s) * s); };

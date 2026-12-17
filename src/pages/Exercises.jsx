@@ -3,7 +3,7 @@ import { useApp, canGoBack } from '../store.jsx';
 import { Icon, Thumb, Viewer3D, BodyMap, Seg } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES, fwSteps } from '../catalog.js';
-import { recommend, restOf } from '../progress.js';
+import { recommend, restOf, setSecOf } from '../progress.js';
 import { MachineArt, hasArt } from '../machines.jsx';
 
 export function Library() {
@@ -44,7 +44,7 @@ export function ExerciseDetail({ id, onBack }) {
   const cardio = e.type === 'cardio', hold = e.type === 'time';
   const unit = cardio ? t('min') : hold ? t('sec') : t('reps');
   // Same estimate as the Home page: countdown + time per set + rest for each set
-  const mins = cardio ? e.rx.reps[0] : Math.max(1, Math.round((r.sets * (3 + (hold ? e.rx.reps[0] : prefs.setSec || 45) + rest) + 30) / 60));
+  const mins = cardio ? e.rx.reps[0] : Math.max(1, Math.round((r.sets * (3 + setSecOf(e, hold ? e.rx.reps[0] : r.reps, prefs)) + (r.sets - 1) * rest + 30) / 60));
   const N = (x) => num(x, lang);
   const fw = fwSteps(e, lang);
   const List = ({ items, ordered }) => ordered
