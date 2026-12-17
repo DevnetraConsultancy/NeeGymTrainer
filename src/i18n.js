@@ -2,6 +2,10 @@ export const STR = {
   // health check (PAR-Q+ / ACSM 2015) and adults only
   age18: { en: 'NeeAtGym is for adults, 18 and over.', bn: 'NeeAtGym শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য।' },
   yes: { en: 'Yes', bn: 'হ্যাঁ' }, no: { en: 'No', bn: 'না' },
+  limQ: { en: 'Any joint that hurts or was injured?', bn: 'কোনো জোড়ায় ব্যথা বা পুরনো চোট আছে?' },
+  lim_knee: { en: 'Knee', bn: 'হাঁটু' }, lim_back: { en: 'Lower back', bn: 'কোমর' }, lim_shoulder: { en: 'Shoulder', bn: 'কাঁধ' }, lim_wrist: { en: 'Wrist', bn: 'কবজি' },
+  limSub: { en: 'Your plans swap the moves that load it most for gentler ones. Pain that stays: see a doctor or physiotherapist.', bn: 'প্ল্যানে ওই জোড়ায় বেশি চাপ দেয় এমন ব্যায়াম বদলে হালকা ব্যায়াম দেওয়া হবে। ব্যথা না সারলে ডাক্তার বা ফিজিওথেরাপিস্ট দেখান।' },
+  limitFor: { en: 'Gentler on your joint (in place of {x})', bn: 'আপনার জোড়ার জন্য হালকা ({x}-এর বদলে)' },
   hqTitle: { en: 'Health check', bn: 'স্বাস্থ্য যাচাই' },
   hqSub: { en: 'Answer honestly. This keeps you safe; only you can see it.', bn: 'সত্যি উত্তর দিন। এটা আপনার নিরাপত্তার জন্য; শুধু আপনিই দেখতে পাবেন।' },
   hqOkT: { en: 'You are good to start', bn: 'আপনি শুরু করতে পারেন' },

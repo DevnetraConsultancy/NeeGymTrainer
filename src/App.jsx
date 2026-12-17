@@ -31,7 +31,8 @@ const Anatomy = lazyPage('anatomy', 'default');
 let prefetched = false;
 function prefetchPages() {
   if (prefetched) return; prefetched = true;
-  const run = () => Object.values(pageFiles).forEach((f) => f().catch(() => { prefetched = false; }));
+  // The 3D viewer too, so it is saved for offline use (public/sw.js)
+  const run = () => [...Object.values(pageFiles), () => import('./three/viewer.js')].forEach((f) => f().catch(() => { prefetched = false; }));
   (window.requestIdleCallback || ((cb) => setTimeout(cb, 1500)))(run);
 }
 

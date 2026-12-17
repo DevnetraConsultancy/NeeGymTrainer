@@ -113,3 +113,25 @@ export function healthState(prefs, now = Date.now()) {
 }
 export const healthCaution = (prefs) => ['stop', 'doctor'].includes(healthState(prefs));
 
+
+// Problem areas (audit H7): prefs.limits = ['knee', 'back', 'shoulder', 'wrist']. Moves that load that joint the
+// most are swapped, in every plan, for a gentler move for the same muscles (first one the list doesn't have yet).
+// Knee: deep knee bends under load raise kneecap (patellofemoral) load the most (Song 2023, Am J Sports Med;
+// Pereira 2022 systematic review) -> leg press (stop at 90 degrees), hip thrust, leg curl.
+// Lower back: heavy hinges and bent-over rows load the spine; chest- or machine-supported moves don't (Bonilla 2022
+// review of gym injuries). Shoulder: overhead barbell / free presses, dips, upright rows and deep flys (Bonilla 2022;
+// Kolber 2013) -> machine press with neutral grip, pushdown, lateral raise. Wrist: straight-bar and floor moves -> cables.
+// A guide, not treatment: pain that stays needs a doctor or physiotherapist.
+export const LIMITS = ['knee', 'back', 'shoulder', 'wrist'];
+export const LIMIT_SWAP = {
+  knee: { hack_squat: ['leg_press', 'hip_thrust'], bb_back_squat: ['leg_press', 'hip_thrust'], smith_squat: ['leg_press', 'hip_thrust'], goblet_squat: ['leg_press', 'hip_thrust'], belt_squat: ['leg_press', 'hip_thrust'], ft_squat: ['leg_press', 'hip_thrust'], db_bulgarian: ['hip_thrust', 'leg_curl'], db_split_squat: ['hip_thrust', 'leg_curl'], smith_split_squat: ['hip_thrust', 'leg_curl'], reverse_lunge: ['glute_bridge'], bw_squat: ['glute_bridge'] },
+  back: { bb_deadlift: ['hip_thrust', 'leg_curl'], bb_rdl: ['leg_curl', 'hip_thrust'], db_rdl: ['leg_curl', 'hip_thrust'], smith_rdl: ['leg_curl', 'hip_thrust'], bb_back_squat: ['leg_press', 'belt_squat'], goblet_squat: ['leg_press', 'belt_squat'], bb_row: ['seated_row', 'low_row'], tbar_row: ['seated_row', 'low_row'], db_row: ['seated_row', 'low_row'], ft_bent_row: ['seated_row', 'low_row'], smith_row: ['seated_row', 'low_row'], bb_ohp: ['shoulder_press'], back_extension: ['dead_bug', 'pallof_press'], cable_crunch: ['dead_bug', 'pallof_press'] },
+  shoulder: { bb_ohp: ['shoulder_press', 'lateral_raise'], smith_ohp: ['shoulder_press', 'lateral_raise'], db_shoulder_press: ['shoulder_press', 'lateral_raise'], ft_shoulder_press: ['shoulder_press', 'lateral_raise'], assisted_dip: ['decline_press', 'rope_pushdown'], ft_upright_row: ['lateral_raise', 'rear_delt_fly'], bb_bench_press: ['db_bench_press', 'decline_press'], db_fly: ['pec_fly', 'cable_fly'], overhead_triceps: ['rope_pushdown', 'ft_kickback'], db_overhead_ext: ['rope_pushdown', 'ft_kickback'] },
+  wrist: { ez_curl: ['cable_curl', 'preacher_curl'], ez_skull: ['rope_pushdown', 'ft_kickback'], bb_bench_press: ['db_bench_press', 'decline_press'], bb_row: ['seated_row', 'low_row'], db_curl: ['hammer_curl', 'cable_curl'] },
+};
+export const limitsOf = (prefs) => (Array.isArray(prefs?.limits) ? prefs.limits.filter((x) => LIMITS.includes(x)) : []);
+// One swap table for the user's areas (first area's choice wins when two list the same move)
+export function limitSwap(limits) {
+  const out = {}; limits.forEach((a) => Object.entries(LIMIT_SWAP[a] || {}).forEach(([k, v]) => { if (!out[k]) out[k] = v.filter((x) => !limits.some((b) => LIMIT_SWAP[b]?.[x])); }));
+  return out;
+}
