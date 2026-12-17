@@ -131,5 +131,4 @@ Spin bike (`bike` anim, `human: true` in `anims.js`) shows a realistic body: `pu
 
 ## Still to do
 - **Realistic 3D humans** (owner will do locally): Blender + rigged human (MakeHuman/Mixamo — check licenses), render short looping webm/mp4 per exercise into `public/anim/<animId>.webm`, then show it in `Viewer3D` (`src/ui.jsx`) with the three.js mannequin as fallback. Keep files small for phones.
-- Google OAuth app is in "Testing" — publish/verify before opening to the public.
 - iPhone Safari cannot vibrate; only the red flash shows there.
