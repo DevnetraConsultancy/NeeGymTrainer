@@ -31,8 +31,30 @@ const FOCUS = [
 const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?.name, lang));
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
+// A workout left midway today: continue it where it stopped, or end it here (what was done stays saved)
+function ContinueCard({ s }) {
+  const { t, lang, cat, logs, go, finishSession, workoutItems } = useApp();
+  const plan = cat.plans.find((p) => p.id === s.plan_key);
+  const mine = logs.filter((l) => l.session_id === s.id);
+  const exDone = new Set(mine.filter((l) => !(l.set_no >= 100)).map((l) => l.exercise_id)).size;
+  const total = s.state?.items?.length || workoutItems(s.plan_key).length;
+  const mins = Math.max(1, Math.round((Number(s.active_sec) || mine.reduce((a, l) => a + (Number(l.sec) || 0), 0)) / 60));
+  const end = (e) => { e.stopPropagation(); finishSession(s.id, s.plan_key, { status: 'partial' }); };
+  return (
+    <section className="cont-card" onClick={() => go('workout/' + s.plan_key)} role="button">
+      <span className="cc-k">{t('contT')}</span>
+      <b>{planTitle(plan, t, lang) || s.plan_key}</b>
+      <small>{t('contSub').replace('{n}', num(exDone, lang)).replace('{m}', num(total, lang)).replace('{t}', num(mins, lang))}</small>
+      <div className="cc-btns">
+        <button className="btn cc-go" onClick={(e) => { e.stopPropagation(); go('workout/' + s.plan_key); }}><Icon n="play" s={18} />{t('contBtn')}</button>
+        <button className="btn cc-end" onClick={end}>{t('contEnd')}</button>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
-  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, dayLeft, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs } = useApp();
+  const { t, lang, profile, cat, exById, workoutItems, go, prefs, month, todayPlan, guide, setsOf, planBlock, dayLeft, cardioWeek, cardioGoal: cg, ctx, comeback, levelUp, setPrefs, openSession, logs, finishSession, queued } = useApp();
   const plan = cat.plans.find((p) => p.id === todayPlan) || cat.plans[0];
   const items = workoutItems(plan.id, !guide.trainDay); // a coming day's plan: as written, without today's limits
   const mins = estMinutes(items, exById, prefs, profile, setsOf);
@@ -57,6 +79,9 @@ export default function Home() {
       </header>
 
       <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
+
+      {openSession && <ContinueCard s={openSession} />}
+      {queued > 0 && <p className="sync-note"><Icon n="clock" s={14} />{t('syncWait').replace('{n}', num(queued, lang))}</p>}
 
       <section className="hero-tile" onClick={() => go('list/' + plan.id)} role="button">
         <h3 className="home-h">{t('secStd')}</h3>
