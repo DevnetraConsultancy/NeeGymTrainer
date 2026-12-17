@@ -1,4 +1,4 @@
--- 2026-12-17 audit C4 + C5. NOT APPLIED YET: run only after the owner's OK (Neon SQL editor or MCP run_sql).
+-- 2026-12-17 audit C4 + C5. Applied to Neon (main branch) on 2026-12-17 with the owner's OK.
 --
 -- C4: "Delete account" now erases the person's data too, not only the login.
 -- India DPDP Act 2023 s.12 (right to erasure) and Google's user-data policy: data goes when the user asks.
