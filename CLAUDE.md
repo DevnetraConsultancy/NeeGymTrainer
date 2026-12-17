@@ -106,6 +106,18 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 | `src/i18n.js` | All UI text in `en` and `bn`; Bangla digits via `num()` |
 | `src/machines.jsx` | Uniform flat vector drawings of the 14 machines (theme-aware via CSS vars) |
 
+## Workout tracking and resume (2026-12-17)
+| Rule | Where |
+|---|---|
+| A set is saved the moment Done is tapped (also on the right button after the timer says "Complete"; Skip shows only before a set starts). Rest-screen edits (reps, weight, feel) go as one update (`updSet`, matched by session + exercise + set_no) | `endSet`/`commit` in `Workout.jsx`, `updSet` in store |
+| Where the workout is (`items`, `i`, `setNo`, `skipped`, active time) is kept in `ng_live_<user>` and in `sessions.state`; opening the same plan today continues it (`resume` in Workout). Home shows "Unfinished workout" (`ContinueCard`, `openSession`) with Continue / End here; the list page Start says Continue; Day history shows "In progress" + Continue | `Workout.jsx`, `Home.jsx`, `Plan.jsx`, `DayHistory.jsx` |
+| Phone Back inside a workout opens the sheet: Keep going / Save and leave / End workout here | `popstate` in `Workout.jsx` |
+| Time: `set_logs.sec` = seconds the set timer ran (cardio minutes = real minutes, no more 6 s = 1 min), `sessions.active_sec` = time on the workout screen (hidden app not counted). Cardio week meter uses `sec` | `Workout.jsx`, `cardioWeek` |
+| `sessions.status`: active / done (every item done or skipped) / partial (ended early); `sessions.skipped` = item keys (`id` or `id#fin`). Unfinished sessions with sets from an earlier day are closed as partial on load (finished at their last set) | `finishSession`, `loadAll` in store |
+| Offline queue: retried every 30 s, waiting writes shown on Home (`queued`) and merged into history on reload; a PGRST204 (new column not in the schema cache) is retried without the new columns so sets never get stuck | store |
+| Also from audit PR #51: finisher walk counted per list item (`setsDone`, `keyOf`), Previous / list tap skip finished items, targets from past sessions only, first weight picked by the user (`askW`), unfinished workouts in Logs | `Workout.jsx`, `Logs.jsx` |
+SQL `db/2026-12-17-tracking.sql` (applied 2026-12-17, schema cache refreshed). Demo: `?demo&keep` keeps demo workouts after a reload.
+
 ## Database changes
 SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
 `db/2026-12-11-avatars.sql` (profile photos, `avatars` table) was applied on 2026-12-11.

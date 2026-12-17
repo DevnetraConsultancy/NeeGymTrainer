@@ -26,7 +26,9 @@ function Chart({ points, lang }) {
 }
 
 export function Logs() {
-  const { t, lang, finished, logs, exById, cat, go, todayPlan } = useApp();
+  const { t, lang, sessions, logs, exById, cat, go, todayPlan } = useApp();
+  // Finished workouts, and unfinished ones that have saved sets (app closed or ended early): their sets count too
+  const shown = useMemo(() => { const has = new Set(logs.map((l) => l.session_id)); return sessions.filter((s) => s && (s.finished_at || has.has(s.id))); }, [sessions, logs]);
   const [open, setOpen] = useState(null);
   const weighted = cat.exercises.filter((e) => e.type === 'weight' && logs.some((l) => l.exercise_id === e.id));
   const [exSel, setExSel] = useState(null); const sel = exSel || weighted[0]?.id;
@@ -41,16 +43,17 @@ export function Logs() {
           <Chart points={points} lang={lang} />
         </section>
       )}
-      {!finished.length && <div className="empty-card"><span className="empty-ic"><Icon n="chart" s={30} /></span><h3>{t('noLogs')}</h3><p className="muted small">{t('noLogsSub')}</p><button className="btn btn-primary" onClick={() => go(todayPlan ? 'workout/' + todayPlan : 'home')}><Icon n="play" s={16} />{t('startFirst')}</button></div>}
+      {!shown.length && <div className="empty-card"><span className="empty-ic"><Icon n="chart" s={30} /></span><h3>{t('noLogs')}</h3><p className="muted small">{t('noLogsSub')}</p><button className="btn btn-primary" onClick={() => go(todayPlan ? 'workout/' + todayPlan : 'home')}><Icon n="play" s={16} />{t('startFirst')}</button></div>}
       <div className="list">
-        {finished.map((s) => {
+        {shown.map((s) => {
           const sl = logs.filter((l) => l.session_id === s.id); const byEx = [...new Set(sl.map((l) => l.exercise_id))];
-          const mins = Math.max(1, Math.round((new Date(s.finished_at) - new Date(s.started_at)) / 60000));
+          const end = s.finished_at || sl.reduce((m, l) => (l.created_at > m ? l.created_at : m), s.started_at);
+          const mins = s.active_sec ? Math.max(1, Math.round(s.active_sec / 60)) : Math.max(1, Math.round((new Date(end) - new Date(s.started_at)) / 60000));
           return (
             <div key={s.id} className="card sess">
               <button className="sess-head" onClick={() => setOpen(open === s.id ? null : s.id)}>
                 <div className="sess-badge">{/^CU/.test(s.plan_key) ? "Cu" : s.plan_key}</div>
-                <div className="li-main"><b>{dateFmt(s.started_at)}</b><span className="muted tiny">{num(mins, lang)} {t('min')} · {num(sl.length, lang)} {t('totalSets')}</span></div>
+                <div className="li-main"><b>{dateFmt(s.started_at)}</b><span className="muted tiny">{num(mins, lang)} {t('min')} · {num(sl.length, lang)} {t('totalSets')}{!s.finished_at ? <> · {t('notFinished')}</> : s.status === 'partial' ? <> · {t('stPart').split(' ·')[0]}</> : null}</span></div>
                 <Icon n="back" s={18} style={{ transform: open === s.id ? 'rotate(90deg)' : 'rotate(-90deg)' }} />
               </button>
               {open === s.id && <div className="sess-body">{byEx.map((id) => (
