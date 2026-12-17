@@ -84,7 +84,7 @@ export function Profile() {
 }
 
 export function Settings() {
-  const { t, lang, prefs, setPrefs, profile, saveProfile, deleteAccount } = useApp();
+  const { t, lang, prefs, setPrefs, profile, saveProfile, deleteAccount, go } = useApp();
   const [delOpen, setDelOpen] = useState(false); const [delBusy, setDelBusy] = useState(false); const [delErr, setDelErr] = useState(false);
   const doDelete = async () => { setDelBusy(true); setDelErr(false); try { await deleteAccount(); } catch { setDelErr(true); setDelBusy(false); } };
   // Show an error instead of failing silently
@@ -140,6 +140,11 @@ export function Settings() {
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
         <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
+      </section>
+      <section className="card">
+        <h3>{t('hqTitle')}</h3>
+        <p className="tiny muted">{t('hqAskSub')}</p>
+        <button className="btn btn-ghost sm" style={{ marginTop: 10 }} onClick={() => go('health')}><Icon n="heart" s={16} />{t('hqOpen')}</button>
       </section>
       <section className="card">
         <h3>{t('delAcc')}</h3>

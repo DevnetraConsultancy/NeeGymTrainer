@@ -16,11 +16,13 @@ export const isYouth = (profile) => Number(profile?.age) > 0 && Number(profile.a
 export const isObese = (bmi) => Number(bmi) >= 30;
 
 // Who the plan is for. A youth or a beginner is always trained as a beginner; a youth is never "advanced".
-export function profileCtx(profile, prefs, bmi) {
+// caution = a "yes" on the health questions and no doctor's OK yet (health.jsx): the plan is kept light, as for a
+// beginner (full body, 2 sets, >= 10 reps on big lifts, easier machine moves) until a doctor says it is fine
+export function profileCtx(profile, prefs, bmi, caution = false) {
   const youth = isYouth(profile);
-  let level = levelOf(prefs);
+  let level = caution ? 'beg' : levelOf(prefs);
   if (youth && level === 'adv') level = 'int';
-  return { level, youth, obese: isObese(bmi), goal: profile?.goal || 'fit' };
+  return { level, youth, caution, obese: isObese(bmi), goal: profile?.goal || 'fit' };
 }
 
 // Split from level and days a week:
@@ -61,11 +63,11 @@ export function adjustEx(e, ctx) {
 }
 
 // Sets in the first 4 weeks for a beginner (or a youth): 2 per exercise while learning (ACSM: novices 1-3 sets)
-export const learnCap = (ctx, cycle) => (ctx.level === 'beg' || ctx.youth) && cycle === 1;
+export const learnCap = (ctx, cycle) => ctx.caution || ((ctx.level === 'beg' || ctx.youth) && cycle === 1);
 
 // Easier swaps (machines in place of free-weight or hard moves): every beginner and youth in weeks 1-2,
 // and the whole first cycle for BMI 30+ (machines carry the body weight and are easier on the joints)
-export const easyOn = (ctx, cycle, week) => (cycle === 1 && week <= 2) || (ctx.obese && cycle === 1) || ctx.youth;
+export const easyOn = (ctx, cycle, week) => ctx.caution || (cycle === 1 && week <= 2) || (ctx.obese && cycle === 1) || ctx.youth;
 // Under 18: machines in place of free-weight moves wherever the gym has a machine for it (safer path, light loads).
 // Light dumbbell bench press and lateral raise stay: there is no chest-press or lateral-raise machine in the catalog.
 export const YOUTH_SWAP = { goblet_squat: ['leg_press'], db_rdl: ['leg_curl'], hack_squat: ['leg_press'], pendulum_squat: ['leg_press'], bb_back_squat: ['leg_press'], bb_bench_press: ['db_bench_press'], smith_squat: ['leg_press'], tbar_row: ['seated_row'], db_row: ['seated_row', 'lat_pulldown'], incline_db_press: ['pec_fly'], hammer_curl: ['cable_curl'], bb_deadlift: ['leg_press'], bb_rdl: ['leg_curl'], bb_row: ['seated_row'], bb_ohp: ['shoulder_press'], smith_rdl: ['leg_curl'], db_bulgarian: ['leg_press'], ez_skull: ['ft_kickback'] };
@@ -92,3 +94,22 @@ export function comebackOf(finishedTimes, now = Date.now()) {
 }
 function mk(gap, from) { return { gap, from, factor: weightFactor(gap), setsLess: gap >= 21 ? 1 : 0 }; }
 export const weightFactor = (days) => (days >= 21 ? 0.55 : days >= 8 ? 0.9 : 1);
+
+// Health questions (health.jsx, PAR-Q+ / ACSM 2015). prefs.health = { at: 'YYYY-MM-DD', yes: [ids], cleared }
+// Symptoms or a doctor's order: the strongest warning (ACSM 2015: medical clearance before exercise)
+const STOP = ['chest', 'dizzy', 'supervised'];
+const YEAR = 365 * 86400000;
+
+// 'ask' = never answered or older than 12 months; 'stop' = symptoms, see a doctor first; 'doctor' = see a doctor
+// (other yes answers); 'ok' = all no, or a doctor said OK. 'stop' and 'doctor' keep the plan light (coach.js).
+export function healthState(prefs, now = Date.now()) {
+  const h = prefs?.health;
+  if (!h || !h.at) return 'ask';
+  const at = new Date(h.at + 'T00:00:00').getTime();
+  if (!(now - at < YEAR)) return 'ask';
+  const yes = Array.isArray(h.yes) ? h.yes : [];
+  if (!yes.length || h.cleared) return 'ok';
+  return yes.some((k) => STOP.includes(k)) ? 'stop' : 'doctor';
+}
+export const healthCaution = (prefs) => ['stop', 'doctor'].includes(healthState(prefs));
+

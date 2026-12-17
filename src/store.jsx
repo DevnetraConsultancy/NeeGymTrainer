@@ -5,7 +5,7 @@ import { tr, titleCase } from './i18n.js';
 const tcName = (x) => (x && x.name ? { ...x, name: { ...x.name, en: titleCase(x.name.en) } } : x);
 import { bmiOf } from './progress.js';
 import { buildMonth, setsFor, hasAdjacent, ymd } from './schedule.js';
-import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP } from './coach.js';
+import { profileCtx, splitFor, styleOf, rotationFor, adjustEx, learnCap, easyOn, cardioGoal, comebackOf, YOUTH_SWAP, healthCaution } from './coach.js';
 import { warmFirst, conflicts } from './order.js';
 import { applyAccent, accentFor } from './theme.js';
 
@@ -120,7 +120,7 @@ export function AppProvider({ children }) {
 
   const bmi = profile ? bmiOf(Number(profile.height_cm), Number(profile.weight_kg)) : null;
   // Who the plan is for (level from setup/Settings, age, BMI): sets, reps and rest of every exercise follow it (coach.js)
-  const ctx = useMemo(() => profileCtx(profile, prefs, bmi), [profile, prefs, bmi]);
+  const ctx = useMemo(() => profileCtx(profile, prefs, bmi, healthCaution(prefs)), [profile, prefs, bmi]);
   const exById0 = useMemo(() => Object.fromEntries(cat.exercises.map((e) => [e.id, adjustEx(e, ctx)])), [cat, ctx]);
   // The user's own workouts ("My Own"): many named lists. Names live in prefs.customLists [{id, name}];
   // each list's exercises + order is the routine with the same id ('CUSTOM' for the first, older one, then 'CU_xxxx').
@@ -484,16 +484,18 @@ export function AppProvider({ children }) {
   }, [user, ownPhoto, setPrefs]);
 
   const signOut = useCallback(async () => { try { await db.auth.signOut(); } catch {} setUser(null); setProfile(null); setLogs([]); setSessions([]); setRoutines({}); setOwnPhoto(null); go('home'); }, [go]);
-  // Delete account: send any offline sets first, then the DB function removes the login only;
-  // profile and workout data stay in the DB (owner's choice, db/2026-12-11-delete-account.sql). Throws if it fails.
+  // Delete account: send any offline sets first, then the DB function erases the login and all the person's data
+  // (profile, workouts, sets, lists, photo; db/2026-12-17-erase-and-age.sql, DPDP Act 2023 s.12). Throws if it fails.
+  // The copies on this phone go too.
   const deleteAccount = useCallback(async () => {
     await flush();
     if (qKey && LS.get(qKey, []).length) throw new Error('offline');
     const { error } = await db.rpc('delete_my_account');
     if (error) throw error;
     if (qKey) localStorage.removeItem(qKey);
+    try { Object.keys(localStorage).filter((k) => k.startsWith('ng_') && (k === 'ng_prefs' || k.includes(user.id))).forEach((k) => localStorage.removeItem(k)); } catch {}
     await signOut();
-  }, [flush, qKey, signOut]);
+  }, [flush, qKey, signOut, user]);
 
   const value = { route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
     logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, finishSession, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };

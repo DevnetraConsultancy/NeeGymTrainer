@@ -7,6 +7,7 @@ import { Logo, Viewer3D, Seg, Stepper, Icon, COPYRIGHT } from '../ui.jsx';
 import { bmiOf, bmiCat } from '../progress.js';
 import { hasAdjacent } from '../schedule.js';
 import { num } from '../i18n.js';
+import { HealthQuestions, HealthResult, healthState, hqDone, hqSave } from '../health.jsx';
 import { ftIn, toCm, mondayOf } from '../schedule.js';
 
 const GoogleG = () => (
@@ -104,16 +105,19 @@ export function Onboarding({ edit = false, onDone }) {
   const { t, user, profile, saveProfile, setPrefs, prefs, lang } = useApp();
   const p0 = profile || {};
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ name: p0.name || user?.name || '', sex: p0.sex || 'male', age: p0.age || 25, height_cm: Number(p0.height_cm) || 168, weight_kg: Number(p0.weight_kg) || 65, goal: p0.goal || 'fit', rest_sec: p0.rest_sec || 90, days_per_week: p0.days_per_week || null });
+  const [f, setF] = useState({ name: p0.name || user?.name || '', sex: p0.sex || 'male', age: Math.max(18, p0.age || 25), height_cm: Number(p0.height_cm) || 168, weight_kg: Number(p0.weight_kg) || 65, goal: p0.goal || 'fit', rest_sec: p0.rest_sec || 90, days_per_week: p0.days_per_week || null });
   const [busy, setBusy] = useState(false); const [lvl, setLvl] = useState(prefs.level || 'beg');
   const [dv, setDv] = useState({ mode: prefs.dayMode || (!p0.days_per_week || p0.days_per_week === 3 ? 'rec' : 'n'), days: p0.days_per_week || 3, customDays: prefs.customDays });
   const bmi = useMemo(() => bmiOf(f.height_cm, f.weight_kg), [f]);
+  // Health questions (PAR-Q+ / ACSM 2015): asked in setup; already answered = skipped when editing the profile
+  const askHealth = !edit || healthState(prefs) === 'ask';
+  const [hv, setHv] = useState({});
   const hu = prefs.heightUnit || 'cm';
   const save = async () => {
     setBusy(true);
     try {
       const restart = !p0.days_per_week || p0.days_per_week !== dv.days || (prefs.dayMode || 'n') !== dv.mode;
-      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, level: lvl, setupSkipped: false });
+      await setPrefs({ dayMode: dv.mode, customDays: dv.customDays, level: lvl, setupSkipped: false, ...(askHealth ? { health: hqSave(hv) } : {}) });
       await saveProfile({ ...f, days_per_week: dv.days, ...(restart ? { plan_start: mondayOf(new Date()) } : {}) }); onDone && onDone();
     } catch { alert(t('error')); }
     setBusy(false);
@@ -134,7 +138,8 @@ export function Onboarding({ edit = false, onDone }) {
       <label className="lbl">{t('sex')}</label>
       <Seg options={[['male', t('male')], ['female', t('female')]]} value={f.sex} onChange={(v) => setF({ ...f, sex: v })} />
       <label className="lbl">{t('age')}</label>
-      <Stepper value={f.age} onChange={(v) => setF({ ...f, age: v })} min={14} max={90} unit={t('years')} big />
+      <Stepper value={f.age} onChange={(v) => setF({ ...f, age: v })} min={18} max={90} unit={t('years')} big />
+      <p className="tiny muted" style={{ marginTop: 8 }}>{t('age18')}</p>
     </div>,
     <div key="1" className="ob-step">
       <div className="lbl-row"><label className="lbl">{t('height')}</label>
@@ -149,6 +154,11 @@ export function Onboarding({ edit = false, onDone }) {
       <Stepper value={f.weight_kg} onChange={(v) => setF({ ...f, weight_kg: v })} step={0.5} min={30} max={200} unit={t('kg')} big />
       <BmiGauge bmi={bmi} />
     </div>,
+    ...(askHealth ? [<div key="h" className="ob-step">
+      <label className="lbl">{t('hqTitle')}</label>
+      <HealthQuestions value={hv} onChange={setHv} sex={f.sex} />
+      {hqDone(hv, f.sex) && <div style={{ marginTop: 12 }}><HealthResult state={healthState({ health: hqSave(hv) })} /></div>}
+    </div>] : []),
     <div key="2" className="ob-step">
       <LevelPick value={lvl} onChange={setLvl} age={f.age} />
       <label className="lbl">{t('goal')}</label>
@@ -169,14 +179,14 @@ export function Onboarding({ edit = false, onDone }) {
     <div className="ob">
       <div className="ob-top">
         {edit ? <button className="iconbtn" onClick={onDone}><Icon n="back" /></button> : <div className="brand"><Logo s={28} /><span>NeeAtGym</span></div>}
-        <div className="dots">{[0, 1, 2].map((i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+        <div className="dots">{steps.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
       </div>
       <h1>{t('obTitle')}</h1>
       <p className="muted">{t('obSub')}</p>
       {steps[step]}
       <div className="ob-actions">
         {step > 0 && <button className="btn btn-ghost" onClick={() => setStep(step - 1)}>{t('back')}</button>}
-        {step < 2 ? <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={step === 0 && !f.name.trim()}>{t('next')}</button>
+        {step < steps.length - 1 ? <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={(step === 0 && !f.name.trim()) || (steps[step].key === 'h' && !hqDone(hv, f.sex))}>{t('next')}</button>
           : <button className="btn btn-primary" onClick={save} disabled={busy || !daysOk(dv)}>{edit ? t('save') : t('finishSetup')}</button>}
       </div>
       {!edit && <button className="ob-skip" onClick={skip} disabled={busy}>{t('skipSetup')}<Icon n="skip" s={14} /></button>}
