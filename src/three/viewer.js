@@ -30,7 +30,7 @@ function repPhase(sec) {
   return 0;
 }
 
-export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null, group = null, muscles = null, lang = 'en', labels = interactive } = {}) {
+export function createViewer(container, animId, { theme = 'dark', interactive = true, still = null, group = null, muscles = null, lang = 'en', labels = interactive, paused: startPaused = false } = {}) {
   // Missing animation: use the one for the same body part, then leg press
   const spec = ANIMS[animId] || ANIMS[PATTERN_FALLBACK[group]] || ANIMS.leg_press;
   const W = () => container.clientWidth || 320, H = () => container.clientHeight || 320;
@@ -129,13 +129,15 @@ export function createViewer(container, animId, { theme = 'dark', interactive = 
     controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.55;
   }
 
-  let raf = 0, visible = true, paused = false; const t0 = performance.now();
+  // paused freezes the move but the view can still turn and zoom
+  let raf = 0, visible = true, paused = !!startPaused, tp = 0, last = performance.now();
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.05 });
   io.observe(container);
   const loop = () => {
     raf = requestAnimationFrame(loop);
-    if (!visible || paused) return;
-    const sec = (performance.now() - t0) / 1000;
+    const now = performance.now(); if (!paused) tp += Math.min(0.1, (now - last) / 1000); last = now;
+    if (!visible) return;
+    const sec = tp;
     pose(spec.hold ? 0 : repPhase(sec), sec);
     controls && controls.update();
     renderer.render(scene, camera);

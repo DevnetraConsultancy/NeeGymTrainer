@@ -41,26 +41,26 @@ export function Logo({ s = 34 }) {
 }
 
 export function Viewer3D({ anim, group, height = 300, interactive = true, className = '', muscles = null }) {
-  const ref = useRef(null); const { theme, t, lang } = useApp(); const [paused, setPaused] = useState(false); const v = useRef(null); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(false); const [tip, setTip] = useState(false);
+  const ref = useRef(null); const { theme, t, lang } = useApp(); const [paused, setPaused] = useState(() => !!interactive && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches); const v = useRef(null); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(false); const [tip, setTip] = useState(false);
   useEffect(() => { if (!tip) return; const id = setTimeout(() => setTip(false), 4000); return () => clearTimeout(id); }, [tip]);
   useEffect(() => {
     let alive = true; setFailed(false);
     import('./three/viewer.js').then(({ createViewer }) => {
       if (!alive || !ref.current) return;
-      v.current = createViewer(ref.current, anim, { theme, interactive, group, muscles, lang }); setReady(true);
+      v.current = createViewer(ref.current, anim, { theme, interactive, group, muscles, lang, paused }); setReady(true);
     }).catch(() => { if (alive) setFailed(true); }); // no WebGL, or the 3D file could not download
     return () => { alive = false; v.current && v.current.dispose(); v.current = null; setReady(false); };
   }, [anim, group, theme, interactive, lang, muscles && muscles.primary.join(), muscles && muscles.secondary.join()]);
-  if (failed) return <div className={'viewer ' + className} style={{ height }}><div className="viewer-skel"><Icon n="info" s={20} /><span className="muted tiny">{t('no3d')}</span></div></div>;
   useEffect(() => { v.current && v.current.setPaused(paused); }, [paused]);
+  if (failed) return <div className={'viewer ' + className} style={{ height }}><div className="viewer-skel"><Icon n="info" s={20} /><span className="muted tiny">{t('no3d')}</span></div></div>;
   return (
     <div className={'viewer ' + className} style={{ height }}>
       <div ref={ref} className="viewer-canvas" />
       {!ready && <div className="viewer-skel"><div className="spin" /></div>}
       {muscles && <div className="viewer-legend"><span><i className="dot big" />{t('loadMain')}</span><span><i className="dot" />{t('loadHelp')}</span></div>}
-      {interactive && <button className={'viewer-info' + (tip ? ' on' : '')} onClick={() => setTip((x) => !x)} aria-label="info" aria-expanded={tip}><Icon n="info" s={16} /></button>}
+      {interactive && <button className={'viewer-info' + (tip ? ' on' : '')} onClick={() => setTip((x) => !x)} aria-label={t('help3d')} aria-expanded={tip}><Icon n="info" s={16} /></button>}
       {interactive && tip && <div className="viewer-tip" role="status" onClick={() => setTip(false)}>{t('drag')}</div>}
-      {interactive && <button className="viewer-play" onClick={() => setPaused((p) => !p)} aria-label="play/pause"><Icon n={paused ? 'play' : 'pause'} s={16} /></button>}
+      {interactive && <button className="viewer-play" onClick={() => setPaused((p) => !p)} aria-label={t(paused ? 'play' : 'pause')} aria-pressed={paused}><Icon n={paused ? 'play' : 'pause'} s={16} /></button>}
     </div>
   );
 }
@@ -111,13 +111,13 @@ export function BodyMap({ primary = [], secondary = [], h = 150 }) {
 }
 
 export function Stepper({ value, onChange, step = 1, min = 0, max = 999, unit, big }) {
-  const { lang } = useApp();
+  const { lang, t } = useApp();
   const fmt = (v) => num(Number.isInteger(v) ? v : v.toFixed(1), lang);
   return (
     <div className={'stepper' + (big ? ' big' : '')}>
-      <button onClick={() => onChange(Math.max(min, +(value - step).toFixed(2)))} aria-label="minus"><Icon n="minus" /></button>
+      <button onClick={() => onChange(Math.max(min, +(value - step).toFixed(2)))} aria-label={t('less')}><Icon n="minus" /></button>
       <div className="stepper-val"><b>{fmt(value)}</b>{unit && <span>{unit}</span>}</div>
-      <button onClick={() => onChange(Math.min(max, +(value + step).toFixed(2)))} aria-label="plus"><Icon n="plus" /></button>
+      <button onClick={() => onChange(Math.min(max, +(value + step).toFixed(2)))} aria-label={t('more')}><Icon n="plus" /></button>
     </div>
   );
 }
@@ -173,7 +173,16 @@ function Drawer({ open, onClose }) {
   );
 }
 
-export function Sheet({ open, onClose, children }) {
+export function Sheet({ open, onClose, children, label }) {
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const back = document.activeElement; // focus moves into the sheet and returns when it closes
+    box.current && box.current.focus();
+    const key = (e) => { if (e.key === 'Escape' && onClose) onClose(); };
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('keydown', key); back && back.focus && back.focus(); };
+  }, [open]);
   if (!open) return null;
-  return <div className="sheet-bg" onClick={onClose}><div className="sheet" onClick={(e) => e.stopPropagation()}>{children}</div></div>;
+  return <div className="sheet-bg" onClick={onClose}><div className="sheet" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>{children}</div></div>;
 }

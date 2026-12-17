@@ -10,7 +10,7 @@ const other = (l) => (l === 'bn' ? 'en' : 'bn');
 const DIR = { delt_side: 'x' };
 
 export default function Anatomy() {
-  const { lang, theme, exById, cat, go } = useApp();
+  const { lang, theme, exById, cat, go, t } = useApp();
   const box = useRef(null); const v = useRef(null);
   const [mode, setMode] = useState('muscle');
   const [sel, setSel] = useState(null);
@@ -58,7 +58,7 @@ export default function Anatomy() {
           <button onClick={() => v.current && v.current.view('f')}>{lang === 'bn' ? 'সামনে' : 'Front'}</button>
           <button onClick={() => v.current && v.current.view('b')}>{lang === 'bn' ? 'পেছনে' : 'Back'}</button>
           <button className={names ? 'on' : ''} onClick={() => setNames((x) => !x)} aria-pressed={names}>{lang === 'bn' ? 'নাম' : 'Names'}</button>
-          <button onClick={() => { setSel(null); v.current && v.current.view('reset'); }} aria-label="reset"><Icon n="rotate" s={16} /></button>
+          <button onClick={() => { setSel(null); v.current && v.current.view('reset'); }} aria-label={t('resetView')}><Icon n="rotate" s={16} /></button>
         </div>
         {cur && (
           <div className="anat-card" role="status">
@@ -117,7 +117,7 @@ function Details({ it, lang, exById, cat, go, onClose }) {
           <h2>{pick(it.name, lang)}</h2>
           <p className="muted">{pick(it.name, other(lang))}{it.common ? ` · ${pick(it.common, lang)}` : ''}</p>
         </div>
-        <button className="iconbtn" onClick={onClose} aria-label="close"><Icon n="close" /></button>
+        <button className="iconbtn" onClick={onClose} aria-label={lang === 'bn' ? 'বন্ধ করুন' : 'Close'}><Icon n="close" /></button>
       </div>
 
       <section><h3>{h('What it does', 'কী কাজ করে')}</h3><p>{pick(it.does, lang)}</p></section>

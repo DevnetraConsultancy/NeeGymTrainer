@@ -179,7 +179,7 @@ export function Onboarding({ edit = false, onDone }) {
   return (
     <div className="ob">
       <div className="ob-top">
-        {edit ? <button className="iconbtn" onClick={onDone}><Icon n="back" /></button> : <div className="brand"><Logo s={28} /><span>NeeAtGym</span></div>}
+        {edit ? <button className="iconbtn" onClick={onDone} aria-label={t('back')}><Icon n="back" /></button> : <div className="brand"><Logo s={28} /><span>NeeAtGym</span></div>}
         <div className="dots">{steps.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
       </div>
       <h1>{t('obTitle')}</h1>
