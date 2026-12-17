@@ -123,7 +123,7 @@ Check every change at 360 and 430px, dark and white theme, before merging.
 SQL `db/2026-12-17-tracking.sql` (applied 2026-12-17, schema cache refreshed). Demo: `?demo&keep` keeps demo workouts after a reload.
 
 ## Database changes
-Full schema: `db/schema.sql` (from the live DB, 2026-12-17). Catalog sync from code: `node scripts/catalog-sql.mjs <date>` → `db/<date>-catalog-sync.sql`.
+Full schema: `db/schema.sql` (from the live DB, 2026-12-17). Catalog sync from code: `node scripts/catalog-sql.mjs <date>` → `db/<date>-catalog-sync.sql`. `db/2026-12-17-set-client-id.sql` and `db/2026-12-17-catalog-sync.sql` were applied on 2026-12-17 (schema cache refreshed).
 SQL changes live in `db/` (date-named files). `db/2026-12-11-check-rules.sql` was applied to Neon on 2026-12-11.
 `db/2026-12-11-avatars.sql` (profile photos, `avatars` table) was applied on 2026-12-11.
 `db/2026-12-11-standards.sql` (new `leg_curl` machine + exercise, plans A and C) was applied on 2026-12-11.
