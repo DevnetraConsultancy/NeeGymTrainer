@@ -39,7 +39,7 @@ export function Login() {
   );
 }
 
-export function BmiGauge({ bmi }) {
+export function BmiGauge({ bmi, h, w }) {
   const { t, lang } = useApp(); if (!bmi) return null;
   const pos = Math.min(100, Math.max(0, ((bmi - 15) / (35 - 15)) * 100)); const cat = bmiCat(bmi);
   return (
@@ -48,6 +48,8 @@ export function BmiGauge({ bmi }) {
       <div className="bmi-bar"><i style={{ flex: 3.5 }} /><i style={{ flex: 6.5 }} /><i style={{ flex: 5 }} /><i style={{ flex: 5 }} /><b style={{ left: pos + '%' }} /></div>
       <div className="bmi-scale"><span>{num(15, lang)}</span><span>{num(18.5, lang)}</span><span>{num(25, lang)}</span><span>{num(30, lang)}</span><span>{num(35, lang)}</span></div>
       <p className="tiny muted">{t('bmiAsia')}</p>
+      {h > 0 && w > 0 && <div className="bmi-how"><b>{t('bmiHow')}</b><span>{t('bmiFormula')}</span>
+        <span>{t('bmiYours')}: {num(w, lang)} ÷ ({num((h / 100).toFixed(2), lang)} × {num((h / 100).toFixed(2), lang)}) = <b>{num(bmi, lang)}</b></span></div>}
     </div>
   );
 }
@@ -152,7 +154,7 @@ export function Onboarding({ edit = false, onDone }) {
       <p className="tiny muted" style={{ marginTop: 8 }}>{hu === 'cm' ? `= ${num(ftIn(f.height_cm)[0], lang)} ${t('ft')} ${num(ftIn(f.height_cm)[1], lang)} ${t('inch')}` : `= ${num(f.height_cm, lang)} ${t('cmU')}`}</p>
       <label className="lbl">{t('weight')}</label>
       <Stepper value={f.weight_kg} onChange={(v) => setF({ ...f, weight_kg: v })} step={0.5} min={30} max={200} unit={t('kg')} big />
-      <BmiGauge bmi={bmi} />
+      <BmiGauge bmi={bmi} h={f.height_cm} w={f.weight_kg} />
     </div>,
     ...(askHealth ? [<div key="h" className="ob-step">
       <label className="lbl">{t('hqTitle')}</label>

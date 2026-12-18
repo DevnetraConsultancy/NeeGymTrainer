@@ -38,6 +38,9 @@ export const STR = {
   next: { en: 'Next', bn: 'পরের ধাপ' }, back: { en: 'Back', bn: 'পেছনে' }, finishSetup: { en: 'Start training', bn: 'শুরু করুন' },
   bmi: { en: 'BMI', bn: 'BMI' },
   bmi_under: { en: 'Underweight', bn: 'কম ওজন' }, bmi_normal: { en: 'Healthy range', bn: 'স্বাভাবিক' }, bmi_over: { en: 'Overweight', bn: 'বেশি ওজন' }, bmi_obese: { en: 'Obese', bn: 'স্থূলতা' },
+  bmiHow: { en: 'How BMI is worked out', bn: 'BMI কীভাবে হিসাব হয়' },
+  bmiFormula: { en: 'Weight (kg) ÷ (height in metres × height in metres)', bn: 'ওজন (কেজি) ÷ (উচ্চতা মিটারে × উচ্চতা মিটারে)' },
+  bmiYours: { en: 'Yours', bn: 'আপনার' },
   bmiAsia: { en: "South Asians: risk rises from BMI 23 (WHO).", bn: "দক্ষিণ এশীয়: BMI ২৩ থেকে ঝুঁকি বাড়ে (WHO)।" },
   // nav
   nav_home: { en: 'Home', bn: 'হোম' }, nav_plan: { en: 'Plan', bn: 'প্ল্যান' }, nav_ex: { en: 'Exercises', bn: 'এক্সারসাইজ' }, nav_logs: { en: 'Logs', bn: 'লগ' }, nav_set: { en: 'Settings', bn: 'সেটিংস' },

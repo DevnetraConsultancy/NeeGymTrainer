@@ -80,7 +80,7 @@ export function Profile() {
         <div className="row-between"><div className="prof"><ProfilePhoto /><div><b>{profile?.name}</b><span className="muted tiny">{user?.email}</span></div></div>
           <button className="btn btn-ghost sm" onClick={() => setEditing(true)}>{t('edit')}</button></div>
         <div className="pstats"><div><b>{num(profile?.age || 0, lang)}</b><span>{t('age')}</span></div><div>{prefs.heightUnit === 'ft' ? <b>{num(ftIn(Number(profile?.height_cm) || 0)[0], lang)}′{num(ftIn(Number(profile?.height_cm) || 0)[1], lang)}″</b> : <b>{num(Number(profile?.height_cm) || 0, lang)}</b>}<span>{prefs.heightUnit === 'ft' ? t('ft') : t('cmU')}</span></div><div><b>{num(Number(profile?.weight_kg) || 0, lang)}</b><span>{t('kg')}</span></div></div>
-        {!prefs.setupSkipped && <BmiGauge bmi={bmi} />}
+        {!prefs.setupSkipped && <BmiGauge bmi={bmi} h={Number(profile?.height_cm)} w={Number(profile?.weight_kg)} />}
       </section>
       {weightsOf(prefs).length > 1 && <section className="card"><h3>{t('weightChart')}</h3><p className="muted tiny">{t('kg')}</p><Chart points={weightsOf(prefs).map((w) => ({ y: Number(w.kg) }))} lang={lang} /></section>}
       {!prefs.setupSkipped && <FoodCard />}
