@@ -36,6 +36,13 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 - **More moves per machine (2026-12-13)**: Functional Trainer 17 more (`ft_*`: kneeling pulldown, crossovers high/low, chest press, rear-delt fly, shoulder press, lateral raise, upright row, shrug, kickback, bent row, wood chop / reverse chop, torso rotation, calf raise, squat, glute kick), Smith (`smith_bench/row/split_squat/rdl/ohp`), half rack `bb_ohp`, new machine `barbell` (Barbell and EZ bar: `bb_row`, `bb_rdl`, `bb_deadlift`, `ez_curl`, `ez_skull`), dumbbells (`db_curl`, `db_split_squat`, `db_bulgarian`, `db_fly`, `db_front_raise`, `db_rear_fly`, `db_shrug`, `db_overhead_ext`, `db_kickback`). Standard A/B/C and On Focus plans were NOT changed (they already hit weekly set targets); the new moves are for Library, My Own lists and the workout "Machine busy" sheet, which now also offers "same muscles, another machine" (`altsFor` in `src/order.js`, beginners/youth get level 1 only). Level-2 ones have `EASY_SWAP` / `YOUTH_SWAP` entries. FT scene helpers: `ftPair`/`ftRig` in `anims.js`.
 - **Every new animation must match standard technique** (ACE exercise library / NSCA / ACSM): check the key joint angles at start and end (e.g. bench elbows ~45° from body, leg press knees ~90° at the bottom, bike knee 25–35° bent at the bottom of the stroke, knees/elbows soft not locked), make sure no hand/foot goes through the floor or a machine, and add `cues` (joints that show a live angle label). The glowing pressure points come from the exercise's `primary`/`secondary` muscles automatically.
 
+## Redesign 2026-12-18 (owner approved; plan doc + `flow/v3/redesign-flow.mmd` in project files)
+| Change | Where |
+|---|---|
+| Add a past workout: My plan calendar > a day > "Add what I did" > Library tick list or Whole plan > sets/weight/reps > Save (30 days back, 0 kg machine lifts refused). Saved with that day's time; `sessions.state.logged` = true, `plan_key` 'LOG' for a picked list | `src/pages/LogDay.jsx`, `logPast` in store, `DayHistory.jsx` |
+| Split plans rebuilt: bike first every day, ab machine on PU / LG / PL2 (48 h apart), easy core on the others, 10 dumbbell moves; Full body C: RDL before hip thrust + leg extension; Upper/Lower got plank / side plank | `PLANS` in `src/catalog.js` (run `node scripts/catalog-sql.mjs <date>` and apply, or DB plans win) |
+| BMI box shows the formula with the person's numbers | `BmiGauge` in `Auth.jsx` |
+
 ## Training standards (ACSM 2009/2026, NSCA, WHO 2020) — keep these when changing plans
 | Rule | Where |
 |---|---|
@@ -61,7 +68,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 ## Adaptive Today's plan (`src/coach.js`) — only the Home "Today's plan" is history-based; On Focus / Custom stay user-picked
 | Input | Effect |
 |---|---|
-| Level `prefs.level` beg/int/adv, asked as "How long have you trained regularly?" (under 6 months / 6–24 months / 2+ years, ACSM 2009 definitions; setup step 3 + Settings, skip = beg) | split `splitFor`: beg/youth = full body always (4–6 days: cardio days between); int 4+ = Upper/Lower; adv 4 = UL, 5–6 = PPL. `adjustEx`: beg compounds ≥10 reps and 2 sets in cycle 1; adv compounds +1 set (max 4), 6–12 reps, 120 s |
+| Level `prefs.level` beg/int/adv, asked as "How long have you trained regularly?" (under 6 months / 6–24 months / 2+ years, ACSM 2009 definitions; setup step 3 + Settings, skip = beg) | split `splitFor`: beg/youth = full body always (4–6 days: the calendar puts an active day `F_CA` after each full body day, `buildMonth`); int and adv: 2–3 = full body, 4 = UL, 5 = PU PL LG UP LO, 6 = PU PL LG PU2 PL2 LG2 (redesign 2026-12-18). The calendar uses the same `rotationFor` as Today's plan (`opts.rotation` in `buildMonth`). `adjustEx`: beg compounds ≥10 reps and 2 sets in cycle 1; adv compounds +1 set (max 4), 6–12 reps, 120 s |
 | Age < 18 | full body, ≥10 reps, ≤2–3 sets, machines (`YOUTH_SWAP`), supervision note (AAP 2020, NSCA 2009) |
 | BMI ≥ 30 | easy swaps whole first cycle, cardio goal 250 min (ACSM 2009 obesity) |
 | Gaps (`comebackOf`, `recommend`) | <8 days nothing; 8–20 days −10%; 21+ days ~55% and −1 set for the return week; ramp back +15%/session to the old weight (Bosquet 2013) |

@@ -27,12 +27,11 @@ export function profileCtx(profile, prefs, bmi, caution = false) {
 
 // Split from level and days a week:
 //  beginner / youth: full body only (2-3 hard days); extra days become light cardio days (no muscle on 2 days in a row)
-//  intermediate: up to 3 days full body, 4-6 days upper/lower
-//  advanced: up to 3 days full body, 4 days upper/lower, 5-6 days push/pull/legs
+//  intermediate and advanced: up to 3 days full body, 4 days upper/lower, 5-6 days push/pull/legs
 export function splitFor(ctx, days) {
   if (days <= 3 || ctx.youth || ctx.level === 'beg') return 'full';
-  if (ctx.level === 'int' || days === 4) return 'ul';
-  return 'ppl';
+  if (days === 4) return 'ul';
+  return 'ppl'; // 5-6 days for intermediate and advanced (redesign 2026-12-18)
 }
 export const styleOf = (split) => (split === 'full' ? 'full' : 'focus');
 export function rotationFor(split, days) {

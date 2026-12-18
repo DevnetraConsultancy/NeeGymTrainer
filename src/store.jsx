@@ -204,7 +204,7 @@ export function AppProvider({ children }) {
   const customOk = prefs.dayMode === 'custom' && Array.isArray(prefs.customDays) && prefs.customDays.length >= 2 && !(prefs.customDays.length <= 3 && hasAdjacent(prefs.customDays));
   const daysN = customOk ? prefs.customDays.length : profile?.days_per_week || 3;
   const split = splitFor(ctx, daysN); const style = styleOf(split);
-  const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
+  const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays, rotation: rotationFor(split, daysN) }), [profile, finished, style, split, daysN, prefs.dayMode, prefs.customDays]);
   // Back after a break: one set less in the return week after 3+ weeks off (coach.js comebackOf)
   const comeback = useMemo(() => comebackOf(finished.map((s) => new Date(s.finished_at).getTime())), [finished]);
   // Full body never runs on 2 days in a row, so at 4-6 days it still happens ~3 times a week: sets as for 3 days

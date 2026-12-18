@@ -156,7 +156,7 @@ export const STR = {
   levelQ: { en: "How long have you trained regularly?", bn: "কতদিন নিয়মিত জিম করছেন?" },
   lvl_beg: { en: "Under 6 mo", bn: "৬ মাসের কম" }, lvl_int: { en: "6–24 mo", bn: "৬–২৪ মাস" }, lvl_adv: { en: "2+ years", bn: "২ বছর+" },
   lvlSub_beg: { en: "Beginner. Full body, 2 sets of 10–12, easy moves first.", bn: "নতুন। ফুল বডি, ১০–১২ রেপের ২ সেট, আগে সহজ মুভ।" },
-  lvlSub_int: { en: "Intermediate: 3–4 days a week without long breaks. 3 sets of 8–12; at 4+ days Upper / Lower.", bn: "মাঝারি: লম্বা বিরতি ছাড়া সপ্তাহে ৩–৪ দিন। ৮–১২ রেপের ৩ সেট; ৪+ দিনে উপর / নিচ ভাগ।" },
+  lvlSub_int: { en: "Intermediate: 3–4 days a week without long breaks. 3 sets of 8–12; 4 days Upper / Lower, 5–6 days Push / Pull / Legs.", bn: "মাঝারি: লম্বা বিরতি ছাড়া সপ্তাহে ৩–৪ দিন। ৮–১২ রেপের ৩ সেট; ৪ দিনে উপর / নিচ ভাগ, ৫–৬ দিনে পুশ / পুল / লেগস।" },
   lvlSub_adv: { en: "Advanced: years of steady training. Up to 4 sets of 6–12 on big lifts; 5–6 days Push / Pull / Legs.", bn: "অভিজ্ঞ: বছরের পর বছর নিয়মিত। বড় লিফটে ৬–১২ রেপের ৪ সেট পর্যন্ত; ৫–৬ দিনে পুশ / পুল / লেগস।" },
   lvlSkip: { en: "Not sure, or had a long break? Pick under 6 months. You can change it in Settings.", bn: "নিশ্চিত না, বা লম্বা বিরতি ছিল? \"৬ মাসের কম\" রাখুন। পরে সেটিংসে বদলানো যাবে।" },
   youthNote: { en: "Under 18: light weights, 10–15 reps, machines first. Train with an adult or a trainer nearby (AAP).", bn: "১৮-র কম: হালকা ওজন, ১০–১৫ রেপ, আগে মেশিন। পাশে কোনো বড় বা ট্রেনার রাখুন (AAP)।" },
