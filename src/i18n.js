@@ -340,6 +340,8 @@ export const STR = {
   histTitle: { en: 'Done this day', bn: 'এই দিনে যা করেছেন' }, histNone: { en: 'No workout saved on this day.', bn: 'এই দিনে কোনো ওয়ার্কআউট সেভ নেই।' },
   nextShort: { en: 'Next', bn: 'পরের' },
   warmRow: { en: 'Warm-up', bn: 'ওয়ার্ম-আপ' }, coolRow: { en: 'Cool-down', bn: 'শেষের ধাপ' },
+  dl_full: { en: 'Full', bn: 'পুরো' }, dl_push: { en: 'Push', bn: 'পুশ' }, dl_pull: { en: 'Pull', bn: 'পুল' }, dl_legs: { en: 'Legs', bn: 'পা' }, dl_upper: { en: 'Upper', bn: 'উপর' }, dl_lower: { en: 'Lower', bn: 'নিচ' }, dl_cardio: { en: 'Cardio', bn: 'কার্ডিও' }, dl_rest: { en: 'Rest', bn: 'বিশ্রাম' },
+  nav_week: { en: 'My week', bn: 'আমার সপ্তাহ' }, wkSub: { en: 'Tap a day to see its exercises.', bn: 'কোনো দিনে চাপুন, সেদিনের ব্যায়াম দেখবেন।' }, wkRestSub: { en: 'Rest. A 30-min walk is good.', bn: 'বিশ্রাম। ৩০ মিনিট হাঁটা ভালো।' }, wkOpen: { en: 'Open list', bn: 'তালিকা খুলুন' }, wkMonth: { en: 'Month calendar', bn: 'মাসের ক্যালেন্ডার' }, wkToday: { en: 'Today', bn: 'আজ' }, wkDone: { en: 'Done', bn: 'হয়ে গেছে' },
   liftNow: { en: 'Lifting', bn: 'চলছে' },
   undoSet: { en: 'Saved · Undo', bn: 'সেভ হয়েছে · ফেরত নিন' },
   painLink: { en: 'Pain? Stop', bn: 'ব্যথা? থামুন' },

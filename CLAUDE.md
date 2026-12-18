@@ -44,6 +44,8 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | BMI box shows the formula with the person's numbers | `BmiGauge` in `Auth.jsx` |
 | Workout screen: no Auto/Manual and no set-time setting. Lifts: Start → 3-2-1 → clock counts up → Done (big, middle; Previous/Next dimmed while it runs). Holds/cardio: count down and save themselves at 0 (left = Pause). Rest never starts the next set by itself. After Done: no reps/feel questions; "Saved · Undo" for 5 s (`delSet` in store) and a small "Pain? Stop" link. Reps/weight are changed on the set line before Done. This replaces the older Set flow / repsBox rows below | `Workout.jsx`, Settings in `Logs.jsx`, `Guide.jsx` |
 | Easy spin bike at the end of every lifting day (15 min, 25 for fat loss / BMI 25+; finisher item `{id:'bike', finisher, min}`); arm warm-up only if `prefs.armWarm` | `workoutItems` in store |
+| Day list: warm-up moves (cardio + free-hand) and cool-down (finisher bike + stretches) each fold into one row (`Group` in `Plan.jsx`); only lifts are dragged. `PlanDay` has a sticky "Start now" button | `PlanList` in `src/pages/Plan.jsx` |
+| Home: no quote; Today card has a 1-tap Start (`canStart`) next to "See list"; week card under it (strip with day names `dayLabel`, cardio bar); On Focus = one swipe row of round pictures (`.fcirc`). New page My week `#/week` (`Week` in `Plan.jsx`): 7 day cards, tap = exercises with sets × reps, Open list (today) / Add what I did (past, 30 days) | `src/pages/Home.jsx`, `src/pages/Plan.jsx` |
 
 ## Training standards (ACSM 2009/2026, NSCA, WHO 2020) — keep these when changing plans
 | Rule | Where |

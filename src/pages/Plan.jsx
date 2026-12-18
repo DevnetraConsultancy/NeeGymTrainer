@@ -9,6 +9,7 @@ import { num, pick } from '../i18n.js';
 import { GROUPS, MUSCLES } from '../catalog.js';
 import { conflicts, newConflicts, safeSwaps, explain, buzz, stdOrder } from '../order.js';
 import DayHistory, { dayOf } from './DayHistory.jsx';
+import { dayLabel } from './Home.jsx';
 
 function Row({ id, idx, flash, over, pid, easyOf, plain, off }) {
   const { exById, lang, t, go, setsOf, prefs, profile, avoided } = useApp(); const e = exById[id];
@@ -238,6 +239,51 @@ export default function Plan() {
       {sel && (sel.past || sel.today) && <DayHistory date={sel.date} />}
       {sel?.train && <><h3 className="day-h3">{planTitle(plan, t, lang)}</h3>
       <PlanList key={tab} pid={tab} plain={!sel.today} sub={<><i>{dateTxt}</i> · <i>{t('week')} {num(sel?.week || 1, lang)}</i></>} /></>}
+    </div>
+  );
+}
+
+// My week (#/week): the 7 days of this week as cards. Tap a day = its exercises with sets × reps.
+// The same plans as the calendar and Today's plan (month.slots), shown as written (plain).
+export function Week() {
+  const { t, lang, month, cat, exById, workoutItems, setsOf, prefs, profile, go } = useApp();
+  const week = month.slots.filter((x) => x.week === month.week);
+  const [open, setOpen] = useState(() => week.find((d) => d.today)?.key || null);
+  const fmt = (d) => d.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  const back30 = Date.now() - 30 * 86400000;
+  return (
+    <div className="page">
+      <header className="top"><div><h1>{t('nav_week')}</h1><p className="muted small">{t('wkSub')}</p></div></header>
+      <div className="wk-days">
+        {week.map((d, i) => {
+          const plan = d.train && cat.plans.find((p) => p.id === d.plan);
+          const items = plan ? workoutItems(plan.id, true) : [];
+          const lifts = items.filter((x) => !x.finisher && exById[x.id] && !['cardio', 'warmup', 'cooldown'].includes(exById[x.id].group));
+          const mins = plan ? estMinutes(items, exById, prefs, profile, (e) => setsOf(e, plan.id, true), plan.id) : 0;
+          const on = open === d.key;
+          return (
+            <section key={d.key} className={'wkd' + (d.today ? ' today' : '') + (plan ? '' : ' wkd-rest') + (on ? ' on' : '')}>
+              <button className="wkd-head" onClick={() => setOpen(on ? null : d.key)} aria-expanded={on}>
+                <span className="wkd-date"><b>{t('days')[i]}</b><small>{fmt(d.date)}</small></span>
+                <span className="wkd-main"><b>{plan ? planTitle(plan, t, lang) : t('dl_rest')}</b>
+                  <small>{plan ? `~${num(mins, lang)} ${t('min')} · ${num(items.length, lang)} ${t('exShort')}` : t('wkRestSub')}</small></span>
+                {d.done ? <span className="wkd-done"><Icon n="check" s={14} /></span> : d.today ? <span className="wkd-tag">{t('wkToday')}</span> : null}
+                {plan && <Icon n="down" s={18} className="pg-chev" />}
+              </button>
+              {on && plan && <div className="wkd-body">
+                {lifts.map((x, k) => { const e = exById[x.id]; const unit = e.type === 'cardio' ? t('min') : e.type === 'time' ? t('sec') : t('reps'); return (
+                  <button key={x.id + k} className="pg-item" onClick={() => go('ex/' + x.id)}><Thumb ex={e} size={32} />
+                    <span>{pick(e.name, lang)}<small className="muted"> · {num(setsOf(e, plan.id, true), lang)} × {num(e.rx.reps[0], lang)}–{num(e.rx.reps[1], lang)} {unit}</small></span></button>); })}
+                <div className="wkd-btns">
+                  {d.today && <button className="btn btn-primary" onClick={() => go('list/' + plan.id)}>{t('wkOpen')}</button>}
+                  {d.past && !d.today && !d.done && d.date.getTime() >= back30 && <button className="btn btn-ghost" onClick={() => go('logday/' + d.key)}>{t('ldOpen')}</button>}
+                </div>
+              </div>}
+            </section>
+          );
+        })}
+      </div>
+      <button className="btn btn-ghost wk-month" onClick={() => go('plan')}><Icon n="plan" s={18} />{t('wkMonth')}</button>
     </div>
   );
 }
