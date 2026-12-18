@@ -907,3 +907,9 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .ld-no { width: 22px; text-align: center; color: var(--muted); font-weight: 700; }
 .add-ex.sm { min-height: 40px; width: 100%; }
 .ld-actions { display: flex; gap: 10px; } .ld-actions .btn-lg { flex: 1; }
+
+/* Workout screen, redesign 2026-12-18: Done in the middle while a set runs, dimmed side buttons, undo + pain link on rest */
+.wk-side:disabled { opacity: .35; }
+.wk-play.is-done { transform: scale(1.06); box-shadow: 0 0 0 6px var(--accent-soft), 0 10px 28px rgba(0, 0, 0, .35); }
+.r2-undo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; margin: 14px auto 0; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; font-weight: 700; }
+.r2-pain { display: block; margin: 12px auto 0; min-height: 40px; padding: 0 14px; color: rgba(255, 255, 255, .85); text-decoration: underline; font-size: 13px; }

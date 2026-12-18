@@ -42,6 +42,8 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | Add a past workout: My plan calendar > a day > "Add what I did" > Library tick list or Whole plan > sets/weight/reps > Save (30 days back, 0 kg machine lifts refused). Saved with that day's time; `sessions.state.logged` = true, `plan_key` 'LOG' for a picked list | `src/pages/LogDay.jsx`, `logPast` in store, `DayHistory.jsx` |
 | Split plans rebuilt: bike first every day, ab machine on PU / LG / PL2 (48 h apart), easy core on the others, 10 dumbbell moves; Full body C: RDL before hip thrust + leg extension; Upper/Lower got plank / side plank | `PLANS` in `src/catalog.js` (run `node scripts/catalog-sql.mjs <date>` and apply, or DB plans win) |
 | BMI box shows the formula with the person's numbers | `BmiGauge` in `Auth.jsx` |
+| Workout screen: no Auto/Manual and no set-time setting. Lifts: Start → 3-2-1 → clock counts up → Done (big, middle; Previous/Next dimmed while it runs). Holds/cardio: count down and save themselves at 0 (left = Pause). Rest never starts the next set by itself. After Done: no reps/feel questions; "Saved · Undo" for 5 s (`delSet` in store) and a small "Pain? Stop" link. Reps/weight are changed on the set line before Done. This replaces the older Set flow / repsBox rows below | `Workout.jsx`, Settings in `Logs.jsx`, `Guide.jsx` |
+| Easy spin bike at the end of every lifting day (15 min, 25 for fat loss / BMI 25+; finisher item `{id:'bike', finisher, min}`); arm warm-up only if `prefs.armWarm` | `workoutItems` in store |
 
 ## Training standards (ACSM 2009/2026, NSCA, WHO 2020) — keep these when changing plans
 | Rule | Where |

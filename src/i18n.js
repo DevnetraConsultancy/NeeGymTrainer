@@ -338,6 +338,10 @@ export const STR = {
   totalMin: { en: 'min', bn: 'মিনিট' }, exN: { en: 'exercises', bn: 'টি ব্যায়াম' },
   // Plan calendar > day history
   histTitle: { en: 'Done this day', bn: 'এই দিনে যা করেছেন' }, histNone: { en: 'No workout saved on this day.', bn: 'এই দিনে কোনো ওয়ার্কআউট সেভ নেই।' },
+  nextShort: { en: 'Next', bn: 'পরের' },
+  liftNow: { en: 'Lifting', bn: 'চলছে' },
+  undoSet: { en: 'Saved · Undo', bn: 'সেভ হয়েছে · ফেরত নিন' },
+  painLink: { en: 'Pain? Stop', bn: 'ব্যথা? থামুন' },
   hk_log: { en: 'Added later', bn: 'পরে যোগ করা' },
   ldOpen: { en: 'Add what I did', bn: 'যা করেছি যোগ করুন' },
   ldTitle: { en: 'Add a past workout', bn: 'আগের ওয়ার্কআউট যোগ করুন' },

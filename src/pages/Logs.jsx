@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store.jsx';
 import { Icon, Seg, Toggle, Stepper, Sheet } from '../ui.jsx';
 import { num, pick } from '../i18n.js';
-import { groupSessions, workModeOf, TEMPO } from '../progress.js';
+import { groupSessions } from '../progress.js';
 import { BmiGauge, Onboarding, DaysPicker, daysOk, LevelPick } from './Auth.jsx';
 import { ACCENTS, accentFor } from '../theme.js';
 import { ftIn, mondayOf } from '../schedule.js';
@@ -123,14 +123,6 @@ export function Settings() {
         <h3>{t('restTimer')}</h3>
         <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode === 'mine' ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
         {prefs.restMode === 'mine' ? <div style={{ marginTop: 10 }}><Stepper value={Math.max(60, restSec)} step={15} min={60} max={180} unit={t('sec')} onChange={changeRest} /></div> : <p className="tiny muted" style={{ marginTop: 8 }}>{t('restRecSub')}</p>}
-      </section>
-      <section className="card">
-        <h3>{t('workMode')}</h3>
-        <Seg options={[['auto', t('mAuto')], ['manual', t('mManual')]]} value={workModeOf(prefs)} onChange={(v) => setPrefs({ workMode: v, modeV2: true })} />
-        <p className="tiny muted" style={{ marginTop: 8 }}>{t(workModeOf(prefs) === 'auto' ? 'autoSub' : 'manualSub2')}</p>
-        <div className="srow"><span className="srow-l">{t('setTime')} ({t('sec')})</span></div>
-        <Seg options={[['auto', t('mAutoT')], ...[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])]} value={typeof prefs.setTime === 'number' ? prefs.setTime : 'auto'} onChange={(v) => setPrefs({ setTime: v === 'auto' ? 'auto' : Number(v) })} />
-        <p className="tiny muted" style={{ marginTop: 8 }}>{t('setTimeRec2')} {t('perEx').replace('{n}', num(Math.round((3 * (typeof prefs.setTime === 'number' ? prefs.setTime : 12 * TEMPO + 3) + 2 * (prefs.restMode === 'mine' ? Math.max(60, restSec) : 90) + 9) / 60), lang))}</p>
       </section>
       <section className="card">
         <LevelPick value={prefs.level || 'beg'} onChange={(v) => setPrefs({ level: v })} age={profile?.age} head />

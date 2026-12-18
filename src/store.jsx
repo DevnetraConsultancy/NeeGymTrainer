@@ -536,6 +536,12 @@ export function AppProvider({ children }) {
     setLogs((l) => l.map((x) => (x.session_id === match.session_id && x.exercise_id === match.exercise_id && x.set_no === match.set_no ? { ...x, ...patch } : x)));
     await send({ t: 'upd', table: 'set_logs', row: patch, match });
   }, [send]);
+  // Undo a set just saved (workout screen, 5 s after Done)
+  const delSet = useCallback(async (key) => {
+    const match = { session_id: key.session_id, exercise_id: key.exercise_id, set_no: key.set_no };
+    setLogs((l) => l.filter((x) => !(x.session_id === match.session_id && x.exercise_id === match.exercise_id && x.set_no === match.set_no)));
+    await send({ t: 'del', table: 'set_logs', match });
+  }, [send]);
   // Save where a running workout is (state, time, skipped), so it can be continued later or on another phone
   const updSession = useCallback(async (sid, patch) => {
     setSessions((s) => s.map((x) => (x.id === sid ? { ...x, ...patch } : x)));
@@ -636,7 +642,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut, user]);
 
   const value = { avoided, limits, route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, logPast, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, delSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, logPast, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -3,7 +3,7 @@ import { useApp, FINISHER_SET, liveKey, LSX } from '../store.jsx';
 import { ymd } from '../schedule.js';
 import { ExerciseDetail } from './Exercises.jsx';
 import { Icon, Viewer3D, Stepper, Sheet, Seg, Toggle } from '../ui.jsx';
-import { recommend, restOf, workModeOf, setSecOf, warmWeight, WARM_REPS } from '../progress.js';
+import { recommend, restOf, setSecOf, warmWeight, WARM_REPS } from '../progress.js';
 import { num, pick } from '../i18n.js';
 import { beep, chime, speak, buzz, unlockAudio } from '../audio.js';
 import { newConflicts, altsFor } from '../order.js';
@@ -13,7 +13,7 @@ import { explain } from '../order.js';
 const fmt = (s, lang) => num(`${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`, lang);
 
 export default function Workout({ pid }) {
-  const { t, lang, exById, workoutItems, logs: logs0, sessions, user, startSession, logSet, updSet, updSession, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx, avoided } = useApp();
+  const { t, lang, exById, workoutItems, logs: logs0, sessions, user, startSession, logSet, updSet, delSet, updSession, finishSession, go, prefs, setPrefs, profile, saveProfile, setsOf, cat, month, ctx, avoided } = useApp();
   const planOk = cat.plans.some((p) => p.id === pid);
   // Continue a workout of this plan left midway today: the phone's own copy first, else the state saved in the DB
   // (another phone / cleared browser), else an older unfinished session that only has its saved sets.
@@ -133,7 +133,6 @@ export default function Workout({ pid }) {
   // "Complete". Auto mode then goes to rest by itself; Manual mode waits for Next (Next works any time).
   // Rest ends → the next set or exercise starts by itself with the countdown. The reps and feel of the set
   // just done can be changed on the rest screen; the set is saved when the rest ends (only real reps count).
-  const auto = workModeOf(prefs) === 'auto';
   const [stage, setStage] = useState('ready'); // ready | count | go | done
   const [armed, setArmed] = useState(false); // phones play sound only after one tap
   const [cntEnd, setCntEnd] = useState(0);
@@ -143,7 +142,9 @@ export default function Workout({ pid }) {
   const [restEnd, setRestEnd] = useState(0); const [now, setNow] = useState(Date.now()); const warned = useRef(new Set());
   const setPend = (r) => { pendRef.current = r; setPending(r); };
   const isTimed0 = ex && (ex.type === 'time' || ex.type === 'cardio');
-  const durOf = () => (!ex ? 45 : setSecOf(ex, warmNow ? WARM_REPS : reps, prefs));
+  // Lifts have no set timer (redesign 2026-12-18): the clock counts up until Done. Holds and cardio count down to their target.
+  const LIFT_MAX = 3600;
+  const durOf = () => (!ex ? 45 : ex.type === 'time' || ex.type === 'cardio' ? setSecOf(ex, reps, prefs) : LIFT_MAX);
   const beginCount = () => { warned.current = new Set(); setCntEnd(Date.now() + 3000); setStage('count'); setNow(Date.now()); };
   const startSet = () => { unlockAudio(); setArmed(true); if (askW) { setEditOpen(true); return; } beginCount(); };
   const ensureSession = () => { let session = sidRef.current; if (!session) { session = startSession(pid); sidRef.current = session; setSid(session); } return session; };
@@ -185,9 +186,9 @@ export default function Workout({ pid }) {
     setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
     const lastSet = setsDone(item) + 1 >= totalSets;
     commit(); // an earlier set still open for edits
-    logSet(row); savedRef.current = row; setDone((d) => [...d, row]); setPend(row); setRestEdit(false);
+    logSet(row); savedRef.current = row; setDone((d) => [...d, row]); setPend(row); setRestEdit(false); setUndo({ row, i, setNo });
     const nxI = lastSet ? nextOpen(i) : i;
-    if (nxI < 0) { setStage('done'); setFinalAsk(true); return; }
+    if (nxI < 0) { setStage('ready'); setFinalAsk(true); return; }
     const secs = restFor(ex);
     if (lastSet) { setI(nxI); setSetNo(setsDone(items[nxI]) + 1); } else setSetNo(setNo + 1);
     setStage('ready'); setRestEnd(Date.now() + secs * 1000); setNow(Date.now()); setPhase('rest');
@@ -196,7 +197,16 @@ export default function Workout({ pid }) {
     say(`Rest ${secs} seconds. Next: ${nx.name.en}.`, `বিশ্রাম ${secs} সেকেন্ড। এরপর ${nx.name.bn}।`);
   };
   const endRef = useRef(null); endRef.current = endSet;
-  const restOver = () => { commit(); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); if (auto && !askW) beginCount(); else { warned.current = new Set(); setStage('ready'); } };
+  // Undo for 5 s after Done (a mis-tap with sweaty hands): the set is deleted and the same set opens again
+  const [undo, setUndo] = useState(null);
+  useEffect(() => { if (!undo) return undefined; const tm = setTimeout(() => setUndo(null), 5000); return () => clearTimeout(tm); }, [undo]);
+  const undoSet = () => {
+    const u = undo; if (!u) return; setUndo(null);
+    pendRef.current = null; setPending(null); savedRef.current = null;
+    delSet(u.row); setDone((d) => d.filter((x) => !(x.session_id === u.row.session_id && x.exercise_id === u.row.exercise_id && x.set_no === u.row.set_no)));
+    setI(u.i); setSetNo(u.setNo); setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); buzz(30);
+  };
+  const restOver = () => { commit(); setUndo(null); setPhase('work'); prefs.sound && chime(); buzz([120, 60, 120]); warned.current = new Set(); setStage('ready'); };
   const restRef = useRef(null); restRef.current = restOver;
 
   // One ticker for the countdown, the set timer and the rest timer
@@ -214,16 +224,17 @@ export default function Workout({ pid }) {
         if (left > 0 && !warned.current.has('c' + left)) { warned.current.add('c' + left); prefs.sound && beep(700, 0.1); left === 3 && say('Get ready.', 'তৈরি হন।'); }
         if (left <= 0) { clearInterval(id); warned.current = new Set(); const d = durOf(); setGo0({ start: n, end: n + d * 1000, paused: null }); setStage('go'); prefs.sound && beep(990, 0.25); buzz(80); say('Go.', 'শুরু।'); }
       } else {
+        if (!isTimed0) return; // a lift runs until Done
         const left = Math.ceil((go0.end - n) / 1000);
         if (left <= 3 && left > 0 && !warned.current.has('g' + left)) { warned.current.add('g' + left); prefs.sound && beep(660, 0.08); }
-        if (left <= 0) {
-          clearInterval(id); prefs.sound && chime(); buzz([200, 80, 200]); say('Complete.', 'শেষ।');
-          setGo0((g) => ({ ...g, paused: 0 })); setStage('done'); // only the Done button saves the set
+        if (left <= 0) { // hold / cardio target reached: saved by itself (redesign 2026-12-18)
+          clearInterval(id); prefs.sound && chime(); buzz([200, 80, 200]);
+          endRef.current((go0.end - go0.start) / 1000);
         }
       }
     }, 200);
     return () => clearInterval(id);
-  }, [phase, stage, cntEnd, go0, restEnd, auto]); // eslint-disable-line
+  }, [phase, stage, cntEnd, go0, restEnd]); // eslint-disable-line
 
   if (!planOk || !items.length) return (
     <div className="page summary"><p className="muted center">{t('notFound')}</p><button className="btn btn-primary btn-lg" onClick={() => go('home')}>{t('toHome')}</button></div>
@@ -254,28 +265,7 @@ export default function Workout({ pid }) {
     setItems(n); setSetNo(1); setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set();
     if (swap) setTimeout(() => setBusyOpen(true), 50);
   };
-  const pickFeel = (f) => { setFeel(f); if (pendRef.current) setPend({ ...pendRef.current, feel: f }); if (f === 'pain') setPainOpen(true); };
   const pendEx = pending && exById[pending.exercise_id];
-  const feelBox = pendEx && pendEx.type !== 'time' && pendEx.type !== 'cardio' && !pendEx.body && !item.finisher && (
-    <div className="feel"><span className="tiny muted">{t('feelQ')}</span>
-      <div className="chips">{['easy', 'ok', 'hard', 'pain'].map((f) => <button key={f} className={(f === 'pain' ? 'pain ' : '') + (pending.feel === f ? 'on' : '')} onClick={() => pickFeel(f)}>{t('f_' + f)}</button>)}</div>
-    </div>);
-  // Reps of the set just done, changeable while resting
-  const doneBox = pendEx && !(pendEx.type === 'time' || pendEx.type === 'cardio') && (
-    <div className="done-box"><span className="tiny muted">{t('howMany')} · {pick(pendEx.name, lang)}</span>
-      <Stepper value={pending.reps} onChange={(v) => setPend({ ...pendRef.current, reps: v })} min={0} max={60} unit={t('reps')} />
-      {!pendEx.body && !item.finisher && <Stepper value={Number(pending.weight_kg) || 0} onChange={(v) => { setPend({ ...pendRef.current, weight_kg: v }); if (pendEx.id === ex.id) setW(v); }} step={pendEx.rx.inc || 1} max={400} unit={pendEx.type === 'assist' ? t('helpKg') : t('kg')} />}
-    </div>);
-  // "How many reps?" right after Done (audit H2): one tap fixes the saved reps, so the next target uses the real
-  // number, not the planned one (double progression needs true reps; ACSM 2009, Helms 2016 RIR)
-  const repsBox = pendEx && !(pendEx.type === 'time' || pendEx.type === 'cardio') && (() => {
-    const tg = Number(pending.target_reps) || Number(pending.reps) || 10;
-    const opts = [tg - 3, tg - 2, tg - 1, tg, tg + 1, tg + 2].filter((n) => n >= 0);
-    return (
-      <div className="feel reps-q"><span className="tiny muted">{t('howMany')}</span>
-        <div className="chips reps">{opts.map((n) => <button key={n} className={pending.reps === n ? 'on' : ''} aria-pressed={pending.reps === n} onClick={() => setPend({ ...pendRef.current, reps: n })}>{num(n, lang)}</button>)}</div>
-      </div>);
-  })();
   // Machine busy: which later exercises can safely be done now
   const ids = items.map((x) => x.id);
   const swapOptions = items.slice(i + 1).filter((x) => !x.finisher).map((x) => {
@@ -337,13 +327,15 @@ export default function Workout({ pid }) {
   const jumpTo = (k) => { if (k === i) return; if (isDoneAt(k)) { buzz([60, 40, 60]); return; } const key = keyOf(items[k]); setI(k); setSetNo(setsDone(items[k]) + 1); setSkipped((s) => s.filter((x) => x !== key));
     setPhase('work'); setStage('ready'); setGo0({ start: 0, end: 0, paused: null }); warned.current = new Set(); buzz(30); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const cancelCount = () => { warned.current = new Set(); setStage('ready'); };
-  const center = stage === 'ready' ? { ic: 'play', lb: t('start'), fn: startSet }
-    : stage === 'count' ? { ic: 'pause', lb: t('pause'), fn: cancelCount }
-    : stage === 'go' ? { ic: go0.paused !== null ? 'play' : 'pause', lb: t(go0.paused !== null ? 'resume' : 'pause'), fn: pause }
-    : { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) };
+  // Three buttons (redesign 2026-12-18): Previous · Start · Next before a set; while it runs only Done (big) in the
+  // middle, the side buttons are dimmed so a sweaty tap can't lose the set (holds/cardio: left = Pause).
+  const running = stage === 'count' || stage === 'go';
+  const center = stage === 'count' ? { ic: 'close', lb: t('cancel'), fn: cancelCount }
+    : stage === 'go' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed), done: true }
+    : { ic: 'play', lb: t('start'), fn: startSet };
   // Right button: Skip only before the set starts (saves nothing). While the set runs and after the timer ends it is
   // Done (saves it): before, a tap here after "Complete" skipped the exercise and lost the set.
-  const nextBtn = stage === 'go' || stage === 'done' ? { ic: 'check', lb: t('setDone'), fn: () => endSet(elapsed) } : warmNow ? { ic: 'skip', lb: t('skipWarm'), fn: () => setWarmDone((x) => [...x, ex.id]) } : { ic: 'skip', lb: t('skip'), fn: skipEx };
+  const nextBtn = warmNow ? { ic: 'skip', lb: t('skipWarm'), fn: () => setWarmDone((x) => [...x, ex.id]) } : { ic: 'skip', lb: t('nextShort'), fn: skipEx };
   const tip = ex.group === 'cooldown' ? pick(ex.rx.start, lang) : warmNow ? t('warmTip') : !isTimed && !item.finisher ? t(ex.body ? 'rirWarm' : 'rirCue') : null;
   const doneN = items.filter((_, k) => isDoneAt(k)).length;
   const list = (onRest) => (
@@ -390,17 +382,19 @@ export default function Workout({ pid }) {
             <div className="wk-done"><Icon n="check" s={40} /><b>{t('complete')}</b></div>
           ) : (
             <>
-              <span className="wk-tlabel">{stage === 'ready' ? t('readyQ') : go0.paused !== null ? t('pause') : isTimed ? t('work') : t('tempo')}</span>
-              <b className="wk-time">{fmt(Math.ceil(goLeft), lang)}</b>
-              <div className="wk-tbar"><i style={{ width: (stage === 'go' ? (1 - goLeft / Math.max(1, dur)) * 100 : 0) + '%' }} /></div>
+              <span className="wk-tlabel">{stage === 'ready' ? t('readyQ') : go0.paused !== null ? t('pause') : isTimed ? t('work') : t('liftNow')}</span>
+              <b className="wk-time">{isTimed ? fmt(Math.ceil(goLeft), lang) : fmt(Math.floor(elapsed), lang)}</b>
+              {isTimed && <div className="wk-tbar"><i style={{ width: (stage === 'go' ? (1 - goLeft / Math.max(1, dur)) * 100 : 0) + '%' }} /></div>}
             </>
           )}
         </div>
       </div>
       <div className="wk-ctrl">
-        <button className="wk-side" onClick={prevEx} disabled={prevK < 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>
-        <button className="wk-play" onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
-        <button className="wk-side" onClick={nextBtn.fn} aria-label={nextBtn.lb}><Icon n={nextBtn.ic} s={22} /><span>{nextBtn.lb}</span></button>
+        {stage === 'go' && isTimed
+          ? <button className="wk-side" onClick={pause} aria-label={t(go0.paused !== null ? 'resume' : 'pause')}><Icon n={go0.paused !== null ? 'play' : 'pause'} s={22} /><span>{t(go0.paused !== null ? 'resume' : 'pause')}</span></button>
+          : <button className="wk-side" onClick={prevEx} disabled={running || prevK < 0} aria-label={t('prevEx')}><Icon n="back" s={22} /><span>{t('prevEx')}</span></button>}
+        <button className={'wk-play' + (center.done ? ' is-done' : '')} onClick={center.fn} aria-label={center.lb}><Icon n={center.ic} s={30} /><span>{center.lb}</span></button>
+        <button className="wk-side" onClick={nextBtn.fn} disabled={running} aria-label={nextBtn.lb}><Icon n={nextBtn.ic} s={22} /><span>{nextBtn.lb}</span></button>
       </div>
       {stage === 'ready' && setNo === 1 && (swapOptions.length > 0 || alts.length > 0) && <button className="wk-busy" onClick={() => setBusyOpen(true)}>{t('busy')}?</button>}
       {list(false)}
@@ -415,20 +409,12 @@ export default function Workout({ pid }) {
             <button className="r2-solid" onClick={restOver}>{t('skip')}</button>
           </div>
           <div className="r2-next">
-            <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)}{auto && <> · {t('autoStart')}</>}</span>
+            <span>{t('nextOf')} {num(i + 1, lang)}/{num(items.length, lang)}</span>
             <b>{pick(ex.name, lang)}</b>
             <small>{t('set')} {num(setNo, lang)}/{num(totalSets, lang)} · {askW ? t('pickW') : meta(ex, w, reps)}</small>
           </div>
-          {pendEx && (doneBox || feelBox) && (
-            <div className="r2-last">
-              {!(pendEx.type === 'time' || pendEx.type === 'cardio') && (restEdit ? doneBox : (
-                <button className="r2-sum" onClick={() => setRestEdit(true)}>
-                  <span>{t('lastSet')}</span><b>{meta(pendEx, pending.weight_kg, pending.reps)}</b><Icon n="pen" s={14} />
-                </button>))}
-              {!restEdit && repsBox}
-              {feelBox}
-            </div>
-          )}
+          {undo && <button className="r2-undo" onClick={undoSet}><Icon n="rotate" s={16} />{t('undoSet')}</button>}
+          {pendEx && <button className="r2-pain" onClick={() => setPainOpen(true)}>{t('painLink')}</button>}
           {list(true)}
         </div>
       )}
@@ -451,11 +437,6 @@ export default function Workout({ pid }) {
         <h3>{t('wkSettings')}</h3>
         <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle label={t('sound')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
-        <div className="ws-block"><span className="srow-l">{t('workMode')}</span>
-          <Seg options={[['auto', t('mAuto')], ['manual', t('mManual')]]} value={workModeOf(prefs)} onChange={(v) => setPrefs({ workMode: v, modeV2: true })} />
-          <p className="tiny muted">{t(auto ? 'autoSub' : 'manualSub2')}</p></div>
-        <div className="ws-block"><span className="srow-l">{t('setTime')} ({t('sec')})</span>
-          <Seg options={[['auto', t('mAutoT')], ...[30, 45, 60, 90, 120].map((x) => [x, num(x, lang)])]} value={typeof prefs.setTime === 'number' ? prefs.setTime : 'auto'} onChange={(v) => setPrefs({ setTime: v === 'auto' ? 'auto' : Number(v) })} /></div>
         <div className="ws-block"><span className="srow-l">{t('restTimer')}</span>
           <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={restMine ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
           {restMine && <Stepper value={restSecNow} step={15} min={60} max={180} unit={t('sec')} onChange={(v) => saveProfile({ rest_sec: v })} />}</div>
@@ -485,8 +466,7 @@ export default function Workout({ pid }) {
       </Sheet>
       <Sheet open={finalAsk && !painOpen} onClose={() => {}}>
         <h3>{t('lastSetT')}</h3>
-        {doneBox}
-        {feelBox}
+        {undo && <button className="btn btn-ghost" onClick={() => { setFinalAsk(false); undoSet(); }}><Icon n="rotate" s={16} />{t('undoSet')}</button>}
         <button className="btn btn-primary btn-lg" onClick={() => finishAll()}><Icon n="check" s={18} />{t('finishW')}</button>
       </Sheet>
       <Sheet open={painOpen} onClose={() => { setPainOpen(false); setFeel(null); if (pendRef.current) setPend({ ...pendRef.current, feel: undefined }); }}>
