@@ -111,7 +111,7 @@ export function PlanList({ pid, sub, plain, sticky }) {
   const [openW, setOpenW] = useState(false); const [openC, setOpenC] = useState(false);
   const minOf = (items) => estMinutes(items, exById, prefs, profile, (e) => setsOf(e, pid, plain), pid);
   const nameOf = (x) => (x.finisher ? t('finWalk').replace('{n}', num(x.min || 10, lang)) : pick(exById[x.id]?.name, lang));
-  const warmItems = [...extras.filter((x) => !x.finisher && exById[x.id]?.group !== 'cooldown'), ...warmIds.map((id) => ({ id }))];
+  const warmItems = [...extras.filter((x) => !x.finisher && exById[x.id]?.group !== 'cooldown'), ...warmIds.filter((id) => !isOff(id)).map((id) => ({ id }))]; // warm-ups for lifts left out today are left out too
   const coolItems = extras.filter((x) => x.finisher || exById[x.id]?.group === 'cooldown');
   // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
   // Full body plans: back to the plan's own order.
