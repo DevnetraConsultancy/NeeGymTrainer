@@ -135,6 +135,8 @@ h4 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap:
 .bmi-bar { position: relative; display: flex; gap: 3px; height: 10px; }
 .bmi-bar i { border-radius: 5px; } .bmi-bar i:nth-child(1) { background: #5aa9e6; } .bmi-bar i:nth-child(2) { background: var(--ok); } .bmi-bar i:nth-child(3) { background: var(--warn); } .bmi-bar i:nth-child(4) { background: var(--bad); }
 .bmi-bar b { position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--card); border: 4px solid var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); transition: left .3s; }
+.bmi-how { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card2); font-size: var(--fs-sub, 12.5px); color: var(--muted); }
+.bmi-how b { color: var(--text); font-weight: 700; } .bmi-how > b { font-size: 13px; }
 .bmi-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 8px 0 10px; }
 
 /* viewer */
@@ -883,3 +885,96 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 .time-in { width: auto; height: 44px; padding: 0 12px; }
+
+/* Add a past workout (LogDay.jsx) */
+.hist-kind.k-log { background: transparent; color: var(--accent); border-color: var(--accent-line); }
+.ld-open { width: 100%; margin: 4px 0 12px; }
+.logday .ld-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 700; }
+.logday .ld-date input { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; color-scheme: dark light; }
+.logday .seg { margin-bottom: 12px; }
+.logday .ld-search { width: 100%; min-height: 44px; padding: 0 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
+.logday .ld-list, .logday .ld-plans { padding-bottom: 90px; }
+.logday .li.on { border-color: var(--accent-line); background: var(--accent-soft); }
+.ld-tick { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line2); display: grid; place-items: center; flex: none; }
+.ld-tick.on { background: var(--grad); border-color: transparent; color: #fff; }
+.ld-ex { margin-bottom: 12px; }
+.ld-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .ld-head b { flex: 1; font-size: var(--fs-opt, 15px); }
+.ld-set { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ld-set .stepper { flex: 1; min-width: 0; }
+.ld-set .stepper button { width: 34px; } .ld-set .stepper-val b { font-size: 17px; }
+.ld-set .iconbtn { flex: none; }
+.ld-ex.need .ld-set .stepper:first-of-type { border-color: var(--bad); }
+.ld-no { width: 22px; text-align: center; color: var(--muted); font-weight: 700; }
+.add-ex.sm { min-height: 40px; width: 100%; }
+.ld-actions { display: flex; gap: 10px; } .ld-actions .btn-lg { flex: 1; }
+
+/* Workout screen, redesign 2026-12-18: Done in the middle while a set runs, dimmed side buttons, undo + pain link on rest */
+.wk-side:disabled { opacity: .35; }
+.wk-play.is-done { transform: scale(1.06); box-shadow: 0 0 0 6px var(--accent-soft), 0 10px 28px rgba(0, 0, 0, .35); }
+.r2-undo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; margin: 14px auto 0; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; font-weight: 700; }
+.r2-pain { display: block; margin: 12px auto 0; min-height: 40px; padding: 0 14px; color: rgba(255, 255, 255, .85); text-decoration: underline; font-size: 13px; }
+/* Day list: warm-up and cool-down folded into one row each */
+.pgroup { gap: 0; }
+.pgroup .pg-head { width: 100%; text-align: left; gap: 12px; min-height: 56px; }
+.pgroup .pg-head > div { flex: 1; min-width: 0; } .pgroup .pg-head b { display: block; }
+.pgroup .pg-head .pmeta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--card2); color: var(--accent); }
+.pg-chev { flex: none; color: var(--muted); transition: transform .2s; } .pgroup.on .pg-chev { transform: rotate(180deg); }
+.pg-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px 4px 64px; text-align: left; font-size: 14px; color: inherit; width: 100%; }
+.pg-item + .pg-item { border-top: 1px solid var(--line); }
+.sticky-actions { display: flex; z-index: 6; }
+.sticky-actions .btn-lg { box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+/* Home 2026-12-18: week card (strip with day names + cardio bar), Start on the Today card, On Focus swipe row */
+.wk-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.wk-card .wkstrip { gap: 4px; }
+.wk-card .wkstrip button { min-height: 74px; padding: 7px 0 6px; background: var(--card2); }
+.wkstrip em { font-style: normal; font-size: 12px; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.wkstrip .train em { color: var(--accent); font-weight: 700; } .wkstrip .today em { color: #fff; }
+.wk-cardio { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 2px 2px 0; }
+.ht-btns { display: flex; align-items: center; gap: 10px; margin-top: 6px; position: relative; z-index: 1; }
+.ht-start { background: #fff; color: #111; font-weight: 800; min-height: 46px; padding: 0 22px; border-radius: 23px; gap: 6px; }
+.ht-btns .ht-cta { margin-top: 0; }
+.focus-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -4px; padding: 2px 4px 6px; scrollbar-width: none; }
+.focus-row::-webkit-scrollbar { display: none; }
+.fcirc { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; scroll-snap-align: start; color: #fff; text-align: center; -webkit-tap-highlight-color: transparent; }
+.fc-pic { position: relative; width: 68px; height: 68px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(0, 0, 0, .55); border: 2px solid rgba(255, 255, 255, .5); }
+.fc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.fcirc:active .fc-pic { transform: scale(.95); }
+.fc-pic .fdot { position: absolute; top: 6px; right: 6px; z-index: 2; }
+.fcirc .ft-txt { display: flex; flex-direction: column; padding: 0; gap: 0; align-items: center; max-width: 100%; }
+.fcirc .ft-txt b { font-size: 13px; color: #fff; white-space: nowrap; }
+.fcirc .ft-txt small { font-size: 12px; color: rgba(255, 255, 255, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 76px; }
+/* My week page */
+.wk-days { display: flex; flex-direction: column; gap: 10px; }
+.wkd { border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.wkd.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.wkd-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; text-align: left; color: inherit; }
+.wkd-date { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 12px; background: var(--card2); }
+.wkd-date b { font-size: 15px; } .wkd-date small { font-size: 12px; color: var(--muted); }
+.wkd.today .wkd-date { background: var(--grad); color: #fff; } .wkd.today .wkd-date small { color: rgba(255,255,255,.85); }
+.wkd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wkd-main b { font-size: var(--fs-opt); } .wkd-main small { font-size: var(--fs-sub); color: var(--muted); }
+.wkd.wkd-rest .wkd-main b { color: var(--muted); }
+.wkd-done { width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; flex: none; }
+.wkd-tag { font-size: 12px; font-weight: 700; color: var(--accent); flex: none; }
+.wkd.on .pg-chev { transform: rotate(180deg); }
+.wkd-body { border-top: 1px solid var(--line); }
+.wkd-body .pg-item { padding-left: 14px; }
+.wkd-body .pg-item small { font-size: 12.5px; }
+.wkd-btns { display: flex; gap: 8px; padding: 10px 12px 12px; } .wkd-btns:empty { display: none; } .wkd-btns .btn { flex: 1; }
+.wk-month { width: 100%; margin-top: var(--gap-sec); gap: 8px; }
+/* Settings in 3 groups; help text behind (i) */
+.settings .set-grp { font-size: var(--fs-h); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: var(--gap-sec) 2px 0; }
+.settings .set-grp:first-child { margin-top: 0; }
+.h-help { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.help-i { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); margin: -6px 0; }
+.help-i.on { color: var(--accent); }
+.help-txt { flex-basis: 100%; font-size: var(--fs-sub); font-weight: 400; color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
+.set-links { padding: 4px 0; }
+.set-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; color: inherit; text-decoration: none; font-size: var(--fs-opt); }
+.set-link span { flex: 1; text-align: left; } .set-link svg:first-child { color: var(--accent); } .set-link svg:last-child { color: var(--muted); }
+.set-link + .set-link { border-top: 1px solid var(--line); }
+/* Library: Body map entry on top */
+.lib-anat { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); text-align: left; color: inherit; }
+.lib-anat > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; } .lib-anat b { font-size: var(--fs-opt); } .lib-anat small { font-size: var(--fs-sub); }
+.lib-anat > svg { color: var(--muted); }

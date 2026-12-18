@@ -17,7 +17,7 @@ export function sessionsOn(key, sessions, logs) {
 }
 
 // Which Home section a plan belongs to: My Own lists, the guided rotation (As per standard), else On Focus
-const kindOf = (pid, rotation) => (isCustom(pid) ? 'own' : ['A', 'B', 'C'].includes(pid) || rotation.includes(pid) ? 'std' : 'focus');
+const kindOf = (pid, rotation) => (pid === 'LOG' ? 'log' : isCustom(pid) ? 'own' : ['A', 'B', 'C'].includes(pid) || rotation.includes(pid) ? 'std' : 'focus');
 
 // Plan calendar > tap a day: what was done that day, grouped per workout, with Delete for a whole workout or one exercise
 export default function DayHistory({ date }) {
@@ -42,12 +42,13 @@ export default function DayHistory({ date }) {
     finally { setBusy(false); }
   };
   const askSess = ask && sessions.find((s) => s.id === ask.sid);
-  const askName = ask?.exId ? pick(exById[ask.exId]?.name, lang) : askSess && (planTitle(cat.plans.find((p) => p.id === askSess.plan_key), t, lang) || askSess.plan_key);
+  const askName = ask?.exId ? pick(exById[ask.exId]?.name, lang) : askSess && (askSess.plan_key === 'LOG' ? t('ldWorkout') : planTitle(cat.plans.find((p) => p.id === askSess.plan_key), t, lang) || askSess.plan_key);
 
   return (
     <section className="hist">
       <h3>{t('histTitle')} · {date.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' })}</h3>
       {!list.length && <p className="muted small hist-none">{t('histNone')}</p>}
+      <button className="add-ex ld-open" onClick={() => go('logday/' + key)}><Icon n="plus" s={18} />{t('ldOpen')}</button>
       {list.map((s) => {
         const sl = logs.filter((l) => l.session_id === s.id && !(l.set_no >= 100));
         const fin = logs.filter((l) => l.session_id === s.id && l.set_no >= 100);
@@ -57,7 +58,7 @@ export default function DayHistory({ date }) {
         const all = [...sl, ...fin];
         const secOf = (rows) => rows.reduce((a, l) => a + (Number(l.sec) || 0), 0);
         // Time on the workout screen if saved; older workouts: start to finish
-        const mins = s.active_sec ? Math.max(1, Math.round(s.active_sec / 60)) : s.finished_at ? Math.max(1, Math.round((new Date(s.finished_at) - new Date(s.started_at)) / 60000)) : null;
+        const mins = s.state?.logged ? null : s.active_sec ? Math.max(1, Math.round(s.active_sec / 60)) : s.finished_at ? Math.max(1, Math.round((new Date(s.finished_at) - new Date(s.started_at)) / 60000)) : null;
         const total = s.state?.items?.length || plan?.items?.length || 0;
         const st = !s.finished_at ? 'open' : s.status === 'partial' ? 'part' : s.status === 'done' ? 'done' : null;
         const skipped = Array.isArray(s.skipped) ? [...new Set(s.skipped.map((k) => String(k).replace('#fin', '')))].filter((id) => !byEx.includes(id)) : [];
@@ -66,8 +67,8 @@ export default function DayHistory({ date }) {
             <div className="hist-head">
               <div className="li-main">
                 <span className={'hist-kind k-' + kind}>{t('hk_' + kind)}</span>
-                <b>{planTitle(plan, t, lang) || s.plan_key}</b>
-                <span className="muted tiny">{time(s.started_at)}{mins ? ` · ${num(mins, lang)} ${t('min')}` : ''} · {num(all.length, lang)} {t('totalSets')}</span>
+                <b>{s.plan_key === 'LOG' ? t('ldWorkout') : planTitle(plan, t, lang) || s.plan_key}</b>{s.state?.logged && s.plan_key !== 'LOG' && <span className="muted tiny">{t('ldLogged')}</span>}
+                <span className="muted tiny">{[s.state?.logged ? null : time(s.started_at), mins ? `${num(mins, lang)} ${t('min')}` : null, `${num(all.length, lang)} ${t('totalSets')}`].filter(Boolean).join(' · ')}</span>
                 {st && <span className={'wk-status ' + (st === 'done' ? 'st-done' : 'st-part')}>{st === 'done' ? t('stDone') : st === 'open' ? t('stOpen') : t('stPart').replace('{n}', num(byEx.length, lang)).replace('{m}', num(Math.max(total, byEx.length), lang))}</span>}
               </div>
             </div>

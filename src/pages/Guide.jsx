@@ -47,8 +47,8 @@ const STEPS = [
     L('Missed twice: the weight drops about 10%.', 'পরপর দুবার না পারলে: ওজন প্রায় ১০% কমবে।'),
   ]],
   ['clock', L('During the workout', 'ওয়ার্কআউটের সময়'), [
-    L('Settings → Workout mode. Auto: Start once, then 3-2-1 countdown, the set timer (beeps in the last 3 s), rest and the next set all run by themselves.', 'সেটিংস → ওয়ার্কআউট মোড। অটো: একবার শুরু চাপুন, তারপর ৩-২-১ গোনা, সেটের টাইমার (শেষ ৩ সেকেন্ডে বিপ), বিশ্রাম আর পরের সেট নিজে থেকেই চলে।'),
-    L('Manual: the timer shows "Complete" at the end; tap Next to rest (Next works any time). While resting you can fix the reps and say how it felt; the set is saved when the rest ends.', 'ম্যানুয়াল: টাইমার শেষে "শেষ" দেখায়; বিশ্রামে যেতে "পরের" চাপুন (যেকোনো সময় চাপা যায়)। বিশ্রামের সময় রেপ ঠিক করুন আর কেমন লাগল বলুন; বিশ্রাম শেষে সেট সেভ হয়।'),
+    L('Tap Start: 3-2-1, then the clock runs. Lifts: do your reps, then tap Done. Plank, bike and stretches stop by themselves at their time.', 'শুরু চাপুন: ৩-২-১, তারপর ঘড়ি চলবে। ওজনের ব্যায়াম: রেপ শেষ করে সম্পন্ন চাপুন। প্ল্যাঙ্ক, সাইকেল আর স্ট্রেচ নিজের সময়ে নিজেই থামবে।'),
+    L('Done = the set is saved and the rest starts. Tapped by mistake? "Undo" stays for 5 seconds. Did fewer reps? Tap the set line before Done to change it.', 'সম্পন্ন = সেট সেভ, বিশ্রাম শুরু। ভুলে চাপলে ৫ সেকেন্ড "ফেরত নিন" থাকে। রেপ কম হলে সম্পন্ন চাপার আগে সেটের লাইনে চাপ দিয়ে বদলান।'),
     L('Cardio: aim for 150 min a week (WHO). Home shows how much you did.', 'কার্ডিও: সপ্তাহে ১৫০ মিনিট লক্ষ্য (WHO)। হোমে কতটা হলো দেখায়।'),
   ]],
   ['dumbbell', L('On Focus and Custom', 'অন ফোকাস আর কাস্টম'), [

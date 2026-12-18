@@ -4,7 +4,7 @@ import { estMinutes } from '../progress.js';
 export { estMinutes };
 import { Icon } from '../ui.jsx';
 import { BodyIcon } from '../bodyIcons.jsx';
-import { num, pick, QUOTES } from '../i18n.js';
+import { num, pick } from '../i18n.js';
 import { HealthResult, healthState } from '../health.jsx';
 import { ymd, isDeload } from '../schedule.js';
 import { WeighCard, RestartCard } from '../extras.jsx';
@@ -19,6 +19,9 @@ const FOCUS = [
 // Colored 3D body-part pictures (public/icons/body, cropped from the owner's icon sheet).
 // An area without a picture falls back to the drawn icon on the same blue tile.
 const planTitle = (p, t, lang) => (p?.kind === 'full' ? t('styleFull') : pick(p?.name, lang));
+// Short day name under each day of the week strip and on My week: Push, Pull, Legs, Full body…
+const DAY_KEY = { A: 'full', B: 'full', C: 'full', PU: 'push', PU2: 'push', PL: 'pull', PL2: 'pull', LG: 'legs', LG2: 'legs', UP: 'upper', LO: 'lower', F_CA: 'cardio' };
+export const dayLabel = (pid, t, cat) => (DAY_KEY[pid] ? t('dl_' + DAY_KEY[pid]) : cat.plans.find((p) => p.id === pid)?.short || pid);
 const PHOTO = { cardio: 'cardio', chest: 'chest', back: 'back', legs: 'quads', arms: 'biceps', shoulders: 'shoulders', core: 'abs', upper: 'upper', lower: 'lower' };
 
 // A workout left midway today: continue it where it stopped, or end it here (what was done stays saved)
@@ -56,7 +59,8 @@ export default function Home() {
   const fmtDate = (d) => d?.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
   const week = useMemo(() => month.slots.filter((x) => x.week === month.week), [month]);
   const h = new Date().getHours(); const greet = t(h < 12 ? 'gm' : h < 17 ? 'ga' : 'ge');
-  const day = Math.floor(Date.now() / 86400000); const q = QUOTES[day % QUOTES.length][lang === 'bn' ? 1 : 0];
+  // Start on Home goes straight into the workout when today is a training day and nothing blocks it
+  const canStart = guide.trainDay && !guide.doneToday && !guide.recovery && !restDay && !planBlock(plan.id) && !guide.rest7;
   const lifts = items.filter((i) => { const e = exById[i.id]; return e && e.group !== 'cardio' && e.group !== 'warmup' && e.group !== 'cooldown' && !i.finisher; });
   const sets = lifts[0] ? setsOf(exById[lifts[0].id]) : 2;
   const mine = cat.plans.filter((p) => p.kind === 'custom');
@@ -69,11 +73,9 @@ export default function Home() {
     <div className="page home">
       <header className="greet">
         <h1>{greet}, {profile?.name?.split(' ')[0] || ''}</h1>
-        <p className="quote">“{q}”</p>
       </header>
       <HealthCard />
 
-      <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('plan')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i></button>)}</div>
 
       {openSession && <ContinueCard s={openSession} />}
       {queued > 0 && <p className="sync-note"><Icon n="clock" s={14} />{t('syncWait').replace('{n}', num(queued, lang))}</p>}
@@ -93,7 +95,18 @@ export default function Home() {
         {guide.rest7 && <p className="ht-note"><Icon n="info" s={14} />{t('rest7Note')}</p>}
         {comeback && <p className="ht-note"><Icon n="info" s={14} />{t(comeback.setsLess ? 'backLong' : 'backShort').replace('{n}', num(comeback.gap, lang))}</p>}
         {ctx.youth ? <p className="ht-note"><Icon n="info" s={14} />{t('youthNote')}</p> : ctx.obese && <p className="ht-note"><Icon n="info" s={14} />{t('obeseNote')}</p>}
-        <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
+        <div className="ht-btns">
+          {canStart && <button className="btn ht-start" onClick={(e) => { e.stopPropagation(); go('workout/' + plan.id); }}><Icon n="play" s={18} />{t(openSession?.plan_key === plan.id ? 'contBtn' : 'start')}</button>}
+          <span className="ht-cta">{t(restDay || guide.doneToday ? 'seeNext' : 'seeList')}</span>
+        </div>
+      </section>
+
+      <section className="wk-card">
+        <div className="wkstrip">{week.map((d, i) => <button key={i} onClick={() => go('week')} className={(d.done ? 'done' : '') + (d.today ? ' today' : '') + (d.train ? ' train' : '')}><span>{t('days')[i]}</span><b>{num(d.date.getDate(), lang)}</b><i>{d.done && <Icon n="check" s={10} />}</i><em>{d.train ? dayLabel(d.plan, t, cat) : t('dl_rest')}</em></button>)}</div>
+        <button className="wk-cardio" onClick={() => go('list/F_CA')}>
+          <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(cg, lang)} {t('min')}</span></span>
+          <span className="cm-bar"><i style={{ width: Math.min(100, (cardioWeek / cg) * 100) + '%' }} /></span>
+        </button>
       </section>
 
       <RestartCard />
@@ -102,16 +115,16 @@ export default function Home() {
 
       <section className="sec-tile">
       <div className="sec-h"><h3 className="home-h">{t('onFocus')}</h3><span className="tiny">{t('pickArea')}</span></div>
-      <div className="focus-grid">
+      <div className="focus-row">
         {FOCUS.map(([id, ic, areas]) => {
           const p = cat.plans.find((x) => x.id === id); if (!p) return null;
           const n = workoutItems(id).length;
           const blk = planBlock(id); const tired = !!blk; const today = todayLoad(id);
           const label = id === 'UP' ? t('area_upper') : id === 'LO' ? t('area_lower') : id === 'LG' ? pick({ en: 'Legs', bn: 'পা' }, lang) : pick(p.name, lang);
           return (
-            <button key={id} className={'ftile' + (PHOTO[ic] ? ' fphoto' : '')} onClick={() => go('list/' + id)}>
-              {tired && <i className="fdot" title={t('trained1d')} />}
-              {PHOTO[ic] ? <img className="ft-bg" src={`/icons/body/${PHOTO[ic]}.webp`} alt="" decoding="async" /> : <span className="fic fheart"><BodyIcon n={ic} s={26} /></span>}
+            <button key={id} className="fcirc" onClick={() => go('list/' + id)}>
+              <span className="fc-pic">{tired && <i className="fdot" title={t('trained1d')} />}
+              {PHOTO[ic] ? <img src={`/icons/body/${PHOTO[ic]}.webp`} alt="" decoding="async" loading="lazy" /> : <BodyIcon n={ic} s={26} />}</span>
               <span className="ft-txt"><b>{label}</b>
               <small>{id === 'F_CA' ? `~${num(estMinutes(workoutItems(id), exById, prefs, profile, setsOf, id), lang)} ${t('min')}` : tired ? t(blk.cap ? 'dayFull' : 'trained1d') : today ? todayTxt(today, 'todaySetsT') : `${num(n, lang)} ${t('exShort')}`}</small></span>
             </button>
@@ -138,11 +151,6 @@ export default function Home() {
       </div>
       </section>
 
-      <button className="cardio-meter" onClick={() => go('list/F_CA')}>
-        <span className="cm-top"><b>{t('cardioWeek')}</b><span>{num(Math.round(cardioWeek), lang)} / {num(cg, lang)} {t('min')}</span></span>
-        <span className="cm-bar"><i style={{ width: Math.min(100, (cardioWeek / cg) * 100) + '%' }} /></span>
-        <small className="muted">{cardioWeek >= cg ? t('cardioDone') : t('cardioTip').replace('{n}', num(cg, lang))}</small>
-      </button>
     </div>
   );
 }

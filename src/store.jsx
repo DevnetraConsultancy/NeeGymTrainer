@@ -204,7 +204,7 @@ export function AppProvider({ children }) {
   const customOk = prefs.dayMode === 'custom' && Array.isArray(prefs.customDays) && prefs.customDays.length >= 2 && !(prefs.customDays.length <= 3 && hasAdjacent(prefs.customDays));
   const daysN = customOk ? prefs.customDays.length : profile?.days_per_week || 3;
   const split = splitFor(ctx, daysN); const style = styleOf(split);
-  const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays }), [profile, finished, style, prefs.dayMode, prefs.customDays]);
+  const month = useMemo(() => buildMonth(profile, finished, new Date(), style, { mode: prefs.dayMode, customDays: prefs.customDays, rotation: rotationFor(split, daysN) }), [profile, finished, style, split, daysN, prefs.dayMode, prefs.customDays]);
   // Back after a break: one set less in the return week after 3+ weeks off (coach.js comebackOf)
   const comeback = useMemo(() => comebackOf(finished.map((s) => new Date(s.finished_at).getTime())), [finished]);
   // Full body never runs on 2 days in a row, so at 4-6 days it still happens ~3 times a week: sets as for 3 days
@@ -307,11 +307,15 @@ export function AppProvider({ children }) {
     const dl = plain ? null : dayLeft(pid); // lifts with no sets left today are left out
     const items = planOrder(pid).filter((id) => !(dl && dl.left[id] === 0)).map((id) => ({ id }));
     // Arm warm-up before full body: after the cardio warm-up, before the first lift (McCrary 2015 review)
-    if (['A', 'B', 'C'].includes(pid) && prefs.warmup !== false && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
+    // Redesign 2026-12-18: off unless turned on in Settings (bike + free-hand moves + a light set already warm up, NSCA)
+    if (['A', 'B', 'C'].includes(pid) && prefs.armWarm === true && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
       let at = 0; while (at < items.length && exById[items[at].id]?.group === 'cardio') at++;
       items.splice(at, 0, { id: 'arm_warmup' });
     }
-    if (needsFinisher && exById.treadmill_walk) items.push({ id: 'treadmill_walk', finisher: true });
+    // Easy spin bike at the end of every lifting day: 15 min (25 min for fat loss / BMI 25+). With the 5 min bike warm-up
+    // that is ~120-180 min a week at 6 days, plus a rest-day walk = WHO 2020's 150-300 min (redesign 2026-12-18)
+    const lifting = items.some((x) => isLift(exById[x.id]) && exById[x.id].group !== 'warmup');
+    if (lifting && exById.bike) items.push({ id: 'bike', finisher: true, min: needsFinisher ? 25 : 15 });
     // Cool-down stretches after every lifting workout: standing ones first, then kneeling, then seated
     // (ACSM, Garber 2011: static stretches held 10-30 s, best when the muscles are warm). Settings can turn it off.
     // Only stretches for muscles the day's lifts worked, at most 4 (about 5 min): the most-worked first.
@@ -327,7 +331,7 @@ export function AppProvider({ children }) {
       COOL.filter((id) => pickd.includes(id)).forEach((id) => items.push({ id }));
     }
     return items;
-  }, [planOrder, dayLeft, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
+  }, [planOrder, dayLeft, needsFinisher, exById, prefs.armWarm, prefs.cooldown]);
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
@@ -532,6 +536,12 @@ export function AppProvider({ children }) {
     setLogs((l) => l.map((x) => (x.session_id === match.session_id && x.exercise_id === match.exercise_id && x.set_no === match.set_no ? { ...x, ...patch } : x)));
     await send({ t: 'upd', table: 'set_logs', row: patch, match });
   }, [send]);
+  // Undo a set just saved (workout screen, 5 s after Done)
+  const delSet = useCallback(async (key) => {
+    const match = { session_id: key.session_id, exercise_id: key.exercise_id, set_no: key.set_no };
+    setLogs((l) => l.filter((x) => !(x.session_id === match.session_id && x.exercise_id === match.exercise_id && x.set_no === match.set_no)));
+    await send({ t: 'del', table: 'set_logs', match });
+  }, [send]);
   // Save where a running workout is (state, time, skipped), so it can be continued later or on another phone
   const updSession = useCallback(async (sid, patch) => {
     setSessions((s) => s.map((x) => (x.id === sid ? { ...x, ...patch } : x)));
@@ -579,6 +589,28 @@ export function AppProvider({ children }) {
     if (r?.error) throw r.error;
   }, [logs, send, deleteSession]);
 
+  // Add a workout done on an earlier day (Plan calendar > past day > Add what I did). The session and its sets get
+  // that day's time, so the calendar tick, 48 h muscle rest, Today's plan rotation, next weights and cardio minutes
+  // all count it like a workout done in the app. entries = [{ id, sets: [{ weight_kg, reps, sec }] }].
+  // state.logged marks it as added later (no new DB column needed).
+  const logPast = useCallback(async (dateKey, pid, entries) => {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const isToday = dateKey === ymd(new Date());
+    const at0 = isToday ? new Date(Date.now() - 60000 * Math.max(10, entries.length * 6)) : new Date(y, m - 1, d, 18, 0, 0);
+    const sid = uuid(); let k = 0;
+    const rows = entries.flatMap((en) => en.sets.map((st, i) => ({ user_id: user.id, client_id: uuid(), session_id: sid, exercise_id: en.id, set_no: i + 1,
+      weight_kg: Number(st.weight_kg) || 0, reps: Number(st.reps) || 0, target_reps: Number(st.reps) || 0, ...(st.sec != null ? { sec: st.sec } : {}),
+      created_at: new Date(at0.getTime() + 60000 * (++k)).toISOString() })));
+    const fin = new Date(at0.getTime() + 60000 * (k + 1)).toISOString();
+    const sess = { id: sid, user_id: user.id, plan_key: pid, started_at: at0.toISOString(), finished_at: fin, status: 'done', state: { logged: true }, skipped: [] };
+    setSessions((x) => [{ ...sess, active_sec: 0 }, ...x]);
+    setLogs((l) => [...rows.map((r) => ({ ...r, id: 'tmp' + Math.random() })), ...l]);
+    await send({ t: 'ins', table: 'sessions', row: sess });
+    for (const r of rows) await send({ t: 'ins', table: 'set_logs', row: r }); // eslint-disable-line no-await-in-loop
+    if (['A', 'B', 'C'].includes(pid)) fixNextPlan([sess, ...sessions]);
+    return sid;
+  }, [user, send, sessions, fixNextPlan]);
+
   // Profile photo: prefs.photo = 'own' (uploaded) | 'none' (initial letter) | unset = Google photo
   const photo = prefs.photo === 'none' ? null : prefs.photo === 'own' ? ownPhoto : user?.image || null;
   const googlePhoto = user?.image || null;
@@ -610,7 +642,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut, user]);
 
   const value = { avoided, limits, route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, delSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, logPast, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

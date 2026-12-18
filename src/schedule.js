@@ -52,7 +52,8 @@ export function buildMonth(profile, finished = [], now = new Date(), style = 'fu
   const start = new Date(start0); start.setDate(start.getDate() + cycle * 28);
   const doneDates = new Set(finished.map((s) => ymd(new Date(s.finished_at))));
   const wd = custom || WEEKDAYS[days] || WEEKDAYS[3];
-  const fw = FOCUS_WEEK[days] || FOCUS_WEEK[3];
+  // The split days come from the same rotation as Today's plan (coach.js rotationFor), so calendar and Home always agree
+  const fw = opts.rotation?.length ? opts.rotation : FOCUS_WEEK[days] || FOCUS_WEEK[3];
   // Flex: is today far enough from the last finished workout?
   const lastAt = finished.reduce((m, s) => Math.max(m, new Date(s.finished_at).getTime()), 0);
   const gapDays = style === 'focus' ? 1 : 2;
@@ -63,7 +64,9 @@ export function buildMonth(profile, finished = [], now = new Date(), style = 'fu
     const d = new Date(start); d.setDate(start.getDate() + i);
     const key = ymd(d);
     const train = flex ? doneDates.has(key) || (key === ymd(today) && flexToday) : wd.includes(i % 7);
-    const plan = !train ? null : style === 'focus' ? (flex ? fw[n++ % fw.length] : fw[wd.indexOf(i % 7)]) : LETTERS[n++ % 3];
+    // Full body at 4-6 days (beginners): never on two days in a row; the day after a full body day is an active day (F_CA: bike/walk + easy core)
+    const prevFull = out.length && LETTERS.includes(out[out.length - 1].plan);
+    const plan = !train ? null : style === 'focus' ? (flex ? fw[n++ % fw.length] : fw[wd.indexOf(i % 7) % fw.length]) : !flex && prevFull ? 'F_CA' : LETTERS[n++ % 3];
     out.push({ date: d, key, week: Math.floor(i / 7) + 1, train, plan, done: doneDates.has(key), today: key === ymd(today), past: d < today });
   }
   const todaySlot = out.find((x) => x.today);
