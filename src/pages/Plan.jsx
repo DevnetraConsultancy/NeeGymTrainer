@@ -187,9 +187,9 @@ export function PlanDay({ pid }) {
 export const planTitle = (plan, t, lang) => (plan?.kind === 'full' ? t('styleFull') : pick(plan?.name, lang));
 
 export default function Plan() {
-  const { t, lang, cat, month, todayPlan, go, style, split } = useApp();
+  const { t, lang, cat, month, todayPlan, go, style, split, route } = useApp();
   const firstSlot = month.todaySlot?.train ? month.todaySlot : month.next;
-  const [selKey, setSelKey] = useState(firstSlot?.key);
+  const [selKey, setSelKey] = useState(/^\d{4}-\d\d-\d\d$/.test(route[1] || '') && month.slots.some((s) => s.key === route[1]) ? route[1] : firstSlot?.key);
   const sel = month.slots.find((s) => s.key === selKey) || firstSlot;
   const tab = sel?.plan || todayPlan;
   const plan = cat.plans.find((p) => p.id === tab);

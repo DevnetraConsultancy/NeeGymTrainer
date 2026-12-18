@@ -579,6 +579,28 @@ export function AppProvider({ children }) {
     if (r?.error) throw r.error;
   }, [logs, send, deleteSession]);
 
+  // Add a workout done on an earlier day (Plan calendar > past day > Add what I did). The session and its sets get
+  // that day's time, so the calendar tick, 48 h muscle rest, Today's plan rotation, next weights and cardio minutes
+  // all count it like a workout done in the app. entries = [{ id, sets: [{ weight_kg, reps, sec }] }].
+  // state.logged marks it as added later (no new DB column needed).
+  const logPast = useCallback(async (dateKey, pid, entries) => {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const isToday = dateKey === ymd(new Date());
+    const at0 = isToday ? new Date(Date.now() - 60000 * Math.max(10, entries.length * 6)) : new Date(y, m - 1, d, 18, 0, 0);
+    const sid = uuid(); let k = 0;
+    const rows = entries.flatMap((en) => en.sets.map((st, i) => ({ user_id: user.id, client_id: uuid(), session_id: sid, exercise_id: en.id, set_no: i + 1,
+      weight_kg: Number(st.weight_kg) || 0, reps: Number(st.reps) || 0, target_reps: Number(st.reps) || 0, ...(st.sec != null ? { sec: st.sec } : {}),
+      created_at: new Date(at0.getTime() + 60000 * (++k)).toISOString() })));
+    const fin = new Date(at0.getTime() + 60000 * (k + 1)).toISOString();
+    const sess = { id: sid, user_id: user.id, plan_key: pid, started_at: at0.toISOString(), finished_at: fin, status: 'done', state: { logged: true }, skipped: [] };
+    setSessions((x) => [{ ...sess, active_sec: 0 }, ...x]);
+    setLogs((l) => [...rows.map((r) => ({ ...r, id: 'tmp' + Math.random() })), ...l]);
+    await send({ t: 'ins', table: 'sessions', row: sess });
+    for (const r of rows) await send({ t: 'ins', table: 'set_logs', row: r }); // eslint-disable-line no-await-in-loop
+    if (['A', 'B', 'C'].includes(pid)) fixNextPlan([sess, ...sessions]);
+    return sid;
+  }, [user, send, sessions, fixNextPlan]);
+
   // Profile photo: prefs.photo = 'own' (uploaded) | 'none' (initial letter) | unset = Google photo
   const photo = prefs.photo === 'none' ? null : prefs.photo === 'own' ? ownPhoto : user?.image || null;
   const googlePhoto = user?.image || null;
@@ -610,7 +632,7 @@ export function AppProvider({ children }) {
   }, [flush, qKey, signOut, user]);
 
   const value = { avoided, limits, route, go, user, setUser, profile, saveProfile, cat: catX, exById, recentAreas, planBlock, dayLeft, cardioWeek, easyFor, machineById, routines, planOrder, workoutItems, saveRoutine, resetRoutine, customLists, saveList, deleteList,
-    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
+    logs, sessions, finished, month: monthX, guide, ctx, split, comeback, levelUp, cardioGoal: cardioGoal(ctx, bmi), setsOf, todayPlan, startSession, logSet, updSet, updSession, finishSession, openSession, queued, deleteSession, deleteExercise, logPast, prefs, setPrefs, lang, theme, t, bmi, needsFinisher, signOut, deleteAccount, reload: loadAll, loadError, style, photo, googlePhoto, savePhoto, removePhoto };
   if (import.meta.env.DEV) window.__ng = value; // local dev only: lets the test script read the live numbers
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -885,3 +885,25 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 .time-in { width: auto; height: 44px; padding: 0 12px; }
+
+/* Add a past workout (LogDay.jsx) */
+.hist-kind.k-log { background: transparent; color: var(--accent); border-color: var(--accent-line); }
+.ld-open { width: 100%; margin: 4px 0 12px; }
+.logday .ld-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 700; }
+.logday .ld-date input { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; color-scheme: dark light; }
+.logday .seg { margin-bottom: 12px; }
+.logday .ld-search { width: 100%; min-height: 44px; padding: 0 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
+.logday .ld-list, .logday .ld-plans { padding-bottom: 90px; }
+.logday .li.on { border-color: var(--accent-line); background: var(--accent-soft); }
+.ld-tick { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line2); display: grid; place-items: center; flex: none; }
+.ld-tick.on { background: var(--grad); border-color: transparent; color: #fff; }
+.ld-ex { margin-bottom: 12px; }
+.ld-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .ld-head b { flex: 1; font-size: var(--fs-opt, 15px); }
+.ld-set { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ld-set .stepper { flex: 1; min-width: 0; }
+.ld-set .stepper button { width: 34px; } .ld-set .stepper-val b { font-size: 17px; }
+.ld-set .iconbtn { flex: none; }
+.ld-ex.need .ld-set .stepper:first-of-type { border-color: var(--bad); }
+.ld-no { width: 22px; text-align: center; color: var(--muted); font-weight: 700; }
+.add-ex.sm { min-height: 40px; width: 100%; }
+.ld-actions { display: flex; gap: 10px; } .ld-actions .btn-lg { flex: 1; }
