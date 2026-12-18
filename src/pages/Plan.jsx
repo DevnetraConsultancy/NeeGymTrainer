@@ -56,7 +56,7 @@ function Calendar({ sel, onPick }) {
 // One list page for every workout (Full body, On Focus, Custom): ⋮ drag to reorder, the order rules
 // in src/order.js (ACSM: warm-up first, big lifts before small ones for the same muscle, core last) check
 // each move (green ok / red with the reason, then it snaps back), sets × reps under each exercise, Start at the bottom.
-export function PlanList({ pid, sub, plain }) {
+export function PlanList({ pid, sub, plain, sticky }) {
   const { t, lang, planOrder, saveRoutine, resetRoutine, routines, exById, go, planBlock, dayLeft, easyFor, cat, setsOf, prefs, profile, guide, openSession, workoutItems } = useApp();
   const block = planBlock(pid, plain);
   const cont = !plain && openSession?.plan_key === pid; // a workout of this list left midway today: Start continues it
@@ -102,6 +102,16 @@ export function PlanList({ pid, sub, plain }) {
   const extras = full.filter((x) => x.finisher || !order.includes(x.id));
   const mins = estMinutes([...order.filter((id) => !isOff(id)).map((id) => ({ id })), ...extras], exById, prefs, profile, (e) => setsOf(e, pid, plain), pid);
   const own = isCustom(pid);
+  // Cardio and free-hand warm-up moves at the top become one folded "Warm-up" row; stretches one "Cool-down" row.
+  // Only the lifts stay in the drag list (warm-ups always come first anyway: warmFirst in order.js).
+  let wEnd = 0; while (wEnd < order.length && ['cardio', 'warmup'].includes(exById[order[wEnd]]?.group || (exById[order[wEnd]]?.type === 'cardio' ? 'cardio' : ''))) wEnd++;
+  if (wEnd === order.length) wEnd = 0; // a cardio-only list: show it as normal rows
+  const warmIds = order.slice(0, wEnd), liftIds = order.slice(wEnd);
+  const [openW, setOpenW] = useState(false); const [openC, setOpenC] = useState(false);
+  const minOf = (items) => estMinutes(items, exById, prefs, profile, (e) => setsOf(e, pid, plain), pid);
+  const nameOf = (x) => (x.finisher ? t('finWalk').replace('{n}', num(x.min || 10, lang)) : pick(exById[x.id]?.name, lang));
+  const warmItems = [...extras.filter((x) => !x.finisher && exById[x.id]?.group !== 'cooldown'), ...warmIds.map((id) => ({ id }))];
+  const coolItems = extras.filter((x) => x.finisher || exById[x.id]?.group === 'cooldown');
   // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
   // Full body plans: back to the plan's own order.
   const sortable = own || plan?.kind === 'single' || plan?.kind === 'focus';
@@ -114,12 +124,11 @@ export function PlanList({ pid, sub, plain }) {
     <>
       <div className="day-head">
         <div className="day-stats"><span><Icon n="clock" s={16} />{num(mins, lang)} {t('totalMin')}</span><span><Icon n="dumbbell" s={16} />{num(order.filter((id) => !isOff(id)).length + extras.length, lang)} {t('exN')}</span></div>
-        <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t(cont ? 'contBtn' : 'start')}</button>
+        {!sticky && <button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t(cont ? 'contBtn' : 'start')}</button>}
       {rest7 && !block && <div className="banner warn"><Icon n="info" s={18} /><div><b>{t('rest7T')}</b>{t('rest7Sub')}</div></div>}
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t(block.cap ? 'dayFullT' : 'restBlock')}</b>{t(block.cap ? 'dayFullSub' : 'restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {!block && dl && <TodayDone dl={dl} order={order} />}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
-        {extras.length > 0 && <p className="tiny muted center">{t('plusWarmFin').replace('{x}', [...extras.filter((x) => exById[x.id]?.group !== 'cooldown').map((x) => (x.finisher ? t('finWalk').replace('{n}', num(x.min || 10, lang)) : pick(exById[x.id]?.name, lang))), ...(extras.some((x) => exById[x.id]?.group === 'cooldown') ? [t('nStretch').replace('{n}', num(extras.filter((x) => exById[x.id]?.group === 'cooldown').length, lang))] : [])].join(', '))}</p>}
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>
@@ -133,17 +142,38 @@ export function PlanList({ pid, sub, plain }) {
           </div>
         </div>
       )}
+      {warmItems.length > 0 && <Group ic="flame" title={t('warmRow')} items={warmItems} mins={minOf(warmItems)} open={openW} setOpen={setOpenW} nameOf={nameOf} />}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => setOver(null)}>
-        <SortableContext items={order} strategy={verticalListSortingStrategy}>
-          <div className="plist">{order.map((id, i) => {
+        <SortableContext items={liftIds} strategy={verticalListSortingStrategy}>
+          <div className="plist">{liftIds.map((id, i) => {
             const c = bad.find((x) => x.a === id);
             return <React.Fragment key={id}><Row id={id} idx={i} pid={pid} plain={plain} off={isOff(id)} easyOf={easy[id]} flash={flash[id] || (badIds.has(id) ? 'stay-red' : undefined)} over={over} />{c && <p className="cwarn"><Icon n="info" s={14} />{explain(c, exById, t, lang, MUSCLES)}</p>}</React.Fragment>;
           })}</div>
         </SortableContext>
       </DndContext>
+      {coolItems.length > 0 && <Group ic="heart" title={t('coolRow')} items={coolItems} mins={minOf(coolItems)} open={openC} setOpen={setOpenC} nameOf={nameOf} />}
       {own && <Balance ids={order} />}
       {plan?.kind !== 'single' || plan?.area !== 'cardio' ? <p className="rir-note"><Icon n="info" s={15} />{t('rirCue')}</p> : null}
+      {sticky && <div className="sticky-actions"><button className="btn btn-primary btn-lg" disabled={!order.length || bad.length > 0 || !!block} onClick={() => go('workout/' + pid)}><Icon n="play" s={18} />{t(cont ? 'contBtn' : 'startNow')}</button></div>}
     </>
+  );
+}
+
+// One folded row for the warm-up (or the cool-down): "Warm-up · ~8 min · Bike, Push-up". Tap opens the moves.
+function Group({ ic, title, items, mins, open, setOpen, nameOf }) {
+  const { t, lang, exById, go } = useApp();
+  return (
+    <div className={'plist pgroup' + (open ? ' on' : '')}>
+      <button className="prow pg-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="pg-ic"><Icon n={ic} s={20} /></span>
+        <div><b>{title}</b><span className="muted tiny pmeta">~{num(mins, lang)} {t('min')} · {items.map(nameOf).join(', ')}</span></div>
+        <Icon n="down" s={18} className="pg-chev" />
+      </button>
+      {open && items.map((x, k) => { const e = exById[x.id]; return (
+        <button key={x.id + k} className="pg-item" onClick={() => go('ex/' + x.id)}>
+          {e && <Thumb ex={e} size={32} />}<span>{nameOf(x)}</span>
+        </button>); })}
+    </div>
   );
 }
 
@@ -178,7 +208,7 @@ export function PlanDay({ pid }) {
         <h1>{planTitle(plan, t, lang)}</h1>
         {isCustom(pid) && <button className="chip" onClick={() => go('custom/' + pid)}><Icon n="pen" s={14} />{t('edit')}</button>}
       </header>
-      <PlanList pid={pid} sub={<i>{t('week')} {num(month.week || 1, lang)}</i>} />
+      <PlanList pid={pid} sticky sub={<i>{t('week')} {num(month.week || 1, lang)}</i>} />
     </div>
   );
 }

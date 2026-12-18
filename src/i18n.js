@@ -339,6 +339,7 @@ export const STR = {
   // Plan calendar > day history
   histTitle: { en: 'Done this day', bn: 'এই দিনে যা করেছেন' }, histNone: { en: 'No workout saved on this day.', bn: 'এই দিনে কোনো ওয়ার্কআউট সেভ নেই।' },
   nextShort: { en: 'Next', bn: 'পরের' },
+  warmRow: { en: 'Warm-up', bn: 'ওয়ার্ম-আপ' }, coolRow: { en: 'Cool-down', bn: 'শেষের ধাপ' },
   liftNow: { en: 'Lifting', bn: 'চলছে' },
   undoSet: { en: 'Saved · Undo', bn: 'সেভ হয়েছে · ফেরত নিন' },
   painLink: { en: 'Pain? Stop', bn: 'ব্যথা? থামুন' },
