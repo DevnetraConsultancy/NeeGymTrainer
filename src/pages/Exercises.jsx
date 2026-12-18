@@ -12,6 +12,7 @@ export function Library() {
   const list = useMemo(() => cat.exercises.filter((e) => !e.retired && (g === 'all' || e.group === g) && (!q || (e.name.en + ' ' + e.name.bn).toLowerCase().includes(q.toLowerCase()))), [cat, q, g]);
   return (
     <div className="page">
+      <button className="lib-anat" onClick={() => go('anatomy')}><span className="pg-ic"><Icon n="body" s={20} /></span><span><b>{t('nav_anatomy')}</b><small className="muted">{t('anatSub')}</small></span><Icon n="next" s={18} /></button>
       <label className="search"><Icon n="search" s={18} /><input placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="chips scroll">
         <button className={'chip' + (g === 'all' ? ' on' : '')} onClick={() => setG('all')}>{t('all')}</button>

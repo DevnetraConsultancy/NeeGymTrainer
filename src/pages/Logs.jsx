@@ -89,6 +89,12 @@ export function Profile() {
   );
 }
 
+// Small (i) next to a heading: the long help text shows only when asked
+function Help({ text }) {
+  const { t } = useApp(); const [on, setOn] = useState(false);
+  return <><button className={'help-i' + (on ? ' on' : '')} onClick={() => setOn(!on)} aria-label={t('moreInfo')} aria-expanded={on}><Icon n="info" s={18} /></button>{on && <span className="help-txt">{text}</span>}</>;
+}
+
 export function Settings() {
   const { t, lang, prefs, setPrefs, profile, saveProfile, deleteAccount, go } = useApp();
   const [delOpen, setDelOpen] = useState(false); const [delBusy, setDelBusy] = useState(false); const [delErr, setDelErr] = useState(false);
@@ -108,6 +114,25 @@ export function Settings() {
   };
   return (
     <div className="page settings">
+      <h3 className="set-grp">{t('grpTraining')}</h3>
+      <section className="card">
+        <LevelPick value={prefs.level || 'beg'} onChange={(v) => setPrefs({ level: v })} age={profile?.age} head />
+      </section>
+      <section className="card">
+        <h3>{t('daysQ')}</h3>
+        <DaysPicker value={dv} onChange={changeDays} level={prefs.level || 'beg'} youth={Number(profile?.age) > 0 && Number(profile.age) < 18} />
+      </section>
+      <section className="card">
+        <h3 className="h-help">{t('restTimer')}{prefs.restMode !== 'mine' && <Help text={t('restRecSub')} />}</h3>
+        <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode === 'mine' ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
+        {prefs.restMode === 'mine' && <div style={{ marginTop: 10 }}><Stepper value={Math.max(60, restSec)} step={15} min={60} max={180} unit={t('sec')} onChange={changeRest} /></div>}
+      </section>
+      <section className="card">
+        <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle label={t('warmToggle')} on={prefs.armWarm === true} onChange={(v) => setPrefs({ armWarm: v })} /></div>
+        <div className="srow"><span className="srow-l">{t('coolToggle')}</span><Toggle label={t('coolToggle')} on={prefs.cooldown !== false} onChange={(v) => setPrefs({ cooldown: v })} /></div>
+      </section>
+
+      <h3 className="set-grp">{t('grpApp')}</h3>
       <section className="card">
         <h3>{t('language')}</h3>
         <Seg options={[['bn', 'বাংলা'], ['en', 'English']]} value={lang} onChange={(v) => setPrefs({ lang: v })} />
@@ -120,30 +145,18 @@ export function Settings() {
         </div>
       </section>
       <section className="card">
-        <h3>{t('restTimer')}</h3>
-        <Seg options={[['auto', t('recommended')], ['mine', t('custom')]]} value={prefs.restMode === 'mine' ? 'mine' : 'auto'} onChange={(v) => setPrefs({ restMode: v })} />
-        {prefs.restMode === 'mine' ? <div style={{ marginTop: 10 }}><Stepper value={Math.max(60, restSec)} step={15} min={60} max={180} unit={t('sec')} onChange={changeRest} /></div> : <p className="tiny muted" style={{ marginTop: 8 }}>{t('restRecSub')}</p>}
-      </section>
-      <section className="card">
-        <LevelPick value={prefs.level || 'beg'} onChange={(v) => setPrefs({ level: v })} age={profile?.age} head />
-      </section>
-      <section className="card">
-        <h3>{t('daysQ')}</h3>
-        <DaysPicker value={dv} onChange={changeDays} level={prefs.level || 'beg'} youth={Number(profile?.age) > 0 && Number(profile.age) < 18} />
-      </section>
-      <section className="card">
-        <div className="srow"><span className="srow-l">{t('warmToggle')}</span><Toggle label={t('warmToggle')} on={prefs.armWarm === true} onChange={(v) => setPrefs({ armWarm: v })} /></div>
-        <div className="srow"><span className="srow-l">{t('coolToggle')}</span><Toggle label={t('coolToggle')} on={prefs.cooldown !== false} onChange={(v) => setPrefs({ cooldown: v })} /></div>
         <div className="srow"><span className="srow-l">{t('sound')}</span><Toggle label={t('sound')} on={prefs.sound} onChange={(v) => setPrefs({ sound: v })} /></div>
         <div className="srow"><span className="srow-l">{t('voice')}</span><Toggle label={t('voice')} on={prefs.voice} onChange={(v) => setPrefs({ voice: v })} /></div>
         <div className="srow"><span className="srow-l">{t('height')}</span><Seg options={[['cm', t('cmU')], ['ft', t('feet')]]} value={prefs.heightUnit || 'cm'} onChange={(v) => setPrefs({ heightUnit: v })} /></div>
         <button className="btn btn-ghost sm" onClick={() => { unlockAudio(); chime(); if (prefs.voice) { const ok = speak(lang === 'bn' ? 'বিশ্রাম ষাট সেকেন্ড' : 'Rest sixty seconds', lang); if (ok === false) speak('Rest sixty seconds', 'en'); } }}><Icon n="sound" s={16} />{t('testSound')}</button>
       </section>
+
+      <h3 className="set-grp">{t('grpAccount')}</h3>
       <CalendarCard />
-      <section className="card">
-        <h3>{t('hqTitle')}</h3>
-        <p className="tiny muted">{t('hqAskSub')}</p>
-        <button className="btn btn-ghost sm" style={{ marginTop: 10 }} onClick={() => go('health')}><Icon n="heart" s={16} />{t('hqOpen')}</button>
+      <section className="card set-links">
+        <button className="set-link" onClick={() => go('health')}><Icon n="heart" s={20} /><span>{t('hqTitle')}</span><Icon n="next" s={16} /></button>
+        <button className="set-link" onClick={() => go('guide')}><Icon n="book" s={20} /><span>{t('nav_guide')}</span><Icon n="next" s={16} /></button>
+        <a className="set-link" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}><Icon n="shield" s={20} /><span>{t('nav_privacy')}</span><Icon n="next" s={16} /></a>
       </section>
       <section className="card">
         <h3>{t('delAcc')}</h3>

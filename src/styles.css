@@ -963,3 +963,18 @@ h3 { font-size: var(--fs-h); margin-bottom: var(--gap-h); line-height: 1.3; }
 .wkd-body .pg-item small { font-size: 12.5px; }
 .wkd-btns { display: flex; gap: 8px; padding: 10px 12px 12px; } .wkd-btns:empty { display: none; } .wkd-btns .btn { flex: 1; }
 .wk-month { width: 100%; margin-top: var(--gap-sec); gap: 8px; }
+/* Settings in 3 groups; help text behind (i) */
+.settings .set-grp { font-size: var(--fs-h); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: var(--gap-sec) 2px 0; }
+.settings .set-grp:first-child { margin-top: 0; }
+.h-help { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.help-i { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); margin: -6px 0; }
+.help-i.on { color: var(--accent); }
+.help-txt { flex-basis: 100%; font-size: var(--fs-sub); font-weight: 400; color: var(--muted); line-height: 1.45; margin-bottom: 6px; }
+.set-links { padding: 4px 0; }
+.set-link { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; color: inherit; text-decoration: none; font-size: var(--fs-opt); }
+.set-link span { flex: 1; text-align: left; } .set-link svg:first-child { color: var(--accent); } .set-link svg:last-child { color: var(--muted); }
+.set-link + .set-link { border-top: 1px solid var(--line); }
+/* Library: Body map entry on top */
+.lib-anat { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); text-align: left; color: inherit; }
+.lib-anat > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; } .lib-anat b { font-size: var(--fs-opt); } .lib-anat small { font-size: var(--fs-sub); }
+.lib-anat > svg { color: var(--muted); }

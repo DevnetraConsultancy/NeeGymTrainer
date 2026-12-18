@@ -152,7 +152,9 @@ export function TopBar({ title }) {
 function Drawer({ open, onClose }) {
   const { route, go, t, profile, bmi, lang, signOut } = useApp(); const cur = route[0];
   useEffect(() => { if (!open) return; const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [open, onClose]);
-  const items = [['home', 'home', 'nav_home'], ['profile', 'user', 'nav_profile'], ['plan', 'plan', 'nav_myplan'], ['library', 'dumbbell', 'nav_lib'], ['anatomy', 'body', 'nav_anatomy'], ['logs', 'chart', 'nav_progress'], ['guide', 'book', 'nav_guide'], ['settings', 'gear', 'nav_set']];
+  // 6 items (redesign 2026-12-18): Body map sits inside Library, Help and Privacy inside Settings, the month calendar inside My week
+  const items = [['home', 'home', 'nav_home'], ['week', 'plan', 'nav_week'], ['library', 'dumbbell', 'nav_lib'], ['logs', 'chart', 'nav_progress'], ['profile', 'user', 'nav_profile'], ['settings', 'gear', 'nav_set']];
+  const onOf = (r) => cur === r || (r === 'library' && (cur === 'ex' || cur === 'anatomy')) || (r === 'week' && (cur === 'plan' || cur === 'logday')) || (r === 'settings' && (cur === 'guide' || cur === 'health'));
   const to = (r) => { onClose(); go(r); };
   return (
     <div className={'drawer-wrap' + (open ? ' open' : '')} aria-hidden={!open}>
@@ -163,9 +165,8 @@ function Drawer({ open, onClose }) {
           <span><b>{profile?.name}</b><small className="muted">{bmi ? `BMI ${num(bmi, lang)}` : ''}{profile?.goal ? ` · ${t('g_' + profile.goal)}` : ''}</small></span>
         </button>
         {items.map(([r, ic, l]) => (
-          <button key={r} className={'mi' + (cur === r || (r === 'library' && cur === 'ex') ? ' on' : '')} onClick={() => to(r)}><Icon n={ic} s={20} />{t(l)}</button>
+          <button key={r} className={'mi' + (onOf(r) ? ' on' : '')} onClick={() => to(r)}><Icon n={ic} s={20} />{t(l)}</button>
         ))}
-        <a className="mi" href={'/privacy.html' + (lang === 'bn' ? '#bn' : '#en')}><Icon n="shield" s={20} />{t('nav_privacy')}</a>
         <button className="mi danger-text" onClick={() => { onClose(); signOut(); }}><Icon n="logout" s={20} />{t('signOut')}</button>
         <span className="drawer-ver muted tiny">NeeAtGym · {COPYRIGHT}</span>
       </nav>

@@ -12,7 +12,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 ## Stack
 | Part | What | Notes |
 |---|---|---|
-| Frontend | React 18 + Vite, plain CSS (`src/styles.css`), fonts Geologica + Anek Bangla | Single page, hash routes (`#/home`, `#/plan`, `#/library`, `#/ex/<id>`, `#/workout/<planId>`, `#/logs`, `#/settings`, `#/profile`, `#/custom`). Top bar + ☰ side menu (`TopBar` in `src/ui.jsx`), no bottom tab bar |
+| Frontend | React 18 + Vite, plain CSS (`src/styles.css`), fonts Geologica + Anek Bangla | Single page, hash routes (`#/home`, `#/plan`, `#/library`, `#/ex/<id>`, `#/workout/<planId>`, `#/logs`, `#/settings`, `#/profile`, `#/custom`). Top bar + ☰ side menu (`TopBar` in `src/ui.jsx`, 6 items), no bottom tab bar; also `#/week`, `#/logday/<date>` |
 | 3D | three.js mannequin (`src/three/`) | `mannequin.js` body, `anims.js` per-exercise poses + flat vector machines, `viewer.js` scene/camera/loop |
 | Auth + DB | Neon (`@neon/neon-js`) — Managed Better Auth + Data API (PostgREST) with RLS | Client in `src/neon.js` |
 | Hosting | Vercel project **neegym** (team `devnetra-products`), auto-deploys `main` from GitHub `DevnetraConsultancy/NeeGymTrainer` | `vercel.json` has SPA rewrite |
@@ -46,6 +46,7 @@ Mobile-first gym trainer web app **NeeAtGym**. Live at **https://neegym.vercel.a
 | Easy spin bike at the end of every lifting day (15 min, 25 for fat loss / BMI 25+; finisher item `{id:'bike', finisher, min}`); arm warm-up only if `prefs.armWarm` | `workoutItems` in store |
 | Day list: warm-up moves (cardio + free-hand) and cool-down (finisher bike + stretches) each fold into one row (`Group` in `Plan.jsx`); only lifts are dragged. `PlanDay` has a sticky "Start now" button | `PlanList` in `src/pages/Plan.jsx` |
 | Home: no quote; Today card has a 1-tap Start (`canStart`) next to "See list"; week card under it (strip with day names `dayLabel`, cardio bar); On Focus = one swipe row of round pictures (`.fcirc`). New page My week `#/week` (`Week` in `Plan.jsx`): 7 day cards, tap = exercises with sets × reps, Open list (today) / Add what I did (past, 30 days) | `src/pages/Home.jsx`, `src/pages/Plan.jsx` |
+| Menu 6 items: Home, My week, Library (Body map entry on top), Progress, Profile, Settings. Settings in 3 groups: Training / App / Account and help (reminders, Health check, How the app works, Privacy, delete); long help behind (i) (`Help` in `Logs.jsx`) | `Drawer` in `src/ui.jsx`, `Settings` in `Logs.jsx`, `Library` in `Exercises.jsx` |
 
 ## Training standards (ACSM 2009/2026, NSCA, WHO 2020) — keep these when changing plans
 | Rule | Where |
