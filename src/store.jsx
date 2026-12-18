@@ -27,6 +27,11 @@ const SINGLE_CAP = 10;
 // (Remmert, Pelland et al. 2025 meta-regression, SportRxiv 537). The next day the 48 h rule applies as before (ACSM 2009).
 export const DAY_CAP = 10;
 const isExtra = (plan) => !!plan && (plan.kind === 'single' || plan.kind === 'focus' || plan.kind === 'custom');
+// Adds n sets for an exercise: its main muscles get n, its helper muscles n/2 (Pelland 2024 fractional counting)
+const addSets = (map, e, n) => {
+  (e.primary || []).forEach((m) => map.set(m, (map.get(m) || 0) + n));
+  (e.secondary || []).forEach((m) => { if (!(e.primary || []).includes(m)) map.set(m, (map.get(m) || 0) + n / 2); });
+};
 const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export const COOL = ['calf_stretch', 'quad_stretch', 'chest_stretch', 'hip_flexor_stretch', 'childs_pose', 'hamstring_stretch'];
 // Which trained muscles call for each stretch
@@ -272,12 +277,14 @@ export function AppProvider({ children }) {
     sessions.forEach((s) => { if (s && !s.finished_at && s.started_at && ymd(new Date(s.started_at)) === k) { if (!m.has(s.plan_key)) m.set(s.plan_key, new Set()); m.get(s.plan_key).add(s.id); } });
     return m;
   }, [sessions]);
-  // Hard sets per main muscle saved today (lifts only; core, cardio, warm-up and stretches don't count). Deleted
+  // Hard sets per muscle saved today: a main muscle gets 1 per set, a helper (secondary) muscle 1/2 (fractional
+  // counting, Pelland et al. 2024 dose-response meta-regression). E.g. 3 sets of lat pulldown = back 3, biceps 1.5.
+  // Lifts only (core, cardio, warm-up and stretches don't count). Deleted
   // workouts are gone from `logs`, so they never count. `skip` = this plan's own unfinished session today, so a
   // workout in progress keeps its list.
   const setsToday = useCallback((skip) => {
     const since = dayStart(); const out = new Map();
-    logs.forEach((l) => { if (new Date(l.created_at).getTime() < since || l.set_no >= FINISHER_SET || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; (e.primary || []).forEach((m) => out.set(m, (out.get(m) || 0) + 1)); });
+    logs.forEach((l) => { if (new Date(l.created_at).getTime() < since || l.set_no >= FINISHER_SET || (skip && skip.has(l.session_id))) return; const e = exById[l.exercise_id]; if (!isLift(e) || e.group === 'core') return; addSets(out, e, 1); });
     return out;
   }, [logs, exById]);
   // On Focus / My Own after another workout today: sets left for each lift so no main muscle passes DAY_CAP today.
@@ -288,11 +295,16 @@ export function AppProvider({ children }) {
     const used = new Map(done); const left = {};
     planOrder(pid).forEach((id) => {
       const e = exById[id]; if (!isLift(e) || e.group === 'core' || id in left) return;
-      const room = Math.min(...(e.primary || []).map((m) => DAY_CAP - (used.get(m) || 0)));
+      const room = Math.floor(Math.min(...(e.primary || []).map((m) => DAY_CAP - (used.get(m) || 0))));
       const n = Math.max(0, Math.min(setsOfPlan(e, pid), room)); left[id] = n;
-      (e.primary || []).forEach((m) => used.set(m, (used.get(m) || 0) + n));
+      addSets(used, e, n);
     });
-    return { left, done, used };
+    // Free-hand warm-up moves (bw_squat, glute_bridge...) are only there to prepare a lift: when no lift left in the
+    // list still has sets for the same muscles, the warm-up is left out too (NSCA: warm up the muscles about to work)
+    const live = new Set(Object.keys(left).filter((id) => left[id] > 0).flatMap((id) => exById[id].primary || []));
+    const off = new Set(Object.keys(left).filter((id) => left[id] === 0));
+    planOrder(pid).forEach((id) => { const e = exById[id]; if (e && e.body && e.group === 'warmup' && !(e.primary || []).some((m) => live.has(m))) off.add(id); });
+    return { left, done, used, off };
   }, [catX, setsToday, openToday, planOrder, exById, setsOfPlan]);
   // plain = the plan as written (calendar days other than today), without today's limits
   const setsOf = useCallback((ex, pid, plain) => {
@@ -300,12 +312,12 @@ export function AppProvider({ children }) {
     const d = dayLeft(pid); if (!d) return n;
     if (ex.id in d.left) return d.left[ex.id];
     // A swap from outside the list ("Machine busy"): whatever room its muscles still have today
-    return Math.max(0, Math.min(n, ...(ex.primary || []).map((m) => DAY_CAP - (d.used.get(m) || 0))));
+    return Math.max(0, Math.min(n, ...(ex.primary || []).map((m) => Math.floor(DAY_CAP - (d.used.get(m) || 0)))));
   }, [setsOfPlan, dayLeft]);
   const needsFinisher = profile && (profile.goal === 'fat' || (bmi && bmi >= 25));
   const workoutItems = useCallback((pid, plain) => {
     const dl = plain ? null : dayLeft(pid); // lifts with no sets left today are left out
-    const items = planOrder(pid).filter((id) => !(dl && dl.left[id] === 0)).map((id) => ({ id }));
+    const items = planOrder(pid).filter((id) => !(dl && dl.off.has(id))).map((id) => ({ id }));
     // Arm warm-up before full body: after the cardio warm-up, before the first lift (McCrary 2015 review)
     if (['A', 'B', 'C'].includes(pid) && prefs.warmup !== false && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
       let at = 0; while (at < items.length && exById[items[at].id]?.group === 'cardio') at++;
@@ -357,7 +369,7 @@ export function AppProvider({ children }) {
       if (ms.size) { const last = Math.max(...[...ms].map((m) => rm.get(m))); const free = new Date(last); free.setHours(0, 0, 0, 0); free.setDate(free.getDate() + 2); return { muscles: [...ms], free }; }
       const d = dayLeft(pid); const ids = d ? Object.keys(d.left) : [];
       if (!ids.length || ids.some((id) => d.left[id] > 0)) return null;
-      const full = new Set(); ids.forEach((id) => (exById[id].primary || []).forEach((m) => (d.done.get(m) || 0) >= DAY_CAP && full.add(m)));
+      const full = new Set(); ids.forEach((id) => (exById[id].primary || []).forEach((m) => DAY_CAP - (d.done.get(m) || 0) < 1 && full.add(m)));
       const free = new Date(t0); free.setDate(free.getDate() + 2);
       return { muscles: [...full], free, cap: true };
     }

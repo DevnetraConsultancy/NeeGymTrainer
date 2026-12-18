@@ -61,7 +61,7 @@ export function PlanList({ pid, sub, plain }) {
   const block = planBlock(pid, plain);
   const cont = !plain && openSession?.plan_key === pid; // a workout of this list left midway today: Start continues it
   // On Focus / My Own after another workout today: sets already done per muscle; lifts with none left are greyed
-  const dl = plain ? null : dayLeft(pid); const isOff = (id) => !!dl && dl.left[id] === 0; const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
+  const dl = plain ? null : dayLeft(pid); const isOff = (id) => !!dl && dl.off.has(id); const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
@@ -153,7 +153,7 @@ function TodayDone({ dl, order }) {
   const ms = [...new Set(order.flatMap((id) => { const e = exById[id]; return id in dl.left ? e.primary || [] : []; }))].filter((m) => dl.done.get(m));
   if (!ms.length) return null;
   return <div className="banner info"><Icon n="info" s={18} /><div><b>{t('todayDoneT')}</b>
-    <span className="td-list">{ms.map((m) => <span key={m}>{pick(MUSCLES[m], lang)} <i>{num(Math.min(dl.done.get(m), DAY_CAP), lang)}/{num(DAY_CAP, lang)}</i></span>)}</span>
+    <span className="td-list">{ms.map((m) => <span key={m}>{pick(MUSCLES[m], lang)} <i>{num(Math.min(Math.ceil(dl.done.get(m)), DAY_CAP), lang)}/{num(DAY_CAP, lang)}</i></span>)}</span>
     {t('todayDoneSub').replace('{n}', num(DAY_CAP, lang))}</div></div>;
 }
 
