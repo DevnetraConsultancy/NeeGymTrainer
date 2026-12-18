@@ -66,7 +66,7 @@ export default function Home() {
   const mine = cat.plans.filter((p) => p.kind === 'custom');
   // Extra workout on a day that already had one: the most-worked muscle of this list today, e.g. "today 3/10 sets"
   const todayLoad = (pid) => { const d = dayLeft(pid); if (!d) return 0; return Math.max(0, ...Object.keys(d.left).flatMap((id) => (exById[id].primary || []).map((m) => d.done.get(m) || 0))); };
-  const todayTxt = (n, k = 'todaySets') => t(k).replace('{n}', num(Math.min(n, DAY_CAP), lang)).replace('{c}', num(DAY_CAP, lang));
+  const todayTxt = (n, k = 'todaySets') => t(k).replace('{n}', num(Math.min(Math.ceil(n), DAY_CAP), lang)).replace('{c}', num(DAY_CAP, lang));
   const ownSub = (p) => { const b = planBlock(p.id); if (b) return t(b.cap ? 'dayFull' : 'trained1d'); const n = todayLoad(p.id); return `${num(p.items.length, lang)} ${t('exShort')}` + (n ? ' · ' + todayTxt(n) : ''); };
 
   return (

@@ -62,7 +62,7 @@ export function PlanList({ pid, sub, plain, sticky }) {
   const block = planBlock(pid, plain);
   const cont = !plain && openSession?.plan_key === pid; // a workout of this list left midway today: Start continues it
   // On Focus / My Own after another workout today: sets already done per muscle; lifts with none left are greyed
-  const dl = plain ? null : dayLeft(pid); const isOff = (id) => !!dl && dl.left[id] === 0; const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
+  const dl = plain ? null : dayLeft(pid); const isOff = (id) => !!dl && dl.off.has(id); const easy = easyFor(pid); const rest7 = guide.rest7 && pid !== 'F_CA';
   const plan = cat.plans.find((p) => p.id === pid);
   const [order, setOrder] = useState(() => planOrder(pid));
   const [flash, setFlash] = useState({}); const [over, setOver] = useState(null); const [msg, setMsg] = useState(null);
@@ -111,7 +111,7 @@ export function PlanList({ pid, sub, plain, sticky }) {
   const [openW, setOpenW] = useState(false); const [openC, setOpenC] = useState(false);
   const minOf = (items) => estMinutes(items, exById, prefs, profile, (e) => setsOf(e, pid, plain), pid);
   const nameOf = (x) => (x.finisher ? t('finWalk').replace('{n}', num(x.min || 10, lang)) : pick(exById[x.id]?.name, lang));
-  const warmItems = [...extras.filter((x) => !x.finisher && exById[x.id]?.group !== 'cooldown'), ...warmIds.map((id) => ({ id }))];
+  const warmItems = [...extras.filter((x) => !x.finisher && exById[x.id]?.group !== 'cooldown'), ...warmIds.filter((id) => !isOff(id)).map((id) => ({ id }))]; // warm-ups for lifts left out today are left out too
   const coolItems = extras.filter((x) => x.finisher || exById[x.id]?.group === 'cooldown');
   // My Own and On Focus: one tap sorts the list into the standard order (order.js stdOrder, ACSM 2009/NSCA).
   // Full body plans: back to the plan's own order.
@@ -184,7 +184,7 @@ function TodayDone({ dl, order }) {
   const ms = [...new Set(order.flatMap((id) => { const e = exById[id]; return id in dl.left ? e.primary || [] : []; }))].filter((m) => dl.done.get(m));
   if (!ms.length) return null;
   return <div className="banner info"><Icon n="info" s={18} /><div><b>{t('todayDoneT')}</b>
-    <span className="td-list">{ms.map((m) => <span key={m}>{pick(MUSCLES[m], lang)} <i>{num(Math.min(dl.done.get(m), DAY_CAP), lang)}/{num(DAY_CAP, lang)}</i></span>)}</span>
+    <span className="td-list">{ms.map((m) => <span key={m}>{pick(MUSCLES[m], lang)} <i>{num(Math.min(Math.ceil(dl.done.get(m)), DAY_CAP), lang)}/{num(DAY_CAP, lang)}</i></span>)}</span>
     {t('todayDoneSub').replace('{n}', num(DAY_CAP, lang))}</div></div>;
 }
 
