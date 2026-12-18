@@ -173,7 +173,7 @@ export const EXERCISES = [
   {
     id: 'db_row', machine: 'dumbbells', group: 'back', type: 'weight', level: 1, anim: 'db_row', compound: true,
     name: L('One-Arm Dumbbell Row', 'এক হাতে ডাম্বেল রো'), primary: ['lats'], secondary: ['biceps', 'rear_delts'],
-    rx: { sets: 3, reps: [10, 12], rest: 60, inc: 2.5, start: L('One 6–10 kg dumbbell.', 'একটি ৬–১০ কেজির ডাম্বেল।') },
+    rx: { sets: 3, reps: [10, 12], rest: 90, inc: 2.5, start: L('One 6–10 kg dumbbell.', 'একটি ৬–১০ কেজির ডাম্বেল।') },
     setup: L(['One knee and the same-side hand on a flat bench.', 'Other foot on the floor, back flat like a table.'], ['এক হাঁটু আর একই পাশের হাত ফ্ল্যাট বেঞ্চে।', 'অন্য পা মেঝেতে, পিঠ টেবিলের মতো সোজা।']),
     steps: L(['Let the dumbbell hang straight down.', 'Pull it to your hip, elbow close to the body.', 'Lower slowly. Do all reps, then switch sides.'], ['ডাম্বেল সোজা নিচে ঝুলতে দিন।', 'কনুই শরীরের কাছে রেখে কোমরের দিকে টানুন।', 'ধীরে নামান। সব রেপ শেষ করে পাশ বদলান।']),
     feel: L('Side of the back on the pulling side.', 'যে পাশে টানছেন, পিঠের সেই পাশে।'),
@@ -883,18 +883,23 @@ export const PLANS = [
   // chest-supported T-bar (C), shoulders via the isolateral press (A) + lateral raise (B) + rear delt fly (C).
   { id: 'A', kind: 'full', name: L('Full Body A', 'ফুল বডি A'), items: ['treadmill_walk', 'leg_press', 'lat_pulldown', 'shoulder_press', 'pec_fly', 'leg_curl', 'rope_pushdown', 'plank'] },
   { id: 'B', kind: 'full', name: L('Full Body B', 'ফুল বডি B'), items: ['bike', 'smith_squat', 'low_row', 'db_bench_press', 'lateral_raise', 'calf_raise', 'cable_curl', 'plank'] },
-  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'hip_thrust', 'db_rdl', 'assisted_pullup', 'incline_chest_press', 'tbar_row', 'rear_delt_fly', 'calf_raise', 'plank'] },
-  // Focus plans (split by body area). Rotation per days/week is FOCUS_WEEK in schedule.js.
+  { id: 'C', kind: 'full', name: L('Full Body C', 'ফুল বডি C'), items: ['treadmill_walk', 'db_rdl', 'hip_thrust', 'assisted_pullup', 'incline_chest_press', 'tbar_row', 'leg_extension', 'rear_delt_fly', 'calf_raise', 'plank'] },
+  // C (2026-12-18 audit): Romanian deadlift before hip thrust (harder hinge first, NSCA) and a leg extension, because C had
+  // no front-thigh lift (quads were 6 sets a week). Weeks 3-4 at 3 days: quads 8, hamstrings ~10, glutes ~15 sets.
+  // Split plans (redesign 2026-12-18). Rotation: rotationFor in coach.js (4 days UP/LO, 5 days PU PL LG UP LO, 6 days PU PL LG PU2 PL2 LG2).
+  // Every day starts with the spin bike. Ab machine (hard) on PU, LG and PL2, which are 48 h apart in the 6-day week; easy core
+  // (side plank, dead bug, Pallof press, plank) on the other days. 6-day week: every muscle twice, ~12-15 sets a week, at most
+  // ~9 sets per muscle in one session (ACSM 2026; Pelland 2025; Remmert 2026). Ten dumbbell moves for free-weight work.
   // Research: split and full-body give similar gains when weekly sets are equal (Ramos-Campo 2024 meta-analysis);
   // training a muscle 2x a week beats 1x (Schoenfeld 2016 meta-analysis), so 4-6 day splits hit each area twice.
-  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push (chest, shoulders, triceps)', 'পুশ (বুক, কাঁধ, ট্রাইসেপস)'), items: ['treadmill_walk', 'db_bench_press', 'shoulder_press', 'assisted_dip', 'lateral_raise', 'rope_pushdown'] },
-  { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull (back, biceps)', 'পুল (পিঠ, বাইসেপস)'), items: ['bike', 'lat_pulldown', 'low_row', 'db_row', 'rear_delt_fly', 'cable_curl', 'plank'] },
-  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs', 'পা'), items: ['treadmill_walk', 'leg_press', 'hip_thrust', 'db_rdl', 'leg_extension', 'leg_curl', 'calf_raise', 'plank'] },
-  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'low_row', 'pec_fly', 'rear_delt_fly', 'cable_curl', 'rope_pushdown'] },
-  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['treadmill_walk', 'hack_squat', 'db_rdl', 'leg_extension', 'leg_curl', 'hip_adduction', 'calf_raise', 'back_extension'] },
-  { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B', 'পুশ B'), items: ['bike', 'incline_chest_press', 'shoulder_press', 'decline_press', 'lateral_raise', 'rope_pushdown', 'ab_crunch'] },
-  { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B', 'পুল B'), items: ['treadmill_walk', 'assisted_pullup', 'tbar_row', 'lat_pulldown', 'rear_delt_fly', 'preacher_curl'] },
-  { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B', 'পা B'), items: ['bike', 'belt_squat', 'hip_thrust', 'leg_curl', 'hip_abduction', 'calf_raise', 'plank'] },
+  { id: 'PU', short: 'Pu', kind: 'focus', name: L('Push A (chest first)', 'পুশ A (আগে বুক)'), items: ['bike', 'db_bench_press', 'shoulder_press', 'incline_db_press', 'lateral_raise', 'rope_pushdown', 'ab_crunch'] },
+  { id: 'PL', short: 'Pl', kind: 'focus', name: L('Pull A (back width)', 'পুল A (পিঠ চওড়া)'), items: ['bike', 'lat_pulldown', 'db_row', 'low_row', 'rear_delt_fly', 'db_curl', 'side_plank'] },
+  { id: 'LG', short: 'L', kind: 'focus', name: L('Legs A (front thigh)', 'পা A (উরুর সামনে)'), items: ['bike', 'leg_press', 'db_rdl', 'db_split_squat', 'leg_extension', 'leg_curl', 'calf_raise', 'ab_crunch'] },
+  { id: 'UP', short: 'U', kind: 'focus', name: L('Upper body', 'শরীরের উপরের অংশ'), items: ['bike', 'db_bench_press', 'lat_pulldown', 'shoulder_press', 'low_row', 'pec_fly', 'rear_delt_fly', 'cable_curl', 'rope_pushdown', 'plank'] },
+  { id: 'LO', short: 'Lo', kind: 'focus', name: L('Lower body', 'শরীরের নিচের অংশ'), items: ['bike', 'hack_squat', 'db_rdl', 'leg_extension', 'leg_curl', 'hip_adduction', 'calf_raise', 'back_extension', 'side_plank'] },
+  { id: 'PU2', short: 'Pu²', kind: 'focus', name: L('Push B (shoulders first)', 'পুশ B (আগে কাঁধ)'), items: ['bike', 'incline_chest_press', 'db_shoulder_press', 'pec_fly', 'ft_lateral_raise', 'db_overhead_ext', 'dead_bug'] },
+  { id: 'PL2', short: 'Pl²', kind: 'focus', name: L('Pull B (back thickness, arms)', 'পুল B (পিঠ মোটা, হাত)'), items: ['bike', 'assisted_pullup', 'tbar_row', 'db_rear_fly', 'hammer_curl', 'preacher_curl', 'ab_crunch'] },
+  { id: 'LG2', short: 'L²', kind: 'focus', name: L('Legs B (hips and glutes)', 'পা B (কোমর ও নিতম্ব)'), items: ['bike', 'hip_thrust', 'goblet_squat', 'db_bulgarian', 'leg_curl', 'hip_adduction', 'smith_calf_raise', 'pallof_press'] },
   // On Focus (one area per session, picked from Home). Not part of the calendar rotation.
   // One-area days are fine when every muscle still gets 2 sessions a week (ACSM 2026); Home shows a dot when an area was trained < 48 h ago.
   { id: 'F_CA', short: 'Ca', kind: 'single', area: 'cardio', name: L('Cardio', 'কার্ডিও'), items: ['treadmill_walk', 'bike'] },
