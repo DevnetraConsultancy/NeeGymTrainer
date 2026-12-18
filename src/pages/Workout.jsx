@@ -52,7 +52,7 @@ export default function Workout({ pid }) {
   const rec = useMemo(() => {
     if (!ex) return null;
     const r = recommend(ex, pastOf(ex.id), setsOf(ex, pid));
-    if (item.finisher) return { ...r, sets: 1, reps: 10, reason: 'finisher' };
+    if (item.finisher) return { ...r, sets: 1, reps: item.min || 10, reason: 'finisher' };
     return r;
   }, [ex, i, items, sid]); // eslint-disable-line
   // Sets planned for each item of the list (same rule as the current exercise's rec.sets)
@@ -84,7 +84,7 @@ export default function Workout({ pid }) {
   // Where the workout is, saved on the phone after every step and in the DB (sessions.state) after every set,
   // skip or move, so leaving (Back, Home, closing the app, a phone call) never loses it.
   const endedRef = useRef(false); const leavingRef = useRef(false);
-  const liveState = () => ({ sid: sidRef.current, pid, items: items.map((x) => (x.finisher ? { id: x.id, finisher: true } : { id: x.id })), i, setNo, skipped, active: activeNow(), at: Date.now() });
+  const liveState = () => ({ sid: sidRef.current, pid, items: items.map((x) => (x.finisher ? { id: x.id, finisher: true, min: x.min } : { id: x.id })), i, setNo, skipped, active: activeNow(), at: Date.now() });
   useEffect(() => {
     if (!sidRef.current || endedRef.current || phase === 'summary') return;
     const st = liveState(); LSX.set(liveKey(user?.id), st);

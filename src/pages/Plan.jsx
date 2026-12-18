@@ -119,7 +119,7 @@ export function PlanList({ pid, sub, plain }) {
       {block && <div className="banner bad"><Icon n="clock" s={18} /><div><b>{t(block.cap ? 'dayFullT' : 'restBlock')}</b>{t(block.cap ? 'dayFullSub' : 'restBlockSub').replace('{m}', block.muscles.map((m) => pick(MUSCLES[m], lang)).join(', ')).replace('{d}', block.free.toLocaleDateString(lang === 'bn' ? 'bn-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</div></div>}
         {!block && dl && <TodayDone dl={dl} order={order} />}
         {bad.length > 0 && <p className="tiny muted center">{t('fixOrder')}</p>}
-        {extras.length > 0 && <p className="tiny muted center">{t('plusWarmFin').replace('{x}', [...extras.filter((x) => exById[x.id]?.group !== 'cooldown').map((x) => (x.finisher ? t('finWalk') : pick(exById[x.id]?.name, lang))), ...(extras.some((x) => exById[x.id]?.group === 'cooldown') ? [t('nStretch').replace('{n}', num(extras.filter((x) => exById[x.id]?.group === 'cooldown').length, lang))] : [])].join(', '))}</p>}
+        {extras.length > 0 && <p className="tiny muted center">{t('plusWarmFin').replace('{x}', [...extras.filter((x) => exById[x.id]?.group !== 'cooldown').map((x) => (x.finisher ? t('finWalk').replace('{n}', num(x.min || 10, lang)) : pick(exById[x.id]?.name, lang))), ...(extras.some((x) => exById[x.id]?.group === 'cooldown') ? [t('nStretch').replace('{n}', num(extras.filter((x) => exById[x.id]?.group === 'cooldown').length, lang))] : [])].join(', '))}</p>}
       </div>
       <div className="row-between list-sub">
         <span className="muted tiny pmeta">{sub}{sub && ' · '}<i>{t('dragHint')}</i></span>

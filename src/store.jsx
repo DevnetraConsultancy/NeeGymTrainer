@@ -307,11 +307,15 @@ export function AppProvider({ children }) {
     const dl = plain ? null : dayLeft(pid); // lifts with no sets left today are left out
     const items = planOrder(pid).filter((id) => !(dl && dl.left[id] === 0)).map((id) => ({ id }));
     // Arm warm-up before full body: after the cardio warm-up, before the first lift (McCrary 2015 review)
-    if (['A', 'B', 'C'].includes(pid) && prefs.warmup !== false && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
+    // Redesign 2026-12-18: off unless turned on in Settings (bike + free-hand moves + a light set already warm up, NSCA)
+    if (['A', 'B', 'C'].includes(pid) && prefs.armWarm === true && exById.arm_warmup && !items.some((x) => x.id === 'arm_warmup')) {
       let at = 0; while (at < items.length && exById[items[at].id]?.group === 'cardio') at++;
       items.splice(at, 0, { id: 'arm_warmup' });
     }
-    if (needsFinisher && exById.treadmill_walk) items.push({ id: 'treadmill_walk', finisher: true });
+    // Easy spin bike at the end of every lifting day: 15 min (25 min for fat loss / BMI 25+). With the 5 min bike warm-up
+    // that is ~120-180 min a week at 6 days, plus a rest-day walk = WHO 2020's 150-300 min (redesign 2026-12-18)
+    const lifting = items.some((x) => isLift(exById[x.id]) && exById[x.id].group !== 'warmup');
+    if (lifting && exById.bike) items.push({ id: 'bike', finisher: true, min: needsFinisher ? 25 : 15 });
     // Cool-down stretches after every lifting workout: standing ones first, then kneeling, then seated
     // (ACSM, Garber 2011: static stretches held 10-30 s, best when the muscles are warm). Settings can turn it off.
     // Only stretches for muscles the day's lifts worked, at most 4 (about 5 min): the most-worked first.
@@ -327,7 +331,7 @@ export function AppProvider({ children }) {
       COOL.filter((id) => pickd.includes(id)).forEach((id) => items.push({ id }));
     }
     return items;
-  }, [planOrder, dayLeft, needsFinisher, exById, prefs.warmup, prefs.cooldown]);
+  }, [planOrder, dayLeft, needsFinisher, exById, prefs.armWarm, prefs.cooldown]);
 
   // Muscles trained today or yesterday (main muscles of lifts; core and cardio not counted). ACSM 2009: rest a
   // muscle about 48 h before its next hard session, so a muscle trained Monday is free again on Wednesday.
